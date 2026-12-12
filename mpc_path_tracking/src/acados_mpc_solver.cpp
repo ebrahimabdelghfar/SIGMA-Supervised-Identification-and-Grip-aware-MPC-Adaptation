@@ -240,11 +240,13 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
     ocp_qp_in_set(config, qp_in, k, fld("ug"), ug.data());
 
     ocp_qp_in_set(config, qp_in, k, fld("idxbu"), idxbu);
-    // problem.u_min/u_max are already Input (Eigen::Vector2d) - .data() is
+    // u_min/u_max are already Input (Eigen::Vector2d) - .data() is
     // fine to pass without a local copy since ocp_qp_in_set copies the
     // values into acados' own storage during the call.
-    ocp_qp_in_set(config, qp_in, k, fld("lbu"), const_cast<double *>(problem.u_min.data()));
-    ocp_qp_in_set(config, qp_in, k, fld("ubu"), const_cast<double *>(problem.u_max.data()));
+    ocp_qp_in_set(
+      config, qp_in, k, fld("lbu"), const_cast<double *>(problem.stages[k].u_min.data()));
+    ocp_qp_in_set(
+      config, qp_in, k, fld("ubu"), const_cast<double *>(problem.stages[k].u_max.data()));
   }
 
   // Terminal stage: state cost only, no controls (nu_e = 0).

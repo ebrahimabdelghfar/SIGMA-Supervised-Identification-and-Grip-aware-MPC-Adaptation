@@ -30,18 +30,26 @@ mpc_path_tracking:
     # error order: [e_y, e_psi, vx_err, vy, r_err]
     # Q[r_err] is the corner-entry stability knob.
     cost:
-      Q: [10.0, 5.0, 25.0, 0.0, 100.0]
+      # Q[vy] damps the sideslip mode the steering R_rate slows; at 0 the path
+      # loop weaves at 1-2 Hz. The vy target is the turn's equilibrium sideslip.
+      Q: [20.0, 5.0, 25.0, 10.0, 100.0]
       R: [10.0, 1.0]                # [steering, accel]
-      R_rate: [10.0, 50.0]          # input-rate penalty
-      Qf: [10.0, 5.0, 25.0, 0.0, 100.0] #
+      R_rate: [1000.0, 50.0]        # input-rate penalty
+      # steering R_rate below ~300 reverses the wheel every tick against the
+      # ~80-100 ms of steering lag that delay compensation leaves uncovered
+      Qf: [20.0, 5.0, 25.0, 10.0, 100.0] #
 
     # ---------------- Vehicle geometry / mass ----------------
     vehicle:
-      mass: 269.84      # kg     - CARLA physics.mass
-      Iz: 51.1          # kg*m^2  verify
+      mass: 255.0      # kg     - CARLA physics.mass
+      Iz: 114.1         # kg*m^2 - measured in CARLA by angular impulse
       l_f: 0.738142     # m, CG to front axle (L/2; 50/50 split ASSUMED)
       l_r: 0.795362      # m, CG to rear axle
       h_cg: 0.31538       # m, CG height - ESTIMATED (reserved for load transfer)
+      # N per (m/s)^2 of aerodynamic drag, paid by the driven rear axle. Offline
+      # fits from logged odometry gave 0.31 (coasting) and 0.50 (tyre telemetry);
+      # the larger is kept because it only shrinks the drive budget.
+      drag_coeff: 0.5
 
     # ---------------- Pacejka tire model [B,C,D,E] per axle ----------------
     tire:
@@ -88,8 +96,9 @@ mpc_path_tracking:
     # nothing ever publishes here.
     mu_fast:
       topic: "/sysid/friction"
-      timeout_s: 5.0               # older than this reverts to D alone
-      ratio_bounds: [0.4, 1.2]     # clamp on mu/mu_at_last_identification
+      # The grip follows the median of the samples inside this window. Once the
+      # newest is older than it, the last median is held as the cap.
+      timeout_s: 5.0
 
     # ---------------- Solver settings ----------------
     solver:

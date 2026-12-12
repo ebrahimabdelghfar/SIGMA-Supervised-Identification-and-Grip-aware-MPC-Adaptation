@@ -786,6 +786,7 @@ private:
           std::clamp(elapsed / std::max(safety_.delta_t_switch, 1e-3), 0.0, 1.0);
         cmd.drive.steering_angle = incoming_cmd.drive.steering_angle;
         cmd.drive.speed = (1.0 - alpha) * v_frozen_ + alpha * incoming_cmd.drive.speed;
+        cmd.drive.acceleration = incoming_cmd.drive.acceleration;
         break;
       }
 

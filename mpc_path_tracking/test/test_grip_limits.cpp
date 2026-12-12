@@ -151,6 +151,7 @@ TEST(GripLimits, CeilingDropsAtOnceAndRecoversOnARamp)
   EXPECT_DOUBLE_EQ(grip::rateLimitedCeiling(8.0, 4.0, 0.5, 1.0), 4.0);   // drop
   EXPECT_DOUBLE_EQ(grip::rateLimitedCeiling(4.0, 8.0, 0.5, 1.0), 4.5);   // ramped rise
   EXPECT_DOUBLE_EQ(grip::rateLimitedCeiling(4.0, 4.2, 0.5, 1.0), 4.2);   // rise inside the ramp
+  EXPECT_DOUBLE_EQ(grip::rateLimitedCeiling(4.0, 8.0, 0.5, 0.0), 4.0);   // no time, no rise
 }
 
 // With no fast estimate the budget is the identified D times the base
@@ -223,4 +224,19 @@ TEST(AxleGripCeiling, BrakingUnloadsTheRearAndShrinksTheLateralBudget)
 
   // Accelerating loads the rear instead, and the front becomes the binding axle.
   EXPECT_LT(grip::axleGripCeiling(t, vp, 5.71), level);
+}
+
+TEST(RearBrakeLimit, UsesTheRearLoadLeftAtThatDeceleration)
+{
+  VehicleParams vp = testVehicle();
+  vp.h_cg = 0.31538;
+  const double a_grip = 3.8;
+
+  const double a = grip::rearBrakeLimit(a_grip, vp);
+  const double L = vp.l_f + vp.l_r;
+  EXPECT_NEAR(a, a_grip * (grip::kGravity * vp.l_f - a * vp.h_cg) / (grip::kGravity * L), 1e-9);
+  EXPECT_LT(a, a_grip * vp.l_f / L);
+
+  vp.h_cg = 0.0;
+  EXPECT_NEAR(grip::rearBrakeLimit(a_grip, vp), a_grip * vp.l_f / L, 1e-9);
 }

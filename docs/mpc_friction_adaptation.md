@@ -35,13 +35,13 @@ An axle's peak lateral force is `D * F_z`, so with static load split the car's p
 a_grip = ( |D_f| * F_zf + |D_r| * F_zr ) / m,     F_zf = m*g*l_r/L,  F_zr = m*g*l_f/L
 ```
 
-This is the number the fast estimate scales between coefficient sets:
+The fast estimate caps this number absolutely. `mu` is the median of the fast samples received inside `mu_fast.timeout_s`, and `a_grip(mu)` is the same formula with `D_f = D_r = mu`:
 
 ```
-r = clamp( mu / mu_anchor, 0.4, 1.2 ),     target = a_grip * r
+r = min( 1, a_grip(mu) / a_grip ),     target = a_grip * r
 ```
 
-`mu_anchor` is the fast `mu` at the moment the last coefficient set was accepted. Anchoring is what stops the same friction drop being counted twice, once inside `D` and once again in the ratio.
+A coefficient set is fitted over a buffer of older driving, so on a decaying surface its `D` runs ahead of the friction under the car. In a logged `decay_2pct_s` run, `D` implied `mu` 0.908 while the surface was at 0.598, and 0.557 against 0.432 at the spin that ended the run. The fast estimate tracked the surface to within 1% at its latest burst. A cap relative to the fast `mu` seen when the set was accepted inherits the set's lag, and could also raise the ceiling above `D`. When the estimate goes stale, the last median, its cap and its spread are held until a newer estimate arrives, so the ceiling never returns to `D` alone on old information.
 
 ## 2. The binding axle, not the sum
 
@@ -53,6 +53,14 @@ axle_ratio  = a_axle(-decel_max) / a_grip
 ```
 
 `axle_ratio` is carried as a scalar so that the rate limiter and the uncertainty tightening below act on one quantity.
+
+The car is rear-wheel drive, so the rear axle also carries the drive force and the drag. The prediction model takes that force out of the rear's lateral peak by the friction ellipse, scaling the whole rear Magic Formula curve:
+
+```
+F_xr = m*a + c_d*v_x^2,     D_r,eff = D_r * sqrt( 1 - min(|F_xr| / (D_r*F_zr), 0.95)^2 )
+```
+
+`a` is the QP's acceleration input, so the stage Jacobians see throttle taking rear grip, and each stage is linearized at the acceleration its reference walk holds. The drive bound of the QP and of the reference sweeps is also net of drag, `a_drive = ellipse budget - c_d*v^2/m`, floored at zero. `c_d` is `vehicle.drag_coeff`. Without these two terms, a logged spin had the rear at 90-96% of its friction on traction alone while the model still predicted full rear cornering stiffness.
 
 ## 3. Utilization: shape and uncertainty
 
@@ -124,7 +132,7 @@ The residual network architecture and the friction channels are independent. `ap
 
 The slow channel carries the surface level. The brush fit over the identification buffer gives a front-axle `mu`, which is written to both axles' `D` and held fixed for every iteration of the co-identification loop; an axle with no fit this cycle holds the `D` it came in with. The regulariser's prior is frozen from those values, so it targets the measurement rather than wherever the loop drifted. That `D` reaches the controller on `mpc/update_params`, which recomputes `a_grip`, `axle_ratio` and `shape`, and then re-anchors `mu_anchor` to the current fast `mu` and resets the ratio to 1.0.
 
-The fast channel carries the change. Each 1 Hz fit is either ignored (`valid` false, normal on a straight, and the last ratio holds), used as `D_f = D_r = mu` when no coefficient set has arrived yet, or turned into the ratio `r` of §1 against the anchor. Its `sigma_mu` enters as margin rather than as grip, through the tightening of §3. Every resulting target passes the asymmetric rate limit of §6, and a stale estimate reverts to `D` alone.
+The fast channel carries the change. Each 1 Hz fit is either ignored (`valid` false, normal on a straight, and the last ratio holds), used as `D_f = D_r = mu` when no coefficient set has arrived yet, or turned into the cap `r` of §1. Its `sigma_mu` (raised to the spread of the median window when that is larger) enters as margin rather than as grip, through the tightening of §3. Every resulting target passes the asymmetric rate limit of §6, and a stale estimate is held rather than dropped.
 
 Running the baseline network with the friction channels enabled is the ablation that separates the residual model from the grip handling, because it holds everything in this document constant.
 
@@ -159,8 +167,7 @@ All of this is offline. It has not been run in CARLA.
 | `limits.grip_rise_rate_per_s` | 0.5 m/s³ | recovery ramp; drops are instant |
 | `limits.critical_speed_safety` | 0.9 | reference cap as a fraction of `v_crit` |
 | `limits.critical_speed_floor` | 3.0 m/s | below this cap, the tire set is refused |
-| `mu_fast.timeout_s` | 5.0 s | staleness before reverting to `D` alone |
-| `mu_fast.ratio_bounds` | [0.4, 1.2] | clamp on `mu / mu_anchor` |
+| `mu_fast.timeout_s` | 5.0 s | median window; older estimates are held, not dropped |
 
 `limits.grip_utilization` and the yaml `tire.*` block are coupled: `shapeUtilization` derates the former by the peak-slip ratio against the latter. If 0.75 was tuned with an identified tire rather than with the startup prior, the term double-counts.
 

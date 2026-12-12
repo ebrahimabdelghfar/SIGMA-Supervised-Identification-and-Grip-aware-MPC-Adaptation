@@ -75,6 +75,8 @@ public:
     decel_limit_ = decel_max;
     accel_limit_ = accel_max;
   }
+  double decelLimit() const { return decel_limit_; }
+  double accelLimit() const { return accel_limit_; }
 
   // Couples the two limits above through the friction ellipse: a point already
   // spending a_y of its budget on the corner has only
@@ -83,6 +85,18 @@ public:
   // is a combined demand above the grip ceiling even though neither term alone
   // exceeds its own limit. Must be called before setWaypoints().
   void setFrictionEllipse(bool enabled) { ellipse_enabled_ = enabled; }
+
+  /** Returns the part of `a_lon_max` left at speed `v` on curvature `kappa`, per setFrictionEllipse(). */
+  double longitudinalBudget(double a_lon_max, double v, double kappa) const;
+
+  /**
+   * Returns the net acceleration left of longitudinalBudget() once the driven
+   * axle has also paid for drag at `v`, floored at zero.
+   */
+  double driveBudget(double a_lon_max, double v, double kappa) const;
+
+  /** Sets drag as `drag_coeff/mass`; must be called before setWaypoints(). */
+  void setDragPerMass(double drag_per_mass) { drag_per_mass_ = drag_per_mass; }
 
   // Number of waypoints whose vx_mps exceeded speed_limit_ and were clamped
   // by the last setWaypoints() call, and the largest speed seen. Non-zero
@@ -117,7 +131,8 @@ public:
   //
   // `v0` is the vehicle's current speed. The horizon is walked forward at a
   // speed that STARTS there and ramps toward each stage's vx_ref at
-  // accel_max / decel_max, not at vx_ref itself. Walking at vx_ref assumes
+  // decel_max, or at what the friction ellipse leaves of accel_max, not at
+  // vx_ref itself. Walking at vx_ref assumes
   // the car is already doing the reference speed; when it is not, stage k
   // lands somewhere the car cannot be at k*dt, so every stage's lateral-error
   // frame belongs to a piece of track the car is not on and the solution
@@ -150,10 +165,6 @@ private:
   // back up from.
   void applyLongitudinalLimits();
 
-  // Longitudinal acceleration still available at waypoint `i` once its own
-  // lateral demand is paid for, per setFrictionEllipse().
-  double longitudinalBudget(double a_lon_max, size_t i) const;
-
   std::vector<ReferencePoint> waypoints_;
   double track_length_{0.0};
   double speed_limit_{std::numeric_limits<double>::infinity()};
@@ -161,6 +172,7 @@ private:
   double decel_limit_{0.0};
   double accel_limit_{0.0};
   bool ellipse_enabled_{false};
+  double drag_per_mass_{0.0};
   size_t clamped_count_{0};
   size_t curvature_clamped_count_{0};
   double max_raw_speed_{0.0};

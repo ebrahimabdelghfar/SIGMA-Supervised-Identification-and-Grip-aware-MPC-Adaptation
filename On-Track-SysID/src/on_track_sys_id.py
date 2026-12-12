@@ -647,7 +647,8 @@ class OnTrackSysId(Node):
         """
         self.get_logger().info("Training neural network...")
         return nn_train(self.data, self.racecar_version, self.save_LUT_name, self.plot_model,
-                        warm_start_mu=warm_start_mu)
+                        warm_start_mu=warm_start_mu,
+                        held_D=(self.C_Pf_model[2], self.C_Pr_model[2]))
 
 
     def publish_estimates(self):

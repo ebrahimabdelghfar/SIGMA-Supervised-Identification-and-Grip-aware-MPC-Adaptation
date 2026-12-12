@@ -53,6 +53,7 @@ void ParameterManager::declareAll()
   node_->declare_parameter<double>("vehicle.l_f", 0.162);
   node_->declare_parameter<double>("vehicle.l_r", 0.145);
   node_->declare_parameter<double>("vehicle.h_cg", 0.02);
+  node_->declare_parameter<double>("vehicle.drag_coeff", 0.0);
 
   // Pacejka tire model (defaults from On-Track-SysID/models/SIM/SIM_pacejka.txt)
   node_->declare_parameter<double>("tire.Bf", 2.4128);
@@ -112,7 +113,6 @@ void ParameterManager::declareAll()
   // node runs on D alone when nothing ever publishes here.
   node_->declare_parameter<std::string>("mu_fast.topic", "/sysid/friction");
   node_->declare_parameter<double>("mu_fast.timeout_s", 5.0);
-  node_->declare_parameter<std::vector<double>>("mu_fast.ratio_bounds", {0.4, 1.2});
   // First-order lag of the speed loop downstream of this node (drivetrain +
   // whatever tracks the speed command). 0.0 keeps the previous behaviour.
   node_->declare_parameter<double>("limits.drivetrain_tau_s", 0.0);
@@ -250,6 +250,7 @@ void ParameterManager::printAll() const
   RCLCPP_INFO(log, "  l_f                       : %.4f m", node_->get_parameter("vehicle.l_f").as_double());
   RCLCPP_INFO(log, "  l_r                       : %.4f m", node_->get_parameter("vehicle.l_r").as_double());
   RCLCPP_INFO(log, "  h_cg                      : %.4f m", node_->get_parameter("vehicle.h_cg").as_double());
+  RCLCPP_INFO(log, "  drag_coeff                : %.3f N/(m/s)²", node_->get_parameter("vehicle.drag_coeff").as_double());
 
   // --- Tire (Pacejka) ---
   RCLCPP_INFO(log, "──── Pacejka Tire Model ────");
@@ -402,6 +403,7 @@ VehicleParams ParameterManager::vehicleParams() const
   v.l_f = node_->get_parameter("vehicle.l_f").as_double();
   v.l_r = node_->get_parameter("vehicle.l_r").as_double();
   v.h_cg = node_->get_parameter("vehicle.h_cg").as_double();
+  v.drag_coeff = node_->get_parameter("vehicle.drag_coeff").as_double();
   return v;
 }
 

@@ -812,6 +812,17 @@ def rollout_delta_max(training_data, model):
     return delta_max
 
 
+def _set_peak(params, d_val):
+    """Sets D and rescales B so the cornering stiffness B*C*D is unchanged.
+
+    CARLA's measured axle stiffness falls only ~10 % as mu halves, so a D that
+    moves with mu must not drag the stiffness along with it.
+    """
+    params[0] = float(np.clip(params[0] * params[2] / d_val,
+                              PACEJKA_BOUNDS[0][0], PACEJKA_BOUNDS[1][0]))
+    params[2] = d_val
+
+
 def apply_friction_warm_start(model, warm_start_mu):
     """Seed the Pacejka D initial guess from the on-track friction estimate.
 
@@ -871,12 +882,12 @@ def apply_friction_warm_start(model, warm_start_mu):
                      f"{d_val:.4f} (identified mu={mu:.4f}) and HOLDING it for the "
                      "co-identification loop - only B*C*D is identifiable from the "
                      "rollout, so a free D walks to its bound")
-            model[key][2] = d_val
+            _set_peak(model[key], d_val)
             pinned[axle] = True
         elif d_val > model[key][2]:
             log_info(f"Friction warm-start: raising {key} D initial guess "
                      f"{model[key][2]:.4f} -> {d_val:.4f} (mu_hat={mu:.4f})")
-            model[key][2] = d_val
+            _set_peak(model[key], d_val)
         else:
             log_info(f"Friction warm-start: keeping {key} D initial guess "
                      f"{model[key][2]:.4f} (mu_hat={mu:.4f} does not exceed it; the "
@@ -915,9 +926,16 @@ def relax_update(model, C_Pf_identified, C_Pr_identified):
     return out[0], out[1]
 
 
-def nn_train(training_data, racecar_version, save_LUT_name, plot_model, warm_start_mu=None):
+def nn_train(training_data, racecar_version, save_LUT_name, plot_model, warm_start_mu=None,
+             held_D=None):
     model = get_model_param(racecar_version)
     nn_params = get_nn_params()
+
+    # get_model_param() returns the static prior, so an axle with no measured mu
+    # would otherwise be held at the prior's D rather than at the last identified one
+    if held_D is not None and (model.get('friction_warm_start', {}) or {}).get('enable', False):
+        for key, d in zip(('C_Pf_model', 'C_Pr_model'), held_D):
+            _set_peak(model[key], float(d))
 
     pinned = {'f': False, 'r': False}
     if warm_start_mu is not None:

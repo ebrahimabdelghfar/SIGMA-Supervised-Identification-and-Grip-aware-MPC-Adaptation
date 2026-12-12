@@ -62,6 +62,8 @@ SolverProblem buildProblem(double u_rate_max, double u_box_max)
     s.Qx = Qx;
     s.qx = State::Zero();
     s.cost_offset = 0.0;
+    s.u_min = Input(-u_box_max, -u_box_max);
+    s.u_max = Input(u_box_max, u_box_max);
   }
   problem.Qx_terminal = Qx;
   problem.qx_terminal = State::Zero();
@@ -70,8 +72,6 @@ SolverProblem buildProblem(double u_rate_max, double u_box_max)
   problem.R = Eigen::Matrix2d::Identity() * 5.0;
   problem.Rrate = Eigen::Matrix2d::Identity() * 2.0;
   problem.u_prev = Input::Zero();
-  problem.u_min = Input(-u_box_max, -u_box_max);
-  problem.u_max = Input(u_box_max, u_box_max);
   problem.u_rate_min = Input(-u_rate_max, -u_rate_max);
   problem.u_rate_max = Input(u_rate_max, u_rate_max);
   return problem;

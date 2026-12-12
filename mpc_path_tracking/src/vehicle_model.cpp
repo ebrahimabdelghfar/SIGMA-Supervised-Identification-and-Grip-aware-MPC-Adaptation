@@ -75,6 +75,18 @@ double VehicleModel::lateralForceRear(double alpha_r, double fz_r) const
   return fz_r * pacejka(alpha_r, tire.Br, tire.Cr, tire.Dr, tire.Er);
 }
 
+double VehicleModel::rearGripScale(double vx, double accel, double Dr) const
+{
+  double fz_f, fz_r;
+  normalLoads(fz_f, fz_r);
+  // Braking is charged to the rear as well, as CARLA's Ackermann loop slows
+  // the car through the drivetrain before the brakes engage
+  const double fx_r = vehicle_.mass * accel + vehicle_.drag_coeff * vx * vx;
+  const double share = std::min(
+    std::abs(fx_r) / std::max(std::abs(Dr) * fz_r, 1e-6), kMaxRearLongShare);
+  return std::sqrt(1.0 - share * share);
+}
+
 TireParams VehicleModel::tireParams() const
 {
   std::lock_guard<std::mutex> lock(tire_mutex_);
@@ -87,7 +99,8 @@ void VehicleModel::setTireParams(const TireParams & tire)
   tire_ = tire;
 }
 
-VehicleModel::SteadyState VehicleModel::steadyStateCornering(double vx, double kappa) const
+VehicleModel::SteadyState VehicleModel::steadyStateCornering(
+  double vx, double kappa, double accel) const
 {
   SteadyState ss;
 
@@ -102,6 +115,9 @@ VehicleModel::SteadyState VehicleModel::steadyStateCornering(double vx, double k
     std::lock_guard<std::mutex> lock(tire_mutex_);
     tire = tire_;
   }
+  // Scaling D scales the whole rear curve, which is how continuousDynamics
+  // applies the same ellipse
+  tire.Dr *= rearGripScale(v, accel, tire.Dr);
   double fz_f, fz_r;
   normalLoads(fz_f, fz_r);
   const double l_f = vehicle_.l_f;
@@ -211,7 +227,8 @@ State VehicleModel::continuousDynamics(const State & x, const Input & u) const
   normalLoads(fz_f, fz_r);
 
   const double fy_f = lateralForceFront(alpha_f, fz_f);
-  const double fy_r = lateralForceRear(alpha_r, fz_r);
+  const double fy_r =
+    lateralForceRear(alpha_r, fz_r) * rearGripScale(vx, a, tireParams().Dr);
 
   State xdot;
   xdot(0) = vx * std::cos(psi) - vy * std::sin(psi);

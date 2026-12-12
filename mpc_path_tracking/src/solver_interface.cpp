@@ -133,8 +133,8 @@ bool OsqpMpcSolver::solve(const SolverProblem & problem, SolverSolution & soluti
   // u_min <= u_k <= u_max
   for (int k = 0; k < N; ++k) {
     addBlock(a_triplets, row, uIdx(k), Eigen::Matrix<double, nu, nu>::Identity());
-    l.segment<nu>(row) = problem.u_min;
-    u.segment<nu>(row) = problem.u_max;
+    l.segment<nu>(row) = problem.stages[k].u_min;
+    u.segment<nu>(row) = problem.stages[k].u_max;
     row += nu;
   }
 

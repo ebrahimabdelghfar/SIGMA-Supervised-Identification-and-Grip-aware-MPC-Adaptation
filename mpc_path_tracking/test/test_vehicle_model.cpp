@@ -344,3 +344,36 @@ TEST(VehicleModel, SteadyStateCorneringReportsUnachievableTurns)
   const auto ss = model.steadyStateCornering(40.0, 0.05);
   EXPECT_FALSE(ss.converged);
 }
+
+// Regression: bug-rwd-rear-traction-saturation-spin. Drive force taken by the
+// rear axle must come out of its lateral grip, or the model keeps a stiff rear
+// while the real one is spinning up.
+TEST(VehicleModel, RearLateralForceShrinksUnderDriveForce)
+{
+  VehicleParams vp;
+  vp.mass = 255.0;
+  vp.Iz = 114.1;
+  vp.l_f = 0.738;
+  vp.l_r = 0.795;
+  vp.drag_coeff = 0.5;
+  TireParams tp;
+  tp.Dr = 0.5;
+  const VehicleModel model(vp, tp);
+  double fz_f, fz_r;
+  model.normalLoads(fz_f, fz_r);
+
+  EXPECT_NEAR(model.rearGripScale(0.0, 0.0, tp.Dr), 1.0, 1e-12);
+  // 60% of the rear peak spent on drive (accel plus drag) leaves 80% laterally
+  const double v = 20.0;
+  const double accel = (0.6 * tp.Dr * fz_r - vp.drag_coeff * v * v) / vp.mass;
+  EXPECT_NEAR(model.rearGripScale(v, accel, tp.Dr), 0.8, 1e-9);
+  EXPECT_NEAR(
+    model.rearGripScale(v, 50.0, tp.Dr),
+    std::sqrt(1.0 - std::pow(VehicleModel::kMaxRearLongShare, 2)), 1e-12);
+
+  State x;
+  x << 0.0, 0.0, 0.0, v, 0.0, 0.2;
+  const double coast = model.continuousDynamics(x, Input(0.0, 0.0))(4);
+  const double drive = model.continuousDynamics(x, Input(0.0, accel))(4);
+  EXPECT_LT(std::abs(drive + v * 0.2), std::abs(coast + v * 0.2));
+}

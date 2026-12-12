@@ -207,6 +207,18 @@ def test_warm_start_is_two_sided_for_an_identified_mu():
     assert abs(model['C_Pr_model'][2] - 0.70) < 1e-9
 
 
+def test_pinning_D_keeps_the_cornering_stiffness():
+    """Lowering D to a measured mu rescales B, so B*C*D does not fall with it."""
+    from helpers.train_model import apply_friction_warm_start
+
+    cpf = [7.0760, 1.3460, 1.0090, -2.0000]
+    model = _vehicle(list(cpf), [7.8730, 1.3830, 1.0020, -1.0240])
+    apply_friction_warm_start(model, {'f': 0.70, 'r': None, 'floor': 0.31})
+
+    p = model['C_Pf_model']
+    assert abs(p[0] * p[1] * p[2] - cpf[0] * cpf[1] * cpf[2]) < 1e-9
+
+
 def test_utilisation_floor_alone_stays_floor_only():
     """The mu_utilisation fallback is a lower bound by construction, so it may
     only raise D, and it must not pin it."""

@@ -46,6 +46,15 @@ inline double axleGripCeiling(const TireParams & tire, const VehicleParams & vp,
 }
 
 /**
+ * Returns the deceleration the rear axle alone can carry out of the grip budget `a_grip`.
+ * Braking at `a` moves `m*a*h_cg/L` off the rear, so it solves `a = a_grip*(g*l_f - a*h_cg)/(g*L)`.
+ */
+inline double rearBrakeLimit(double a_grip, const VehicleParams & vp)
+{
+  return a_grip * kGravity * vp.l_f / (kGravity * (vp.l_f + vp.l_r) + a_grip * vp.h_cg);
+}
+
+/**
  * Oversteer critical speed of the linear single-track model, or infinity when the axle
  * balance is understeering. Above it every horizon stage linearized there diverges.
  */
@@ -126,10 +135,10 @@ inline double applySigmaTightening(
  */
 inline double rateLimitedCeiling(double prev, double target, double rise_rate, double dt)
 {
-  if (!(prev > 0.0) || target <= prev || !(rise_rate > 0.0) || !(dt > 0.0)) {
+  if (!(prev > 0.0) || target <= prev || !(rise_rate > 0.0)) {
     return target;
   }
-  return std::min(target, prev + rise_rate * dt);
+  return std::min(target, prev + rise_rate * std::max(dt, 0.0));
 }
 
 }  // namespace grip

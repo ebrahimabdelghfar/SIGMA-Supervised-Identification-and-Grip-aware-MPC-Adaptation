@@ -39,7 +39,7 @@ double MpcController::computeAdaptiveDt(
 
 VehicleModel::SteadyState MpcController::referenceEquilibrium(const ReferencePoint & ref) const
 {
-  return model_.steadyStateCornering(ref.vx, ref.kappa);
+  return model_.steadyStateCornering(ref.vx, ref.kappa, ref.ax);
 }
 
 void MpcController::equilibriumPoint(
@@ -48,7 +48,9 @@ void MpcController::equilibriumPoint(
 {
   x_lin << ref.x, ref.y, ref.psi - ss.beta,
     std::max(ref.vx, VehicleModel::kVxFloor), ss.vy, ref.vx * ref.kappa;
-  u_lin << ss.delta, 0.0;
+  // Linearizing at the stage's planned acceleration is what lets the Jacobian
+  // see throttle taking lateral grip from the rear axle
+  u_lin << ss.delta, ref.ax;
 }
 
 void MpcController::errorCostMatrices(
@@ -147,13 +149,19 @@ MpcOutput MpcController::computeCommand(
 
   const ReferencePoint nearest = ref_handler.nearestPoint(x0(0), x0(1));
   const double dt = computeAdaptiveDt(nearest, x0(3), ref_handler);
+  // The grip budget the reference profile was built with, so the plan cannot
+  // ask for more than the profile itself assumed. Non-positive means unset.
+  const auto derate = [](double config_limit, double grip_limit) {
+      return grip_limit > 0.0 ? std::min(config_limit, grip_limit) : config_limit;
+    };
+  const double accel_max = derate(config_.limits.accel_max, ref_handler.accelLimit());
+  const double decel_max = derate(std::abs(config_.limits.accel_min), ref_handler.decelLimit());
   // Walk the horizon from the car's ACTUAL speed, ramped toward the reference
   // at the input limits - see ReferenceTrajectoryHandler::buildHorizon. Using
   // vx_ref directly places the window where the car cannot be whenever the
   // speed loop is lagging the profile.
   const auto horizon = ref_handler.buildHorizon(
-    x0(0), x0(1), x0(2), config_.N, dt, x0(3),
-    config_.limits.accel_max, std::abs(config_.limits.accel_min));
+    x0(0), x0(1), x0(2), config_.N, dt, x0(3), accel_max, decel_max);
   if (static_cast<int>(horizon.size()) != config_.N + 1) {
     out.status = "short reference horizon (" + std::to_string(horizon.size()) + "/" +
       std::to_string(config_.N + 1) + " points)";
@@ -195,7 +203,15 @@ MpcOutput MpcController::computeCommand(
     Input u_lin;
     equilibriumPoint(horizon[k], ss, x_lin, u_lin);
     problem.stages.push_back(buildStage(horizon[k], ss, x_lin, u_lin, dt, config_.cost.Q));
-    problem.cost_offset += problem.stages.back().cost_offset;
+    MpcStage & stage = problem.stages.back();
+    problem.cost_offset += stage.cost_offset;
+    // Only the drive side follows the ellipse. A braking bound that shrinks
+    // with lateral demand would leave a car arriving over speed at the apex
+    // unable to brake at all.
+    stage.u_min = Input(config_.limits.steering_min, -decel_max);
+    stage.u_max = Input(
+      config_.limits.steering_max,
+      ref_handler.driveBudget(accel_max, horizon[k].vx, horizon[k].kappa));
   }
   double terminal_cost_offset = 0.0;
   const VehicleModel::SteadyState ss_terminal = referenceEquilibrium(horizon[config_.N]);
@@ -214,8 +230,6 @@ MpcOutput MpcController::computeCommand(
   problem.R = config_.cost.R.asDiagonal();
   problem.Rrate = config_.cost.Rrate.asDiagonal();
   problem.u_prev = u_prev;
-  problem.u_min = Input(config_.limits.steering_min, config_.limits.accel_min);
-  problem.u_max = Input(config_.limits.steering_max, config_.limits.accel_max);
   problem.u_rate_min = Input(-config_.limits.steering_rate_max, -config_.limits.jerk_max);
   problem.u_rate_max = Input(config_.limits.steering_rate_max, config_.limits.jerk_max);
 

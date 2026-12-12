@@ -3,9 +3,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <ackermann_msgs/msg/ackermann_drive_stamped.hpp>
@@ -203,12 +205,7 @@ private:
       -get_parameter("limits.decel_max").as_double()) / pacejka_grip_ceiling_
       : 1.0;
     identified_speed_cap_ = v_cap;
-    // The fast mu derates RELATIVE to the surface the coefficient set was fitted
-    // on, so re-anchoring here is what stops the same friction drop being
-    // counted twice - once in D, once in the ratio.
-    mu_anchor_ = fast_mu_valid_ ? fast_mu_ : 0.0;
-    fast_ratio_ = 1.0;
-    applyGripTarget(pacejka_grip_ceiling_);
+    applyGripTarget(pacejka_grip_ceiling_ * fastRatio());
     const double base_util = get_parameter("limits.grip_utilization").as_double();
     util_shape_ = get_parameter("limits.shape_utilization").as_bool()
       ? grip::shapeUtilization(tire, reference_tire_, base_util)
@@ -235,48 +232,56 @@ private:
         get_logger(), "fast friction estimate acquired on %s: grip now follows mu as well as D",
         get_parameter("mu_fast.topic").as_string().c_str());
     }
-    fast_mu_ = msg->mu;
-    fast_sigma_mu_ = msg->sigma_mu;
+    // The estimator holds runs of single samples 20-60% off the surface, so the
+    // grip follows the median of the samples inside mu_fast.timeout_s, and the
+    // spread of that window stands in for a sigma the estimator under-reports
+    const double window_s = get_parameter("mu_fast.timeout_s").as_double();
+    fast_window_.emplace_back(now_stamp, msg->mu);
+    while ((now_stamp - fast_window_.front().first).seconds() > window_s) {
+      fast_window_.pop_front();
+    }
+    std::vector<double> mus;
+    for (const auto & sample : fast_window_) {
+      mus.push_back(sample.second);
+    }
+    std::nth_element(mus.begin(), mus.begin() + mus.size() / 2, mus.end());
+    fast_mu_ = mus[mus.size() / 2];
+    double spread = 0.0;
+    for (const auto & sample : fast_window_) {
+      spread += (sample.second - fast_mu_) * (sample.second - fast_mu_);
+    }
+    fast_sigma_mu_ = std::max(msg->sigma_mu, std::sqrt(spread / fast_window_.size()));
     fast_mu_valid_ = true;
     last_fast_stamp_ = now_stamp;
 
-    // With no coefficient set yet there is nothing to derate relative to, and the
-    // startup tire block is an assumption about the surface rather than a
-    // measurement of it. The fast mu is a measurement, so it stands in as D until
-    // On-Track-SysID fits one. Leaving mu_anchor_ unset keeps the first
-    // coefficient set free to anchor the ratio where it belongs.
+    // An isotropic mu is a Magic Formula peak of D = mu on both axles, so its
+    // ceiling comes out of the same arithmetic a coefficient set goes through
+    TireParams isotropic = reference_tire_;
+    isotropic.Df = fast_mu_;
+    isotropic.Dr = fast_mu_;
+    const VehicleParams & vp = vehicle_model_->vehicleParams();
+    fast_ceiling_ = grip::gripCeiling(isotropic, vp);
+
+    // With no coefficient set yet the startup tire block is an assumption about
+    // the surface, and the fast mu is a measurement, so it stands in as D
     if (!(pacejka_grip_ceiling_ > 0.0)) {
-      setGripFromIsotropicMu(fast_mu_);
+      axle_lateral_ratio_ = fast_ceiling_ > 0.0
+        ? grip::axleGripCeiling(
+        isotropic, vp, -get_parameter("limits.decel_max").as_double()) / fast_ceiling_
+        : 1.0;
+      applyGripTarget(fast_ceiling_);
       return;
     }
-
-    // The first estimate after a coefficient set arrives defines the anchor, so
-    // the ratio starts at 1.0 and drifts only as the surface does.
-    if (!(mu_anchor_ > 0.0)) {
-      mu_anchor_ = fast_mu_;
-    }
-    const auto bounds = get_parameter("mu_fast.ratio_bounds").as_double_array();
-    const double lo = bounds.size() == 2 ? bounds[0] : 0.4;
-    const double hi = bounds.size() == 2 ? bounds[1] : 1.2;
-    fast_ratio_ = std::clamp(fast_mu_ / mu_anchor_, lo, hi);
-    applyGripTarget(pacejka_grip_ceiling_ * fast_ratio_);
+    applyGripTarget(pacejka_grip_ceiling_ * fastRatio());
   }
 
-  // Grip from a friction estimate alone. An isotropic mu is a Magic Formula peak
-  // of D = mu on both axles, so the ceiling and the binding axle come out of the
-  // same arithmetic a coefficient set goes through.
-  void setGripFromIsotropicMu(double mu)
+  // Caps the coefficient set's ceiling at the fast mu's, absolutely. The fit
+  // averages a buffer of older, grippier surface, so on a decaying surface its
+  // D runs ahead of the friction the car is driving on now.
+  double fastRatio() const
   {
-    TireParams isotropic = reference_tire_;
-    isotropic.Df = mu;
-    isotropic.Dr = mu;
-    const VehicleParams & vp = vehicle_model_->vehicleParams();
-    const double ceiling = grip::gripCeiling(isotropic, vp);
-    axle_lateral_ratio_ = ceiling > 0.0
-      ? grip::axleGripCeiling(
-      isotropic, vp, -get_parameter("limits.decel_max").as_double()) / ceiling
-      : 1.0;
-    applyGripTarget(ceiling);
+    return fast_ceiling_ > 0.0 && pacejka_grip_ceiling_ > 0.0
+      ? std::min(1.0, fast_ceiling_ / pacejka_grip_ceiling_) : 1.0;
   }
 
   // Moves the ceiling toward `target`, instantly downward and on a ramp upward,
@@ -289,7 +294,11 @@ private:
       return;
     }
     const rclcpp::Time stamp = now();
-    const double dt = identified_grip_ceiling_ > 0.0 ? (stamp - last_ceiling_stamp_).seconds() : 0.0;
+    // Only time spent below the target earns a rise, or a fit arriving after
+    // a quiet spell passes its whole step at once
+    const double dt = identified_grip_ceiling_ < grip_target_
+      ? (stamp - last_ceiling_stamp_).seconds() : 0.0;
+    grip_target_ = target;
     last_ceiling_stamp_ = stamp;
     identified_grip_ceiling_ = grip::rateLimitedCeiling(
       identified_grip_ceiling_, target,
@@ -311,13 +320,13 @@ private:
     if (age <= get_parameter("mu_fast.timeout_s").as_double()) {
       return true;
     }
+    // A stale estimate still caps the ceiling. Reverting to D alone would hand
+    // back grip that only a newer measurement may confirm.
     RCLCPP_WARN(
       get_logger(),
-      "fast friction estimate stale by %.1f s - reverting the grip ceiling to the identified "
-      "Pacejka D alone. The recovery still ramps at limits.grip_rise_rate_per_s.",
-      age);
+      "fast friction estimate stale by %.1f s - holding its last mu %.3f as the grip cap "
+      "until the next estimate", age, fast_mu_);
     fast_mu_valid_ = false;
-    fast_ratio_ = 1.0;
     return false;
   }
 
@@ -330,7 +339,9 @@ private:
       return std::numeric_limits<double>::infinity();
     }
     double util = util_shape_;
-    if (fastEstimateFresh()) {
+    // The held estimate keeps its spread too, as it keeps its cap
+    fastEstimateFresh();
+    if (fast_mu_ > 0.0) {
       util = grip::applySigmaTightening(
         util, fast_mu_, fast_sigma_mu_,
         get_parameter("limits.sigma_tighten_gain").as_double(),
@@ -361,8 +372,8 @@ private:
       "grip ceiling %.2f m/s^2 (Pacejka D %.2f x fast mu ratio %.2f, %s) x %.2f utilization "
       "(base %.2f, shape %.2f) x %.2f binding axle under braking = %.2f, capped by "
       "limits.lateral_accel_max %.2f",
-      identified_grip_ceiling_, pacejka_grip_ceiling_, fast_ratio_,
-      fastEstimateFresh() ? "fast mu live" : "D only",
+      identified_grip_ceiling_, pacejka_grip_ceiling_, fastRatio(),
+      fastEstimateFresh() ? "fast mu live" : (fast_mu_ > 0.0 ? "fast mu held" : "D only"),
       effectiveGripBudget() / identified_grip_ceiling_,
       get_parameter("limits.grip_utilization").as_double(), util_shape_, axleRatio(),
       effectiveGripBudget() * axleRatio(),
@@ -444,20 +455,20 @@ private:
     // generator chose for its own (grippier) vehicle, so the reference never
     // asks this car to brake for the turn - see
     // ReferenceTrajectoryHandler::setLateralAccelLimit.
-    // Only the lateral cap takes the axle ratio. Straight-line braking loads the
-    // axle it takes the load from, so the longitudinal budget below is unaffected.
     const double a_grip = effectiveGripBudget();
     ref_handler_.setLateralAccelLimit(
       std::min(
         get_parameter("limits.lateral_accel_max").as_double(), a_grip * axleRatio()));
-    // The same budget bounds braking and driving. Leaving these at their yaml
-    // values means the backward sweep keeps believing in a braking authority the
-    // surface no longer supports, and the reference then arrives at the apex too
-    // fast however correct its corner speed was.
+    // Driving and braking both act through the rear wheels. CARLA's Ackermann
+    // loop slows the car with drivetrain drag long before its pedal reaches the
+    // brakes, so braking past the rear's share locks the rear and spins the car.
+    const VehicleParams & vp = vehicle_model_->vehicleParams();
+    const double driven_share = vp.l_f / (vp.l_f + vp.l_r);
     ref_handler_.setFrictionEllipse(get_parameter("limits.friction_ellipse").as_bool());
+    ref_handler_.setDragPerMass(vp.drag_coeff / vp.mass);
     ref_handler_.setLongitudinalLimits(
-      std::min(get_parameter("limits.decel_max").as_double(), a_grip),
-      std::min(get_parameter("limits.accel_max").as_double(), a_grip));
+      std::min(get_parameter("limits.decel_max").as_double(), grip::rearBrakeLimit(a_grip, vp)),
+      std::min(get_parameter("limits.accel_max").as_double(), a_grip * driven_share));
     ref_handler_.setWaypoints(last_waypoints_msg_);
     RCLCPP_INFO(
       get_logger(),
@@ -750,6 +761,14 @@ private:
     {
       ingestWaypoints();
     }
+    // A rise advances only when applyGripTarget runs, and a coefficient set
+    // may be the last grip update for a full identification interval
+    constexpr double kGripRampStepS = 1.0;
+    if (identified_grip_ceiling_ < grip_target_ &&
+      (now() - last_ceiling_stamp_).seconds() >= kGripRampStepS)
+    {
+      applyGripTarget(grip_target_);
+    }
 
     if (!has_odom_ || !ref_handler_.hasWaypoints()) {
       applyFallback(!has_odom_ ? "no odometry received yet" : "no raceline received yet");
@@ -854,6 +873,10 @@ private:
     cmd.header.frame_id = "base_link";
     cmd.drive.steering_angle = out.u0(0);
     cmd.drive.speed = speed_cmd;
+    // Caps the rate at which the speed loop chases speed_cmd at the planned
+    // acceleration; left at 0 the loop applies full throttle or brake and
+    // exceeds the friction-ellipse budget the plan was solved within
+    cmd.drive.acceleration = std::max(std::abs(out.u0(1)), kMinAccelLimit);
     if (standalone_mode_ || start_working_) {
       drive_pub_->publish(cmd);
     }
@@ -894,6 +917,8 @@ private:
   // applies. Equal to pacejka_grip_ceiling_ until a fast mu estimate derates it,
   // and moved by grip::rateLimitedCeiling rather than assigned.
   double identified_grip_ceiling_{0.0};
+  // Last ceiling asked of applyGripTarget, which the ramp climbs toward.
+  double grip_target_{0.0};
   // Peak lateral acceleration of the last ACCEPTED coefficient set on its own.
   double pacejka_grip_ceiling_{0.0};
   // The tire limits.grip_utilization was tuned against, fixed at startup.
@@ -903,12 +928,12 @@ private:
   // limits.decel_max. Unity until a fast mu or a coefficient set arrives.
   double axle_lateral_ratio_{1.0};
   double identified_speed_cap_{std::numeric_limits<double>::infinity()};
-  // Peak friction at the moment the last coefficient set was fitted, so the fast
-  // estimate derates relative to that surface rather than absolutely.
-  double mu_anchor_{0.0};
+  // Median of fast_window_, and the ceiling it implies on its own; both held
+  // once the estimate goes stale.
   double fast_mu_{0.0};
   double fast_sigma_mu_{0.0};
-  double fast_ratio_{1.0};
+  double fast_ceiling_{0.0};
+  std::deque<std::pair<rclcpp::Time, double>> fast_window_;
   bool fast_mu_valid_{false};
   rclcpp::Time last_fast_stamp_;
   rclcpp::Time last_ceiling_stamp_;
@@ -943,6 +968,8 @@ private:
   static constexpr double kDrivetrainTauMinRewriteS = 1.0;
   static constexpr double kAccelCeilingDecay = 0.995;
   static constexpr int kDrivetrainTauClampHoldCycles = 20;
+  // ackermann_msgs reads an acceleration of 0 as "as fast as possible".
+  static constexpr double kMinAccelLimit = 0.1;
   std::unique_ptr<DebugPublisher> debug_pub_;
 
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;

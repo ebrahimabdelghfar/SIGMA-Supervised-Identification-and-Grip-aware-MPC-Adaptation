@@ -22,6 +22,8 @@ struct VehicleParams
   double l_f{0.162};
   double l_r{0.145};
   double h_cg{0.02};
+  /** Aerodynamic resistance F = drag_coeff * vx^2 in N, carried by the driven rear axle. */
+  double drag_coeff{0.0};
 };
 
 // Per-axle Magic Formula / Pacejka coefficients [B, C, D, E].
@@ -93,6 +95,12 @@ public:
   double lateralForceFront(double alpha_f, double fz_f) const;
   double lateralForceRear(double alpha_r, double fz_r) const;
 
+  /**
+   * Returns the share of the rear axle's lateral peak left by the friction ellipse
+   * while it also carries `mass*accel + drag_coeff*vx^2` of longitudinal force.
+   */
+  double rearGripScale(double vx, double accel, double Dr) const;
+
   const VehicleParams & vehicleParams() const { return vehicle_; }
 
   // Solution of the steady-state cornering equations at speed vx on a path of
@@ -122,7 +130,9 @@ public:
   // full Magic Formula, seeded from the linear-tire closed form. Returns
   // converged=false (with the linear-tire seed as a best effort) when the
   // required axle forces exceed what the current tire params can produce.
-  SteadyState steadyStateCornering(double vx, double kappa) const;
+  // `accel` is the net acceleration held through the turn, which the rear
+  // axle pays for out of its lateral grip; see rearGripScale().
+  SteadyState steadyStateCornering(double vx, double kappa, double accel = 0.0) const;
 
   // Thread-safe read of the current tire params (returns a copy - `tire_`
   // may be concurrently overwritten by setTireParams() from the
@@ -141,6 +151,9 @@ public:
   // costing at most kMaxSubsteps dynamics evaluations per integration step.
   static constexpr double kMaxLambdaDt = 1.5;
   static constexpr int kMaxSubsteps = 12;
+  // Caps the longitudinal share of the rear peak, so the ellipse keeps 31% of
+  // the lateral peak and a finite slope with respect to the acceleration
+  static constexpr double kMaxRearLongShare = 0.95;
 
 private:
   static double pacejka(double alpha, double B, double C, double D, double E);

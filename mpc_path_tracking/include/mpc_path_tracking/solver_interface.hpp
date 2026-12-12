@@ -25,6 +25,10 @@ struct MpcStage
   // target_k^T * diag(Q) * target_k - the "complete the square" constant
   // dropped by Qx/qx alone (see SolverProblem::cost_offset).
   double cost_offset{0.0};
+  // Box on u_k. Per stage because the drive authority follows each stage's
+  // lateral demand through the friction ellipse.
+  Input u_min;
+  Input u_max;
 };
 
 // Full LTV-MPC problem for one control-cycle solve: N stages of dynamics
@@ -49,8 +53,6 @@ struct SolverProblem
   Eigen::Matrix2d R;
   Eigen::Matrix2d Rrate;
   Input u_prev;
-  Input u_min;
-  Input u_max;
   Input u_rate_min;   // rad/s or m/s^2, per-second
   Input u_rate_max;
 };

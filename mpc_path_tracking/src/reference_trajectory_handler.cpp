@@ -113,7 +113,7 @@ void ReferenceTrajectoryHandler::applyLongitudinalLimits()
       for (size_t k = 0; k < n; ++k) {
         const size_t i = n - 1 - k;
         const size_t j = (i + 1) % n;
-        const double a = longitudinalBudget(decel_limit_, j);
+        const double a = longitudinalBudget(decel_limit_, waypoints_[j].vx, waypoints_[j].kappa);
         const double reachable =
           std::sqrt(waypoints_[j].vx * waypoints_[j].vx + 2.0 * a * ds[i]);
         waypoints_[i].vx = std::min(waypoints_[i].vx, reachable);
@@ -122,7 +122,7 @@ void ReferenceTrajectoryHandler::applyLongitudinalLimits()
     if (accel_limit_ > 0.0) {
       for (size_t i = 0; i < n; ++i) {
         const size_t h = (i + n - 1) % n;
-        const double a = longitudinalBudget(accel_limit_, h);
+        const double a = driveBudget(accel_limit_, waypoints_[h].vx, waypoints_[h].kappa);
         const double reachable =
           std::sqrt(waypoints_[h].vx * waypoints_[h].vx + 2.0 * a * ds[h]);
         waypoints_[i].vx = std::min(waypoints_[i].vx, reachable);
@@ -131,20 +131,27 @@ void ReferenceTrajectoryHandler::applyLongitudinalLimits()
   }
 }
 
-double ReferenceTrajectoryHandler::longitudinalBudget(double a_lon_max, size_t i) const
+double ReferenceTrajectoryHandler::longitudinalBudget(
+  double a_lon_max, double v, double kappa) const
 {
   if (!ellipse_enabled_ || !(lateral_accel_limit_ > 0.0) ||
     !std::isfinite(lateral_accel_limit_))
   {
     return a_lon_max;
   }
-  // The budget is read at the waypoint the sweep is propagating FROM, whose vx
-  // the sweep is itself still solving for. The two existing sweeps are what
+  // The sweeps read the budget at the waypoint they propagate FROM, whose vx
+  // they are themselves still solving for. The two existing sweeps are what
   // resolve that coupling; a third loop would buy nothing.
-  const double v = waypoints_[i].vx;
-  const double ay = v * v * std::abs(waypoints_[i].kappa);
+  const double ay = v * v * std::abs(kappa);
   const double ratio = ay / lateral_accel_limit_;
   return a_lon_max * std::sqrt(std::max(0.0, 1.0 - ratio * ratio));
+}
+
+double ReferenceTrajectoryHandler::driveBudget(double a_lon_max, double v, double kappa) const
+{
+  // ponytail: floored at 0, so a plan may hold a speed whose drag alone exceeds
+  // the budget; cap speed_limit_ at that speed if it starts to matter
+  return std::max(0.0, longitudinalBudget(a_lon_max, v, kappa) - drag_per_mass_ * v * v);
 }
 
 ReferencePoint ReferenceTrajectoryHandler::nearestPoint(double x, double y) const
@@ -319,11 +326,16 @@ std::vector<ReferencePoint> ReferenceTrajectoryHandler::buildHorizon(
       // reachable speed instead; it converges to vx_ref as soon as the car can
       // actually be there.
       const double vx_ref = rp.vx;
-      rp.vx = v_walk;
-      horizon.push_back(rp);
       const double dv = vx_ref - v_walk;
-      const double limit = (dv >= 0.0 ? accel_max : decel_max) * dt;
-      v_walk += std::clamp(dv, -limit, limit);
+      const double limit =
+        (dv >= 0.0 ? driveBudget(accel_max, v_walk, rp.kappa) : decel_max) * dt;
+      const double step = std::clamp(dv, -limit, limit);
+      rp.vx = v_walk;
+      // The acceleration the walk holds over this stage, which the rear axle
+      // pays for out of its lateral grip
+      rp.ax = step / dt;
+      horizon.push_back(rp);
+      v_walk += step;
       s += std::max(v_walk, 0.1) * dt;
     } else {
       horizon.push_back(rp);

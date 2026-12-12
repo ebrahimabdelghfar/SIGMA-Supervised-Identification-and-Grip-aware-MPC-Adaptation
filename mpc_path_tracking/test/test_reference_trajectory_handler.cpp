@@ -320,6 +320,42 @@ TEST(ReferenceTrajectoryHandler, HorizonWalksFromTheVehicleSpeedNotTheReference)
   EXPECT_NEAR(legacy.back().s, 30.0, 0.5);
 }
 
+// A corner already spending 0.9 of the lateral budget leaves sqrt(1 - 0.81)
+// of accel_max for driving, so a rear-driven car cannot plan full throttle there.
+TEST(ReferenceTrajectoryHandler, HorizonDriveRampFollowsTheFrictionEllipse)
+{
+  constexpr double kKappa = 0.05;
+  constexpr double kLat = 8.0;
+  constexpr double kDt = 0.02;
+  f1tenth_msgs::msg::WaypointArray msg = makeStraightLine(1.0, 400, 30.0);
+  for (auto & wp : msg.waypoints) {
+    wp.kappa_radpm = kKappa;
+  }
+  ReferenceTrajectoryHandler handler;
+  handler.setLateralAccelLimit(kLat);
+  handler.setFrictionEllipse(true);
+  handler.setWaypoints(msg);
+
+  const double v0 = std::sqrt(0.9 * kLat / kKappa);
+  const auto horizon = handler.buildHorizon(0.0, 0.0, 0.0, 5, kDt, v0, 5.0, 5.0);
+  EXPECT_NEAR(horizon[1].vx - v0, 5.0 * kDt * std::sqrt(1.0 - 0.81), 1e-6);
+  EXPECT_NEAR(handler.longitudinalBudget(5.0, 0.0, kKappa), 5.0, 1e-12);
+}
+
+TEST(ReferenceTrajectoryHandler, DriveBudgetPaysForDrag)
+{
+  ReferenceTrajectoryHandler handler;
+  handler.setDragPerMass(0.002);
+  handler.setWaypoints(makeStraightLine(1.0, 400, 30.0));
+  EXPECT_NEAR(handler.driveBudget(2.0, 20.0, 0.0), 2.0 - 0.002 * 400.0, 1e-12);
+  EXPECT_DOUBLE_EQ(handler.driveBudget(0.5, 20.0, 0.0), 0.0);
+
+  // The walk accelerates by the drag-reduced budget and reports it as the stage's ax
+  const auto horizon = handler.buildHorizon(0.0, 0.0, 0.0, 3, 0.05, 20.0, 2.0, 5.0);
+  EXPECT_NEAR(horizon[0].ax, 1.2, 1e-9);
+  EXPECT_NEAR(horizon[1].vx, 20.0 + 1.2 * 0.05, 1e-9);
+}
+
 TEST(ReferenceTrajectoryHandler, HorizonRampMatchesReferenceWhenSpeedAlreadyMatches)
 {
   ReferenceTrajectoryHandler handler;
