@@ -54,49 +54,14 @@ safely and changes what the reference asks of the tires. This repository holds t
 The adaptive controller manager is the sole writer to `/drive`. Both controllers publish to private topics, and the
 manager arbitrates between them and relays the identified tire parameters to the MPC.
 
-```mermaid
-flowchart LR
-    subgraph SIM["Simulation"]
-        CARLA["CARLA + ROS bridge<br/>(or f1tenth_simulator)"]
-    end
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/sigma_overview_dark.png">
+  <img src="docs/images/sigma_overview_light.png" width="100%"
+       alt="SIGMA overview: CARLA simulation feeds on-track tire identification, whose Pacejka parameters pass through the supervisory manager to the grip-aware LTV-MPC">
+</picture>
 
-    subgraph REF["Reference"]
-        RP["raceline_publisher"]
-    end
-
-    subgraph ID["Identification"]
-        SYSID["On-Track-SysID<br/>NN residual + Pacejka fit<br/>Fiala friction estimate"]
-    end
-
-    subgraph CTRL["Control"]
-        PP["pure_pursuit<br/>bootstrap / fallback"]
-        MPC["mpc_path_tracking<br/>LTV-MPC + grip budget"]
-        MGR["adaptive_controller_manager<br/>supervisory FSM"]
-    end
-
-    subgraph BENCH["Evaluation"]
-        TFB["tire_force_benchmark"]
-        ACB["adaptive_controller_benchmark"]
-        RUN["benchmark_runner"]
-    end
-
-    CARLA -- "/odom, IMU, steering" --> SYSID
-    CARLA -- "/odom" --> PP & MPC & MGR
-    CARLA -- "/sim/feedback/tire_forces" --> TFB
-    RP -- "/raceline_waypoints" --> PP & MPC & MGR
-
-    SYSID -- "sysid/update_params" --> MGR
-    MGR -- "mpc/update_params" --> MPC
-    SYSID -- "/sysid/friction (1 Hz)" --> MPC
-
-    PP -- "pp/drive_cmd" --> MGR
-    MPC -- "mpc/drive_cmd, /mpc/status" --> MGR
-    MGR -- "/drive (sole writer)" --> CARLA
-
-    SYSID -.-> TFB
-    MGR -.-> ACB
-    RUN -. "lifecycle, friction schedule" .-> CARLA
-```
+<sub>Regenerate with `python3 docs/scripts/plot_sigma_overview.py`. The tire curves come from the decaying-friction
+comparison run.</sub>
 
 ### Controller hand-over
 
