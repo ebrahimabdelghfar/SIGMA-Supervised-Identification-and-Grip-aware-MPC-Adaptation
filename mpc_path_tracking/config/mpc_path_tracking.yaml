@@ -34,7 +34,7 @@ mpc_path_tracking:
       # loop weaves at 1-2 Hz. The vy target is the turn's equilibrium sideslip.
       Q: [20.0, 5.0, 25.0, 10.0, 100.0]
       R: [10.0, 1.0]                # [steering, accel]
-      R_rate: [1000.0, 50.0]        # input-rate penalty
+      R_rate: [2500.0, 50.0]        # input-rate penalty
       # steering R_rate below ~300 reverses the wheel every tick against the
       # ~80-100 ms of steering lag that delay compensation leaves uncovered
       Qf: [20.0, 5.0, 25.0, 10.0, 100.0] #
