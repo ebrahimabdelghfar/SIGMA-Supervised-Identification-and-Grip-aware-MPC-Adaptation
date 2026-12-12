@@ -6,7 +6,7 @@ reset= \033[0m
 # Usage: make [command]
 SHELL:=/bin/bash
 WORKSPACE=$(shell pwd)
-RACELINE_CSV?=$(WORKSPACE)/traj_race_cl.csv
+RACELINE_CSV?=$(WORKSPACE)/data/traj_race_cl.csv
 WAYPOINT_TOPIC?=/raceline_waypoints
 FRAME_ID?=map
 PUBLISH_INITIAL_POSE?=true
@@ -75,7 +75,7 @@ launch_pacejka_identification:
 	source $(CARLA_BRIDGE_SETUP) && \
 	PYTHONPATH=$$PYTHONPATH:$(ENV_SITE_PACKAGES) \
 	ros2 launch pacejka_identification pacejka_identification.launch.py
-SCENARIOS?=$(WORKSPACE)/benchmark_runner/scenarios.yaml
+SCENARIOS?=$(WORKSPACE)/src/benchmark_runner/scenarios.yaml
 # Sweeps every scenario in $(SCENARIOS): identification + control for N laps each,
 # one output directory per scenario. The CARLA server and bridge must ALREADY be
 # running (cd /home/ebrahim/Carla_ASU_Bridge && make launch_carla_sim AUTO_START=false);
@@ -84,13 +84,13 @@ run_benchmark_scenarios:
 	@source $(HOME)/anaconda3/etc/profile.d/conda.sh && conda activate $(ENV_NAME) && \
 	source /opt/ros/humble/setup.bash && source ${WORKSPACE}/install/setup.bash && \
 	source $(CARLA_BRIDGE_SETUP) && \
-	MPLBACKEND=Agg python3 $(WORKSPACE)/benchmark_runner/run_benchmark.py \
+	MPLBACKEND=Agg python3 $(WORKSPACE)/src/benchmark_runner/run_benchmark.py \
 	--config $(SCENARIOS) $(if $(ONLY),--only $(ONLY))
 # Pass ONLY="<name> <name> ..." to compare a subset instead of every scenario, and
 # OUT=<dirname> to write it somewhere other than graphs/comparison.
 compare_benchmark_scenarios:
 	@source /opt/ros/humble/setup.bash && source ${WORKSPACE}/install/setup.bash && \
-	MPLBACKEND=Agg python3 $(WORKSPACE)/benchmark_runner/compare_scenarios.py \
+	MPLBACKEND=Agg python3 $(WORKSPACE)/src/benchmark_runner/compare_scenarios.py \
 	--config $(SCENARIOS) $(foreach s,$(ONLY),--only $(s)) $(if $(OUT),--out $(OUT))
 setup_ros2_workspace:
 	@source /opt/ros/humble/setup.bash && \

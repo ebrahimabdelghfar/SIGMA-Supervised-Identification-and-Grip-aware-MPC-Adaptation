@@ -89,20 +89,20 @@ stateDiagram-v2
 
 | Package | Language | Role |
 |---|---|---|
-| [`adaptive_controller_manager`](adaptive_controller_manager) | C++ | Supervisory FSM, safety gates, speed-ramp hand-over, tire-parameter relay |
-| [`mpc_path_tracking`](mpc_path_tracking) | C++ | Dynamic-bicycle LTV-MPC with Pacejka tires, grip budget, steering-lag model; acados or OSQP backend |
-| [`pure_pursuit`](pure_pursuit) | Python | Bootstrap and fallback path follower |
-| [`On-Track-SysID`](On-Track-SysID) | Python | Online NN + Pacejka tire identification and the fast friction estimator |
-| [`pacejka_identification`](pacejka_identification) | Python | Direct Pacejka fit from ground-truth tire forces, used as an identification reference |
-| [`adaptive_controller_interfaces`](adaptive_controller_interfaces) | IDL | `IdentifiedParam.srv` and `FrictionEstimate.msg` |
-| [`track_geometry_utils`](track_geometry_utils) | C++ | Shared nearest-point lateral and heading error |
-| [`raceline_publisher`](raceline_publisher) | Python | Publishes a raceline CSV as waypoints and markers |
-| [`tire_force_benchmark`](tire_force_benchmark) | Python | Scores identified tire forces against simulator ground truth |
-| [`adaptive_controller_benchmark`](adaptive_controller_benchmark) | Python | Tracking error, switching transients, solve time and grip-budget plots |
-| [`estimation_benchmark`](estimation_benchmark) | Python | Multi-step prediction benchmark of identified vehicle models |
-| [`benchmark_runner`](benchmark_runner) | Python | Scenario sweep, friction schedules and cross-scenario comparison |
-| [`f1tenth_simulator`](f1tenth_simulator), [`f1tenth_msgs`](f1tenth_msgs), [`f1tenth_racetracks`](f1tenth_racetracks) | C++ / data | Lightweight F1TENTH simulator, messages and track maps |
-| [`joy_to_ackermann`](joy_to_ackermann) | C++ | Joystick tele-operation |
+| [`adaptive_controller_manager`](src/adaptive_controller_manager) | C++ | Supervisory FSM, safety gates, speed-ramp hand-over, tire-parameter relay |
+| [`mpc_path_tracking`](src/mpc_path_tracking) | C++ | Dynamic-bicycle LTV-MPC with Pacejka tires, grip budget, steering-lag model; acados or OSQP backend |
+| [`pure_pursuit`](src/pure_pursuit) | Python | Bootstrap and fallback path follower |
+| [`On-Track-SysID`](src/On-Track-SysID) | Python | Online NN + Pacejka tire identification and the fast friction estimator |
+| [`pacejka_identification`](src/pacejka_identification) | Python | Direct Pacejka fit from ground-truth tire forces, used as an identification reference |
+| [`adaptive_controller_interfaces`](src/adaptive_controller_interfaces) | IDL | `IdentifiedParam.srv` and `FrictionEstimate.msg` |
+| [`track_geometry_utils`](src/track_geometry_utils) | C++ | Shared nearest-point lateral and heading error |
+| [`raceline_publisher`](src/raceline_publisher) | Python | Publishes a raceline CSV as waypoints and markers |
+| [`tire_force_benchmark`](src/tire_force_benchmark) | Python | Scores identified tire forces against simulator ground truth |
+| [`adaptive_controller_benchmark`](src/adaptive_controller_benchmark) | Python | Tracking error, switching transients, solve time and grip-budget plots |
+| [`estimation_benchmark`](src/estimation_benchmark) | Python | Multi-step prediction benchmark of identified vehicle models |
+| [`benchmark_runner`](src/benchmark_runner) | Python | Scenario sweep, friction schedules and cross-scenario comparison |
+| [`f1tenth_simulator`](src/f1tenth_simulator), [`f1tenth_msgs`](src/f1tenth_msgs), [`f1tenth_racetracks`](src/f1tenth_racetracks) | C++ / data | Lightweight F1TENTH simulator, messages and track maps |
+| [`joy_to_ackermann`](src/joy_to_ackermann) | C++ | Joystick tele-operation |
 | [`thirdparty_lib`](thirdparty_lib) | C / C++ | Vendored acados, CasADi, Ipopt, OSQP and osqp-eigen sources |
 
 <details>
@@ -110,20 +110,22 @@ stateDiagram-v2
 
 ```text
 .
-├── adaptive_controller_*/        manager, interfaces and benchmark
-├── mpc_path_tracking/            LTV-MPC controller
-├── pure_pursuit/                 bootstrap and fallback controller
-├── On-Track-SysID/               online tire identification
-├── pacejka_identification/       ground-truth Pacejka fit
-├── benchmark_runner/             scenario sweep (scenarios.yaml)
-├── *_benchmark/                  per-module evaluation nodes
-├── f1tenth_*/                    F1TENTH simulator, messages, tracks
+├── src/                          ROS 2 packages
+│   ├── adaptive_controller_*/    manager, interfaces and benchmark
+│   ├── mpc_path_tracking/        LTV-MPC controller
+│   ├── pure_pursuit/             bootstrap and fallback controller
+│   ├── On-Track-SysID/           online tire identification
+│   ├── pacejka_identification/   ground-truth Pacejka fit
+│   ├── benchmark_runner/         scenario sweep (scenarios.yaml)
+│   ├── *_benchmark/              per-module evaluation nodes
+│   └── f1tenth_*/                F1TENTH simulator, messages, tracks
+├── papers/                       manuscripts (LaTeX sources and figure scripts)
+├── data/                         default raceline (traj_race_cl.csv) and driving logs
 ├── thirdparty_lib/               vendored solver sources
 ├── scripts/                      solver and workspace build scripts
 ├── docker/                       container image and compose file
 ├── docs/                         design notes, diagrams and figures
 ├── graphs/                       benchmark outputs (PNG + CSV)
-├── traj_race_cl.csv              default raceline
 ├── environment.yml               conda environment (Python 3.10)
 └── makefile                      entry point for every task below
 ```
@@ -212,18 +214,18 @@ make launch_adaptive_control
 
 | Variable | Default | Effect |
 |---|---|---|
-| `RACELINE_CSV` | traj_race_cl.csv | Raceline published to the controllers |
+| `RACELINE_CSV` | data/traj_race_cl.csv | Raceline published to the controllers |
 | `PSI_OFFSET_RAD` | `1.5707963268` | Heading offset applied to the CSV |
 | `WAYPOINT_TOPIC` | `/raceline_waypoints` | Waypoint topic name |
 | `ENV_NAME` | `identification_env` | Conda environment used by identification |
 | `CARLA_BRIDGE_SETUP` | local bridge overlay | Sourced after this workspace for `sim_manager_msgs` |
-| `SCENARIOS` | benchmark_runner/scenarios.yaml | Scenario sweep definition |
+| `SCENARIOS` | src/benchmark_runner/scenarios.yaml | Scenario sweep definition |
 
 </details>
 
 ## Benchmarks
 
-The scenario runner sweeps every entry in benchmark_runner/scenarios.yaml. For each scenario it resets the bridge,
+The scenario runner sweeps every entry in src/benchmark_runner/scenarios.yaml. For each scenario it resets the bridge,
 runs identification and control for `n_laps` timed laps under the chosen friction schedule, and writes one output
 directory per scenario.
 
@@ -257,7 +259,7 @@ re-deriving metrics.
 ```bash
 source /opt/ros/humble/setup.bash && source install/setup.bash
 colcon test --packages-select mpc_path_tracking adaptive_controller_manager && colcon test-result --verbose
-python3 -m pytest benchmark_runner/test On-Track-SysID/test
+python3 -m pytest src/benchmark_runner/test src/On-Track-SysID/test
 ```
 
 ## Documentation
@@ -271,7 +273,7 @@ python3 -m pytest benchmark_runner/test On-Track-SysID/test
 | On-Track-SysID extensions | [docs/on_track_sysid_sota_extensions.md](docs/on_track_sysid_sota_extensions.md) |
 | Tire-force benchmark | [docs/tire_force_benchmark.md](docs/tire_force_benchmark.md) |
 | Controller benchmark | [docs/adaptive_controller_benchmark.md](docs/adaptive_controller_benchmark.md) |
-| Scenario runner | [benchmark_runner/README.md](benchmark_runner/README.md) |
+| Scenario runner | [benchmark_runner/README.md](src/benchmark_runner/README.md) |
 
 ## Acknowledgements
 

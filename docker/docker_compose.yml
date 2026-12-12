@@ -18,10 +18,10 @@ services:
       - ~/.Xauthority:/root/.Xauthority # share the Xauthority file with the host
       - /tmp/.X11-unix:/tmp/.X11-unix:rw # share the X11 socket with the host
       - /dev/shm:/dev/shm # share the shared memory with the host 
-      - ../On-Track-SysID:/workspace/src/On-Track-SysID/
-      - ../f1tenth_simulator:/workspace/src/f1tenth_simulator_ros/
-      - ../pure_pursuit:/workspace/src/pure_pursuit/
-      - ../driving_style1.csv:/workspace/driving_style1.csv
-      - ../driving_style2.csv:/workspace/driving_style2.csv
+      - ../src/On-Track-SysID:/workspace/src/On-Track-SysID/
+      - ../src/f1tenth_simulator:/workspace/src/f1tenth_simulator_ros/
+      - ../src/pure_pursuit:/workspace/src/pure_pursuit/
+      - ../data/driving_style1.csv:/workspace/driving_style1.csv
+      - ../data/driving_style2.csv:/workspace/driving_style2.csv
     working_dir: /workspace
     command: bash
