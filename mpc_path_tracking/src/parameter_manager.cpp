@@ -74,6 +74,7 @@ void ParameterManager::declareAll()
   node_->declare_parameter<double>("limits.accel_max", 7.51);
   node_->declare_parameter<double>("limits.decel_max", 8.26);
   node_->declare_parameter<double>("limits.jerk_max", 1000.0);
+  node_->declare_parameter<double>("limits.steering_tau_s", 0.0);
   // Peak lateral acceleration the reference speed profile may demand. Infinity
   // keeps the previous behaviour (speed_max is the only clamp).
   node_->declare_parameter<double>(
@@ -271,6 +272,7 @@ void ParameterManager::printAll() const
   RCLCPP_INFO(log, "  accel_max                 : %.2f m/s²", node_->get_parameter("limits.accel_max").as_double());
   RCLCPP_INFO(log, "  decel_max                 : %.2f m/s²", node_->get_parameter("limits.decel_max").as_double());
   RCLCPP_INFO(log, "  jerk_max                  : %.2f m/s³", node_->get_parameter("limits.jerk_max").as_double());
+  RCLCPP_INFO(log, "  steering_tau_s            : %.3f s", node_->get_parameter("limits.steering_tau_s").as_double());
   RCLCPP_INFO(log, "  lateral_accel_max         : %.2f m/s²", node_->get_parameter("limits.lateral_accel_max").as_double());
   RCLCPP_INFO(log, "  grip_utilization          : %.2f of identified ceiling", node_->get_parameter("limits.grip_utilization").as_double());
   RCLCPP_INFO(log, "  friction_ellipse          : %s", node_->get_parameter("limits.friction_ellipse").as_bool() ? "true (lateral and longitudinal budgets coupled)" : "false");
@@ -392,6 +394,7 @@ MpcConfig ParameterManager::mpcConfig() const
   c.limits.accel_max = node_->get_parameter("limits.accel_max").as_double();
   c.limits.accel_min = -node_->get_parameter("limits.decel_max").as_double();
   c.limits.jerk_max = node_->get_parameter("limits.jerk_max").as_double();
+  c.limits.steering_tau = node_->get_parameter("limits.steering_tau_s").as_double();
   return c;
 }
 

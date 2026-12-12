@@ -134,6 +134,22 @@ TEST(AcadosMpcSolver, AgreesWithOsqpBoxLimitBinding)
   expectSolutionsAgree(osqp_solution, acados_solution);
 }
 
+TEST(AcadosMpcSolver, AgreesWithOsqpUnderSteeringLag)
+{
+  auto problem = buildProblem(/*u_rate_max=*/10.0, /*u_box_max=*/10.0);
+  problem.steer_alpha = std::exp(-problem.dt / 0.055);
+  problem.steer_gamma = 0.055 / problem.dt * (1.0 - problem.steer_alpha);
+  problem.steer_actual0 = 0.1;
+  const auto [osqp_solution, acados_solution] = solveBoth(problem);
+  expectSolutionsAgree(osqp_solution, acados_solution);
+
+  // Stage 0 steers with the step average of a wheel starting at steer_actual0
+  const double delta0 = acados_solution.u[0](0);
+  const double applied =
+    problem.steer_gamma * problem.steer_actual0 + (1.0 - problem.steer_gamma) * delta0;
+  EXPECT_NEAR(acados_solution.x[1](1), problem.x0(1) + problem.dt * applied, 1e-4);
+}
+
 TEST(AcadosMpcSolver, ReportsStatusOnSuccess)
 {
   const auto problem = buildProblem(/*u_rate_max=*/10.0, /*u_box_max=*/10.0);

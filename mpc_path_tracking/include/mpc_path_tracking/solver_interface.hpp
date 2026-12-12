@@ -55,6 +55,15 @@ struct SolverProblem
   Input u_prev;
   Input u_rate_min;   // rad/s or m/s^2, per-second
   Input u_rate_max;
+  // Steering actuator lag. The wheel angle d_a is an extra QP state with
+  // d_a(k+1) = steer_alpha*d_a(k) + (1-steer_alpha)*delta(k), and stage k's
+  // dynamics see the step average steer_gamma*d_a(k) + (1-steer_gamma)*delta(k).
+  /** Per-step decay of the wheel angle toward the command; 0 means no lag. */
+  double steer_alpha{0.0};
+  /** Weight of the wheel angle in the step-averaged steering; 0 means no lag. */
+  double steer_gamma{0.0};
+  /** Wheel angle at x0. */
+  double steer_actual0{0.0};
 };
 
 struct SolverSolution
@@ -119,8 +128,8 @@ double computeSolutionCost(const SolverProblem & problem, const SolverSolution &
 // "OCP NLP"). acados' per-stage general constraints and stage cost are
 // strictly stage-local (only x_k, u_k - no cross-stage terms), so the
 // u_k - u_{k-1} rate limit/penalty this controller needs is expressed via
-// the standard augmented-state trick: x_aug = [x; u_prev] (nx_aug = 8),
-// with Bd_aug = [Bd; I] so stage k+1's u_prev slot always equals u_k. See
+// the standard augmented-state trick: x_aug = [x; d_a; u_prev] (nx_aug = 9),
+// with Bd_aug's last rows = I so stage k+1's u_prev slot always equals u_k. See
 // acados_mpc_solver.cpp for the exact per-stage matrix construction.
 struct AcadosSolverSettings
 {

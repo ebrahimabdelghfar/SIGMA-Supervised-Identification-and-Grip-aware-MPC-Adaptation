@@ -66,7 +66,9 @@ bool OsqpMpcSolver::solve(const SolverProblem & problem, SolverSolution & soluti
   const auto t_start = std::chrono::steady_clock::now();
 
   const int N = problem.N;
-  constexpr int nx = 6;
+  constexpr int nx_plant = 6;
+  // Plant state plus the steering actuator state d_a (SolverProblem::steer_alpha)
+  constexpr int nx = nx_plant + 1;
   constexpr int nu = 2;
   const int n_x_total = nx * (N + 1);
   const int n_u_total = nu * N;
@@ -83,7 +85,7 @@ bool OsqpMpcSolver::solve(const SolverProblem & problem, SolverSolution & soluti
     const StateJacobian & Qx = (k < N) ? problem.stages[k].Qx : problem.Qx_terminal;
     const State & qx = (k < N) ? problem.stages[k].qx : problem.qx_terminal;
     addBlock(p_triplets, xIdx(k), xIdx(k), (2.0 * Qx).eval());
-    q.segment<nx>(xIdx(k)) += 2.0 * qx;
+    q.segment<nx_plant>(xIdx(k)) += 2.0 * qx;
   }
 
   for (int k = 0; k < N; ++k) {
@@ -116,17 +118,30 @@ bool OsqpMpcSolver::solve(const SolverProblem & problem, SolverSolution & soluti
   int row = 0;
   // x_0 == problem.x0
   addBlock(a_triplets, row, xIdx(0), Eigen::Matrix<double, nx, nx>::Identity());
-  l.segment<nx>(row) = problem.x0;
-  u.segment<nx>(row) = problem.x0;
+  l.segment<nx_plant>(row) = problem.x0;
+  u.segment<nx_plant>(row) = problem.x0;
+  l(row + nx_plant) = u(row + nx_plant) = problem.steer_actual0;
   row += nx;
 
-  // x_{k+1} - Ad_k x_k - Bd_k u_k == c_k
+  // x_{k+1} - Ad_k x_k - Bd_k u_k == c_k, with the steering column split between
+  // d_a and the command, then d_a_{k+1} - alpha*d_a_k - (1-alpha)*delta_k == 0
+  const double alpha = problem.steer_alpha;
+  const double gamma = problem.steer_gamma;
   for (int k = 0; k < N; ++k) {
+    const MpcStage & stage = problem.stages[k];
+    InputJacobian Bd = stage.Bd;
+    Bd.col(0) *= 1.0 - gamma;
     addBlock(a_triplets, row, xIdx(k + 1), Eigen::Matrix<double, nx, nx>::Identity());
-    addBlock(a_triplets, row, xIdx(k), (-problem.stages[k].Ad).eval());
-    addBlock(a_triplets, row, uIdx(k), (-problem.stages[k].Bd).eval());
-    l.segment<nx>(row) = problem.stages[k].c;
-    u.segment<nx>(row) = problem.stages[k].c;
+    addBlock(a_triplets, row, xIdx(k), (-stage.Ad).eval());
+    addBlock(a_triplets, row, xIdx(k) + nx_plant, (-gamma * stage.Bd.col(0)).eval());
+    addBlock(a_triplets, row, uIdx(k), (-Bd).eval());
+    l.segment<nx_plant>(row) = stage.c;
+    u.segment<nx_plant>(row) = stage.c;
+    addBlock(
+      a_triplets, row + nx_plant, xIdx(k) + nx_plant,
+      Eigen::Matrix<double, 1, 1>::Constant(-alpha));
+    addBlock(
+      a_triplets, row + nx_plant, uIdx(k), Eigen::Matrix<double, 1, 1>::Constant(alpha - 1.0));
     row += nx;
   }
 
@@ -195,7 +210,7 @@ bool OsqpMpcSolver::solve(const SolverProblem & problem, SolverSolution & soluti
   solution.x.resize(N + 1);
   solution.u.resize(N);
   for (int k = 0; k <= N; ++k) {
-    solution.x[k] = z.segment<nx>(xIdx(k));
+    solution.x[k] = z.segment<nx_plant>(xIdx(k));
   }
   for (int k = 0; k < N; ++k) {
     solution.u[k] = z.segment<nu>(uIdx(k));

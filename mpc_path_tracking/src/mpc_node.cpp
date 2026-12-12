@@ -748,8 +748,20 @@ private:
       get_logger(), *get_clock(), 2000, "fallback active (%s): %s", policy.c_str(), reason.c_str());
   }
 
+  /** Moves steer_actual_ toward the command applied since the last call. */
+  void advanceSteerActual()
+  {
+    const double t = now().seconds();
+    const double tau = get_parameter("limits.steering_tau_s").as_double();
+    const double elapsed = steer_stamp_s_ < 0.0 ? 0.0 : std::max(t - steer_stamp_s_, 0.0);
+    steer_actual_ = tau > 0.0 ?
+      u_prev_(0) + (steer_actual_ - u_prev_(0)) * std::exp(-elapsed / tau) : u_prev_(0);
+    steer_stamp_s_ = t;
+  }
+
   void controlLoop()
   {
+    advanceSteerActual();
     // Pick up a runtime change to limits.speed_max without needing the
     // raceline republished. Cheap scalar compare per cycle; the O(n) re-ingest
     // only runs on an actual change. Must come BEFORE the odom/waypoint
@@ -815,11 +827,22 @@ private:
     const double odom_age_s = std::clamp((now() - last_odom_stamp_).seconds(), 0.0, 0.2);
     const double horizon_s = std::clamp(
       odom_age_s + control_period_s + last_solve_time_ms_ * 1e-3, 0.0, 0.25);
+    // Over the prediction window the wheel keeps closing on u_prev_ through the
+    // actuator lag, so the roll-forward uses that window's average wheel angle
+    const double tau = get_parameter("limits.steering_tau_s").as_double();
+    Input u_roll = u_prev_;
+    double steer_x0 = steer_actual_;
+    if (tau > 0.0 && horizon_s > 0.0) {
+      const double decay = std::exp(-horizon_s / tau);
+      const double gap = steer_actual_ - u_prev_(0);
+      u_roll(0) = u_prev_(0) + gap * tau / horizon_s * (1.0 - decay);
+      steer_x0 = u_prev_(0) + gap * decay;
+    }
     const State x0 = horizon_s > 0.0 ?
-      controller_->predictState(current_state_, u_prev_, horizon_s) :
+      controller_->predictState(current_state_, u_roll, horizon_s) :
       current_state_;
 
-    const MpcOutput out = controller_->computeCommand(x0, u_prev_, ref_handler_);
+    const MpcOutput out = controller_->computeCommand(x0, u_prev_, ref_handler_, steer_x0);
     if (!out.solved) {
       applyFallback("QP solve failed: " + out.status);
       return;
@@ -988,6 +1011,10 @@ private:
   bool has_solved_once_{false};
   State current_state_{State::Zero()};
   Input u_prev_{Input::Zero()};
+  /** Road-wheel angle estimated from the commands sent, through limits.steering_tau_s. */
+  double steer_actual_{0.0};
+  /** Node-clock time of the last steer_actual_ update in s, negative before the first. */
+  double steer_stamp_s_{-1.0};
   f1tenth_msgs::msg::WaypointArray last_waypoints_msg_;
 
   bool has_last_command_{false};

@@ -54,12 +54,15 @@ int firstNonFiniteStage(const SolverProblem & problem)
 
 constexpr int kNx = 6;    // State: [X, Y, psi, vx, vy, r]
 constexpr int kNu = 2;    // Input: [delta, a]
-// Augmented state x_aug = [x; u_prev], nx_aug = 8. acados' per-stage
+// Index of the steering actuator state d_a (see SolverProblem::steer_alpha)
+constexpr int kSteer = kNx;
+// Augmented state x_aug = [x; d_a; u_prev], nx_aug = 9. acados' per-stage
 // general constraints/cost are stage-local (only x_k, u_k - no cross-stage
 // terms), but this controller's rate limit and Rrate cost need
 // u_k - u_{k-1}. Standard fix: carry u_{k-1} as extra state components so
 // the coupling becomes an ordinary stage-local term - see solve() below.
-constexpr int kNxAug = kNx + kNu;   // 8
+constexpr int kPrev = kNx + 1;
+constexpr int kNxAug = kPrev + kNu;   // 9
 }  // namespace
 
 struct AcadosMpcSolver::Impl
@@ -168,12 +171,13 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
     return false;
   }
 
-  // Fixed x_aug_0 = [x0; u_prev] - pins the augmented "previous control"
+  // Fixed x_aug_0 = [x0; d_a0; u_prev] - pins the augmented "previous control"
   // slot to the real previous command, so stage 0's rate constraint/cost
   // (below) is w.r.t. the actual last-applied input, exactly like OSQP's
   // special-cased k=0 rate row.
   Eigen::Matrix<double, kNxAug, 1> x_aug0;
   x_aug0.head<kNx>() = problem.x0;
+  x_aug0(kSteer) = problem.steer_actual0;
   x_aug0.tail<kNu>() = problem.u_prev;
   int idxbx0[kNxAug];
   for (int i = 0; i < kNxAug; ++i) {idxbx0[i] = i;}
@@ -187,12 +191,18 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
   for (int k = 0; k < N; ++k) {
     const MpcStage & stage = problem.stages[k];
 
+    const double alpha = problem.steer_alpha;
+    const double gamma = problem.steer_gamma;
     Eigen::Matrix<double, kNxAug, kNxAug> Ad_aug = Eigen::Matrix<double, kNxAug, kNxAug>::Zero();
     Ad_aug.block<kNx, kNx>(0, 0) = stage.Ad;
+    Ad_aug.block<kNx, 1>(0, kSteer) = gamma * stage.Bd.col(0);
+    Ad_aug(kSteer, kSteer) = alpha;
 
     Eigen::Matrix<double, kNxAug, kNu> Bd_aug = Eigen::Matrix<double, kNxAug, kNu>::Zero();
     Bd_aug.block<kNx, kNu>(0, 0) = stage.Bd;
-    Bd_aug.block<kNu, kNu>(kNx, 0) = Eigen::Matrix<double, kNu, kNu>::Identity();
+    Bd_aug.block<kNx, 1>(0, 0) *= 1.0 - gamma;
+    Bd_aug(kSteer, 0) = 1.0 - alpha;
+    Bd_aug.block<kNu, kNu>(kPrev, 0) = Eigen::Matrix<double, kNu, kNu>::Identity();
 
     Eigen::Matrix<double, kNxAug, 1> c_aug = Eigen::Matrix<double, kNxAug, 1>::Zero();
     c_aug.head<kNx>() = stage.c;
@@ -205,7 +215,7 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
     // reproduce the same physical cost value).
     Eigen::Matrix<double, kNxAug, kNxAug> Q_aug = Eigen::Matrix<double, kNxAug, kNxAug>::Zero();
     Q_aug.block<kNx, kNx>(0, 0) = 2.0 * stage.Qx;
-    Q_aug.block<kNu, kNu>(kNx, kNx) = 2.0 * problem.Rrate;
+    Q_aug.block<kNu, kNu>(kPrev, kPrev) = 2.0 * problem.Rrate;
 
     Eigen::Matrix<double, kNxAug, 1> q_aug = Eigen::Matrix<double, kNxAug, 1>::Zero();
     q_aug.head<kNx>() = 2.0 * stage.qx;
@@ -213,7 +223,7 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
     Eigen::Matrix<double, kNu, kNu> R_aug = 2.0 * (problem.R + problem.Rrate);
 
     Eigen::Matrix<double, kNu, kNxAug> S_aug = Eigen::Matrix<double, kNu, kNxAug>::Zero();
-    S_aug.block<kNu, kNu>(0, kNx) = -2.0 * problem.Rrate;
+    S_aug.block<kNu, kNu>(0, kPrev) = -2.0 * problem.Rrate;
 
     Eigen::Matrix<double, kNu, 1> r_aug = Eigen::Matrix<double, kNu, 1>::Zero();
 
@@ -221,7 +231,7 @@ bool AcadosMpcSolver::solve(const SolverProblem & problem, SolverSolution & solu
     // constraint lg <= D*u_k + C*x_aug_k <= ug, D=I, C=[0 | -I] (picks out
     // -u_prev_k), i.e. lg <= u_k - u_prev_k <= ug.
     Eigen::Matrix<double, kNu, kNxAug> C_aug = Eigen::Matrix<double, kNu, kNxAug>::Zero();
-    C_aug.block<kNu, kNu>(0, kNx) = -Eigen::Matrix<double, kNu, kNu>::Identity();
+    C_aug.block<kNu, kNu>(0, kPrev) = -Eigen::Matrix<double, kNu, kNu>::Identity();
     Eigen::Matrix<double, kNu, kNu> D_aug = Eigen::Matrix<double, kNu, kNu>::Identity();
     Eigen::Matrix<double, kNu, 1> lg = problem.u_rate_min * problem.dt;
     Eigen::Matrix<double, kNu, 1> ug = problem.u_rate_max * problem.dt;

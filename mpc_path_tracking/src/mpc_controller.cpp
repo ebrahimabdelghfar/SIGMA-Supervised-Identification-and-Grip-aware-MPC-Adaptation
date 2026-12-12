@@ -139,7 +139,8 @@ MpcStage MpcController::buildStage(
 }
 
 MpcOutput MpcController::computeCommand(
-  const State & x0, const Input & u_prev, const ReferenceTrajectoryHandler & ref_handler)
+  const State & x0, const Input & u_prev, const ReferenceTrajectoryHandler & ref_handler,
+  double steer_actual)
 {
   MpcOutput out;
   if (!ref_handler.hasWaypoints()) {
@@ -232,6 +233,12 @@ MpcOutput MpcController::computeCommand(
   problem.u_prev = u_prev;
   problem.u_rate_min = Input(-config_.limits.steering_rate_max, -config_.limits.jerk_max);
   problem.u_rate_max = Input(config_.limits.steering_rate_max, config_.limits.jerk_max);
+  const double tau = config_.limits.steering_tau;
+  if (tau > 0.0) {
+    problem.steer_alpha = std::exp(-dt / tau);
+    problem.steer_gamma = tau / dt * (1.0 - problem.steer_alpha);
+    problem.steer_actual0 = steer_actual;
+  }
 
   SolverSolution solution;
   const bool ok = solver_->solve(problem, solution);

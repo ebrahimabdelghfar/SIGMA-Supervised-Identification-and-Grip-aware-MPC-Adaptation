@@ -30,6 +30,8 @@ struct MpcLimits
   double accel_min{-8.26};
   double accel_max{7.51};
   double jerk_max{1000.0};   // effectively unconstrained unless tuned
+  /** First-order time constant of the road wheel following the steering command; 0 disables it. */
+  double steering_tau{0.0};
 };
 
 struct MpcConfig
@@ -96,9 +98,10 @@ public:
     const VehicleModel & model, std::unique_ptr<SolverInterface> solver,
     const MpcConfig & config);
 
+  /** Solves for the next input; `steer_actual` is the road-wheel angle at x0 when steering_tau > 0. */
   MpcOutput computeCommand(
     const State & x0, const Input & u_prev,
-    const ReferenceTrajectoryHandler & ref_handler);
+    const ReferenceTrajectoryHandler & ref_handler, double steer_actual = 0.0);
 
   // Both of these invalidate the cached previous solution: it is only a valid
   // linearization trajectory for the model and horizon that produced it.
