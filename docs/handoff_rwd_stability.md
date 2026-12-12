@@ -27,7 +27,15 @@ The rear lateral force is derated by the friction ellipse of the rear longitudin
 - Without it, each cycle restarted B and C from the static yaml prior while D followed mu down. The identified stiffness came out 8-18 % soft, and one mu 0.40 fit collapsed (rear stiffness -71 %).
 - The test `test_pinning_D_keeps_the_cornering_stiffness` covers it.
 
-### 4. Earlier work carried in the same commit
+### 4. Steering actuator lag in the MPC (on, decision pending)
+The road wheel follows the MPC steering command with about 45 ms of dead time plus a first-order lag of tau = 0.055 s. These were fitted on run-5 /mpc/drive_cmd against /sim/feedback/steering_angle. The 63 ms delay-compensation roll-forward already spans the dead time and was not changed.
+- Both QP backends (src/acados_mpc_solver.cpp and src/solver_interface.cpp) carry the wheel angle d_a as an extra state. It obeys d_a(k+1) = alpha*d_a(k) + (1-alpha)*delta(k). Stage k's dynamics use the step average gamma*d_a(k) + (1-gamma)*delta(k), with alpha = exp(-dt/tau) and gamma = tau/dt*(1-alpha). The 6-element `State` used elsewhere is unchanged.
+- The node estimates d_a from the commands it has sent (`advanceSteerActual` in mpc_node.cpp) and uses it in the delay-compensation roll-forward. It does not read any simulator topic.
+- `limits.steering_tau_s` sets tau. With 0 the MPC is exactly the previous controller. The committed value is 0.055.
+- The test `AgreesWithOsqpUnderSteeringLag` checks that both backends agree under lag and that stage 0 uses the step-averaged wheel angle.
+- **Result: worse overall (run 7 against run 6).** The bump wobble fell at mu 0.62 and 0.49 but rose at mu 0.35. Steering activity rose by 50 %, and the lap-4 corner at (-240, 630) reached abs(beta) 0.077 and e_y 0.63 m. The recommendation is `steering_tau_s: 0`. The alternative is to keep the lag model and raise the steering `R_rate`, which needs at least two more 4-lap runs. The user has not decided yet.
+
+### 5. Earlier work carried in the same commit
 - Per-stage input bounds, `rearBrakeLimit`, `R_rate` 1000 and `Q[vy]` 10.
 - Mass 255 kg and I_z 114.1 kg m^2.
 - The drive acceleration passthrough in adaptive_controller_manager.
@@ -42,6 +50,10 @@ The rear lateral force is derated by the friction ellipse of the rear longitudin
 | 3 | carry-over test (reverted) | Spun after a 1.16 s CARLA freeze; see "Rejected" below. |
 | 4 | fixes 1-3, new charger | 3/3 laps, 191.6/171.2/196.3 s. Spun at t~635 s, after the timed laps; unexplained. |
 | 5 | fixes 1-3 | 3/3 laps, 193.8/171.3/200.8 s, 0 collisions. Rear usage p99 0.83. Braking while cornering: p99 0.88, max 0.90. Max abs(beta) 0.045. |
+| 6 | fixes 1-3, 4 laps | 4/4 laps, 210.1/192.5/229.2/209.3 s, 0 collisions. Rear usage p99 0.85. Steering rate RMS 0.025 rad/s. Max abs(beta) 0.043. Lap 4 at the (-240, 630) corner (mu 0.35): rear usage 0.99, abs(beta) 0.036, e_y 0.20 m. |
+| 7 | fixes 1-4, 4 laps | 4/4 laps, 204.3/201.0/184.5/197.6 s, 0 collisions. Rear usage p99 0.92. Steering rate RMS 0.038 rad/s. Max abs(beta) 0.077. Lap 4 at the same corner: rear usage 1.00, abs(beta) 0.077, e_y 0.63 m. |
+
+Lap times vary between runs partly because each run's online identification differs.
 
 The bump-zone steering oscillation is the car's own yaw response to a track bump near (-5, 837) (s ~2480 m).
 - Yaw rate rings at about 2.5 Hz while the wheel angle is still zero.
@@ -55,7 +67,14 @@ The peak 1 s high-pass steering std (rad) on laps 1/2/3:
 | 2 | 0.0058 | 0.0122 | 0.0180 |
 | 4 | 0.0088 | 0.0142 | 0.0087 |
 
-The growth at low mu is gone. The oscillation was left as is.
+The growth at low mu is gone. On the 4-lap runs, the bump passes at mu 0.62 / 0.49 / 0.35 / 0.35 gave:
+
+| Run | Pass 1 | Pass 2 | Pass 3 | Pass 4 |
+|---|---|---|---|---|
+| 6 (no lag model) | 0.0083 | 0.0122 | 0.0062 | 0.0076 |
+| 7 (lag model) | 0.0067 | 0.0066 | 0.0119 | 0.0106 |
+
+At mu 0.35 the bump also drives the rear to 0.98-1.00 of friction under drive, because the bump unloads the rear axle while it carries drive force.
 
 ## Rejected
 
@@ -64,11 +83,12 @@ The growth at low mu is gone. The oscillation was left as is.
 
 ## Open issues
 
-1. **Run-4 spin at t~635 s.** It happened at mu 0.35 while braking into the corner near (-240, 630), after the timed laps, with no bag recorded. Run 5 ended at t~595 s and never reached that corner at mu 0.35. Run 5's lap-3 pass of that corner at mu 0.39 peaked at 0.90 rear usage. Proposed next step is a 4-lap run with a bag. Use a temporary copy of benchmark_runner/scenarios.yaml with `n_laps: 4`, passed as `SCENARIOS=`.
-2. **Simulator freezes.** CARLA froze for 1.16 s of wall time (one sim tick) during CUDA training in run 3. MPC and PP then reported stale odometry, and the manager went to EMERGENCY_HALT. The manager ramped the speed down at the fixed `max_decel_mps2: 8.26`, which locked the rear on a mu 0.45 road. The freezes stopped after the laptop charger was replaced. If they return, the offered fixes are: NN training on CPU (`device` in nn_params.yaml), a grip-aware halt deceleration, or `use_sim_time`.
-3. **Optimistic held fast mu.** It grows optimistic during long gaps between estimate bursts. In run 4 the value 0.609 was held from t 230 to 456 s while the true mu fell to about 0.38. The ceiling reached about 1.3x true grip, and only the 0.71 utilisation kept the lateral cap at or below 79 % of true grip.
-4. **Brush estimator.** It reported "mu NOT identified" on every run-2 cycle, so D came from the hold or floor path. PACEJKA_BOUNDS also keeps D at 0.4 or above, while the effective mu floor is 0.35.
-5. **Paper text.** The IJDC paper (international_journal_control_dynamics/submission_control/main.tex, around line 911) still describes r_mu = clamp(mu/mu_a, 0.4, 1.2). The user owns that edit.
+1. **The (-240, 630) corner at mu 0.35 is marginal.** Run 4 spun there after the timed laps. Runs 6 and 7 passed it on lap 4, at 0.99-1.00 rear usage. In run 6 the car reached the apex at 12.7 m/s, against the 9.4 m/s that the 2.16 m/s^2 lateral cap allows for kappa 0.0246, giving a_y of about 4.1 m/s^2. The user stopped the investigation of why it runs above the plan there, because the car completes the laps. For a 4-lap run, use a temporary copy of benchmark_runner/scenarios.yaml with `n_laps: 4`, passed as `SCENARIOS=`.
+2. **Steering lag model decision (fix 4).** Set `limits.steering_tau_s: 0` (recommended), or keep it and retune `R_rate`.
+3. **Simulator freezes.** CARLA froze for 1.16 s of wall time (one sim tick) during CUDA training in run 3. MPC and PP then reported stale odometry, and the manager went to EMERGENCY_HALT. The manager ramped the speed down at the fixed `max_decel_mps2: 8.26`, which locked the rear on a mu 0.45 road. The freezes stopped after the laptop charger was replaced. If they return, the offered fixes are: NN training on CPU (`device` in nn_params.yaml), a grip-aware halt deceleration, or `use_sim_time`.
+4. **Optimistic held fast mu.** It grows optimistic during long gaps between estimate bursts. In run 4 the value 0.609 was held from t 230 to 456 s while the true mu fell to about 0.38. The ceiling reached about 1.3x true grip, and only the 0.71 utilisation kept the lateral cap at or below 79 % of true grip.
+5. **Brush estimator.** It reported "mu NOT identified" on every run-2 cycle, so D came from the hold or floor path. PACEJKA_BOUNDS also keeps D at 0.4 or above, while the effective mu floor is 0.35.
+6. **Paper text.** The IJDC paper (international_journal_control_dynamics/submission_control/main.tex, around line 911) still describes r_mu = clamp(mu/mu_a, 0.4, 1.2). The user owns that edit.
 
 ## Analysis notes
 
