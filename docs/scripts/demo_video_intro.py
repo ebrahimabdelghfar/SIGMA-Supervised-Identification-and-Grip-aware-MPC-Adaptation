@@ -3,6 +3,8 @@
 
     python3 docs/scripts/demo_video_intro.py --video docs/media/sigma_demo_3laps.mp4 \\
         --out docs/media/sigma_demo_3laps.mp4 --facts "3 laps · CARLA Silverstone · tire friction 0.70 → 0.35"
+    python3 docs/scripts/demo_video_intro.py --banner --ground frame.jpg --out docs/media/sigma_intro.webp \
+        --facts "Online tire identification · grip-aware LTV-MPC · ROS 2 · CARLA"
 """
 import argparse
 import subprocess
@@ -60,25 +62,38 @@ def frame_at(t, ground, f, facts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--video', type=Path, required=True)
+    parser.add_argument('--video', type=Path, help='video to prepend the card to')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--facts', required=True, help='one line under the title')
     parser.add_argument('--ground', type=Path, help='background frame without the overlay; the first video frame by default')
     parser.add_argument('--crf', type=int, default=27)
+    parser.add_argument('--banner', action='store_true',
+                        help='write only the card, as an animated WebP that plays once, to --out')
     parser.add_argument('--still', type=float, default=None, help='write the card at this time as PNG and stop')
     args = parser.parse_args()
+    if args.video is None and (args.ground is None or not args.banner):
+        parser.error('--video is required unless --banner is given with --ground')
     f = {'word': ImageFont.truetype(str(FONT_DIR / 'Inter-Bold.ttf'), 56),
          'line': ImageFont.truetype(str(FONT_DIR / 'Inter-Medium.ttf'), 20),
          'facts': ImageFont.truetype(str(FONT_DIR / 'JetBrainsMono-Medium.ttf'), 15)}
 
     with tempfile.TemporaryDirectory() as tmp:
-        first = Path(tmp) / 'first.png'
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(args.video), '-frames:v', '1', str(first)],
-                       check=True)
-        ground = Image.open(args.ground or first).convert('RGB').resize((W, H)).filter(ImageFilter.GaussianBlur(14))
+        first = args.ground or Path(tmp) / 'first.png'
+        if args.ground is None:
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(args.video), '-frames:v', '1',
+                            str(first)], check=True)
+        ground = Image.open(first).convert('RGB').resize((W, H)).filter(ImageFilter.GaussianBlur(14))
         ground = Image.blend(ground, Image.new('RGB', ground.size, (6, 9, 13)), 0.62)
         if args.still is not None:
             frame_at(args.still, ground, f, args.facts).save(args.out)
+            return
+        if args.banner:
+            # The card holds on its last frame, which is where the crossfade into the video would start
+            rate = 20
+            frames = [frame_at(n / rate, ground, f, args.facts).resize((900, 506), Image.LANCZOS)
+                      for n in range(int((LENGTH - FADE) * rate) + 1)]
+            frames[0].save(args.out, save_all=True, append_images=frames[1:], duration=1000 // rate,
+                           loop=1, quality=80, method=6)
             return
         card = Path(tmp) / 'card.mp4'
         enc = subprocess.Popen(

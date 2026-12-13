@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="docs/media/sigma_demo_3laps.mp4"><img src="docs/media/sigma_intro.webp" width="900"
-   alt="SIGMA: Supervised Identification and Grip-aware MPC Adaptation. Three laps in CARLA on Silverstone with the tire friction falling from 0.70 to 0.35"></a>
+   alt="SIGMA: Supervised Identification and Grip-aware MPC Adaptation. Online tire identification, grip-aware LTV-MPC, ROS 2, CARLA"></a>
 
 Online tire identification handed safely to a grip-aware model predictive path-tracking controller,
 evaluated on a full-scale Formula Student–class vehicle in CARLA.
