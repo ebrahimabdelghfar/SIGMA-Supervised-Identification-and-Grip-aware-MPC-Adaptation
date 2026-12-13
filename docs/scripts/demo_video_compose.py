@@ -91,8 +91,26 @@ def load(src):
     valid = np.flatnonzero(tel['mu_valid'] == 1)
     if valid.size:
         events.append((tel['sim_t'][valid[0]], 'MU_ONLINE'))
+    titles = dict(EVENTS)
+    for n, (t, lap_s) in enumerate(laps(tel), start=1):
+        events.append((t, f'LAP_{n}'))
+        titles[f'LAP_{n}'] = (f'Lap {n} complete', f'{lap_s:.1f} s of simulated time')
     events.sort()
-    return tel, events
+    return tel, events, titles
+
+
+def laps(tel):
+    """Lists (time, lap duration) at each return to the start point, timing the first lap from the first move."""
+    d = np.hypot(tel['x'] - tel['x'][0], tel['y'] - tel['y'][0])
+    out, away = [], False
+    start = tel['sim_t'][np.argmax(d > 1.0)]
+    for t, dist in zip(tel['sim_t'], d):
+        if dist > 100.0:
+            away = True
+        elif away and dist < 8.0:
+            out.append((t, t - start))
+            start, away = t, False
+    return out
 
 
 def align(tel, poses):
@@ -122,15 +140,15 @@ def schedule(frame_t, dt, events, fast, begin, end):
 
 class Ctx:
     """Holds the run's data in each worker process, filled by the pool initialiser."""
-    tel = events = frames = frame_t = None
+    tel = events = titles = frames = frame_t = None
     dt = 0.0
     sched = []
     fast = 1.0
     track = None
 
 
-def init(tel, events, frames, frame_t, dt, sched, fast):
-    Ctx.tel, Ctx.events, Ctx.frames, Ctx.frame_t, Ctx.dt = tel, events, frames, frame_t, dt
+def init(tel, events, titles, frames, frame_t, dt, sched, fast):
+    Ctx.tel, Ctx.events, Ctx.titles, Ctx.frames, Ctx.frame_t, Ctx.dt = tel, events, titles, frames, frame_t, dt
     Ctx.sched, Ctx.fast = sched, fast
     xs, ys = tel['x'], tel['y']
     Ctx.track = (np.nanmin(xs), np.nanmax(xs), np.nanmin(ys), np.nanmax(ys))
@@ -252,7 +270,10 @@ def render(k):
             text(d, (cx + w / 2, M + 38), name, 'chip', MUTED if n < active else DIM, 'mm')
         cx += w + 8
     speed = 1.0 if k == 0 else (src - Ctx.sched[k - 1]) * Ctx.dt * FPS
-    clock = f't {t:5.1f} s   {"real time" if speed < 1.5 else f"{speed:.0f}x time-lapse"}'
+    lap = 1 + sum(1 for te, ev in Ctx.events if ev.startswith('LAP') and te <= t)
+    total = sum(1 for _, ev in Ctx.events if ev.startswith('LAP'))
+    lap_text = f'lap {min(lap, total)}/{total}   ' if total else ''
+    clock = f'{lap_text}t {t:5.1f} s   {"real time" if speed < 1.5 else f"{speed:.0f}x time-lapse"}'
     text(d, (W - M - 4, M + 76), clock, 'mono', (236, 240, 245, 200), 'ra')
 
     # Speed, steering, solver cluster
@@ -327,13 +348,13 @@ def render(k):
     current = [(te, ev) for te, ev in Ctx.events if 0.0 <= t - te <= EVENT_HOLD]
     if current:
         te, ev = current[-1]
-        title, detail = EVENTS[ev]
+        title, detail = Ctx.titles[ev]
         fade = min(1.0, (t - te) / 0.4, (EVENT_HOLD - (t - te)) / 0.4)
         alpha = int(255 * max(0.0, fade))
         tw = max(text_w(title, 'toast'), text_w(detail, 'detail')) + 44
         tx0 = (bx + 300 + px0) / 2 - tw / 2
         ty0 = H - M - 66
-        accent = MU_HAT if ev == 'MU_ONLINE' else STATE_COLOUR.get(ev, INK)
+        accent = MU_HAT if ev == 'MU_ONLINE' else STATE_COLOUR.get(ev, MPC if ev.startswith('LAP') else INK)
         layer = Image.new('RGBA', ov.size, (0, 0, 0, 0))
         toast = Image.new('RGBA', ov.size, (0, 0, 0, 0))
         ld = ImageDraw.Draw(layer)
@@ -369,7 +390,7 @@ def main():
     args = parser.parse_args()
 
     meta = json.loads((args.src / 'frames.json').read_text())
-    tel, events = load(args.src)
+    tel, events, titles = load(args.src)
     poses = np.loadtxt(args.src / 'frames.csv', delimiter=',', skiprows=1, usecols=(1, 2), ndmin=2)
     frame_t = align(tel, poses)
     # An event before the cut is shown from the first frame so its callout is not clipped
@@ -377,7 +398,7 @@ def main():
     sched = schedule(frame_t, meta['dt'], events, args.fast, args.begin, args.end)
     if args.limit:
         sched = sched[:args.limit]
-    init_args = (tel, events, args.src / 'frames', frame_t, meta['dt'], sched, args.fast)
+    init_args = (tel, events, titles, args.src / 'frames', frame_t, meta['dt'], sched, args.fast)
     if args.still is not None:
         init(*init_args)
         Image.frombytes('RGB', (W, H), render(args.still)).save(args.out)

@@ -16,6 +16,7 @@ import argparse
 import csv
 import json
 import re
+import signal
 import sys
 import threading
 import time
@@ -43,11 +44,12 @@ def start_ros():
     from adaptive_controller_interfaces.msg import FrictionEstimate
     from nav_msgs.msg import Odometry
     from rclpy.executors import ExternalShutdownException
+    from rclpy.signals import SignalHandlerOptions
     from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
     from sim_manager_msgs.msg import TireForces
     from std_msgs.msg import Float64, String
 
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('demo_video_recorder')
     latest = {k: '' for k in ROS_FIELDS}
 
@@ -139,10 +141,11 @@ def require_idle_bridge():
     """Exits unless the bridge answers and sits unconfigured, so the replay never drives its ego."""
     import rclpy
     import rclpy.executors
+    from rclpy.signals import SignalHandlerOptions
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src' / 'benchmark_runner'))
     from sim_control import BridgeLifecycle
 
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('demo_video_render')
     executor = rclpy.executors.SingleThreadedExecutor()
     executor.add_node(node)
@@ -265,6 +268,9 @@ def main():
     parser.add_argument('--up', type=float, default=1.7, help='camera height above the ego origin, m')
     parser.add_argument('--pitch', type=float, default=6.0, help='camera downward pitch, deg')
     args = parser.parse_args()
+    # A shell starts background jobs with SIGINT ignored, so both stop signals are re-armed here
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     client = carla.Client(args.host, args.port)
     client.set_timeout(30.0)
     (record if args.mode == 'record' else render)(args, client)
