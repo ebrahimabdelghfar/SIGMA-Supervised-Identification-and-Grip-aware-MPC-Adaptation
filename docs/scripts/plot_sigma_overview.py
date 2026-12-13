@@ -16,8 +16,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CSV = os.path.join(ROOT, "graphs/cmp_ours_vs_baseline_decay_mu/pacejka_identified_vs_nominal_by_scenario.csv")
 PHOTO = os.path.join(ROOT, "docs/images/carla_silverstone.jpg")
 OUT = os.path.join(ROOT, "docs/images")
-OURS = "Excitation-S4D-Pinn-decay-mu"
-TRUTH = "Ground truth (CARLA PhysX, $\\mu$=0.43)"
+OURS = "SIGMA-decay-mu"
+TRUTH = next(row[0] for row in csv.reader(open(CSV)) if row[0].startswith("Ground truth"))
 W, H = 170, 69  # canvas in data units, 10 per inch
 
 THEMES = {
@@ -37,6 +37,10 @@ def load_curves():
             curves.setdefault((row[0], row[1]), ([], []))
             curves[(row[0], row[1])][0].append(float(row[2]))
             curves[(row[0], row[1])][1].append(float(row[3]) / 1000.0)
+    # The CSV repeats the plant curve once per run; keep one copy, ordered by slip angle.
+    for key, (alpha, force) in curves.items():
+        pairs = sorted(dict(zip(alpha, force)).items())
+        curves[key] = ([p[0] for p in pairs], [p[1] for p in pairs])
     return curves
 
 
@@ -192,6 +196,8 @@ def draw(theme):
 
     path = os.path.join(OUT, f"sigma_overview_{theme}.png")
     fig.savefig(path, dpi=150, facecolor=t["bg"])
+    if theme == "light":
+        fig.savefig(path.replace(".png", ".pdf"), facecolor=t["bg"])
     plt.close(fig)
     print(path)
 

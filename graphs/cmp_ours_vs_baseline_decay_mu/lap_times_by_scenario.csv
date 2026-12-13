@@ -1,6 +1,0 @@
-scenario,lap,lap_time_s
-Excitation-S4D-Pinn-decay-mu,1,176.35879516601562
-Excitation-S4D-Pinn-decay-mu,2,150.24115324020386
-Excitation-S4D-Pinn-decay-mu,3,156.03597354888916
-Baseline-NN-MSE-decay-mu,1,164.91836214065552
-Baseline-NN-MSE-decay-mu,2,138.95845532417297

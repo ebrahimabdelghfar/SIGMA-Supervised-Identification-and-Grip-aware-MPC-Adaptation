@@ -1,7 +1,0 @@
-scenario,category,value
-Excitation-S4D-Pinn-decay-mu,Overall,16627.197931121973
-Excitation-S4D-Pinn-decay-mu,RUNNING_PP,118.38190567168722
-Excitation-S4D-Pinn-decay-mu,RUNNING_MPC,16499.8315527743
-Baseline-NN-MSE-decay-mu,Overall,493467.9510047197
-Baseline-NN-MSE-decay-mu,RUNNING_PP,114.64602015714591
-Baseline-NN-MSE-decay-mu,RUNNING_MPC,493342.6576500173

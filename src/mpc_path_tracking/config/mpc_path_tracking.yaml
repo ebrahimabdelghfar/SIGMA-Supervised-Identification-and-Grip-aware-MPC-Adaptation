@@ -78,7 +78,7 @@ mpc_path_tracking:
       # s, first-order lag of the road wheel behind the steering command, fitted with
       # ~45 ms of dead time that the ~63 ms delay-compensation roll-forward spans.
       # 0 removes the actuator state from the MPC.
-      steering_tau_s: 0.055
+      steering_tau_s: 0.0
       lateral_accel_max: 6.5       # m/s^2
       grip_utilization: 0.75        # fraction of the identified grip ceiling
       friction_ellipse: true        # a_lon = a_lon_max*sqrt(1-(a_y/a_lat_max)^2)
