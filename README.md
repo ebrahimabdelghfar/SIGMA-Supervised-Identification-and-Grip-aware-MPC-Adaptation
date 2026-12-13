@@ -177,7 +177,7 @@ install/setup.bash after every build, and the MPC's acados backend does not load
 <summary><b>Docker</b></summary>
 
 ```bash
-make build_docker     # image eth_sys:ros2
+make build_docker     # image sigma:ros2
 make up_container     # host networking for DDS discovery, X11 forwarded
 make exec_container   # shell inside the container
 make down_container

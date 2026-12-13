@@ -1,27 +1,23 @@
-version: "3.9"
-
 services:
-  ros2_eth:
-    image: eth_sys:ros2
+  ros2_sigma:
+    image: sigma:ros2
     stdin_open: true # keep stdin open
     privileged: true
     network_mode: host # Critical for ROS2 DDS discovery
     ipc: host # Share host IPC (good for performance with host networking)
+    runtime: nvidia
     environment:
       - DISPLAY
-      - XAUTHORITY=/tmp/.Xauthority
       - NVIDIA_DRIVER_CAPABILITIES=all
       - __NV_PRIME_RENDER_OFFLOAD=1
       - __GLX_VENDOR_LIBRARY_NAME=nvidia
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
-      - ~/.Xauthority:/root/.Xauthority # share the Xauthority file with the host
       - /tmp/.X11-unix:/tmp/.X11-unix:rw # share the X11 socket with the host
-      - /dev/shm:/dev/shm # share the shared memory with the host 
-      - ../src/On-Track-SysID:/workspace/src/On-Track-SysID/
-      - ../src/f1tenth_simulator:/workspace/src/f1tenth_simulator_ros/
-      - ../src/pure_pursuit:/workspace/src/pure_pursuit/
-      - ../data/driving_style1.csv:/workspace/driving_style1.csv
-      - ../data/driving_style2.csv:/workspace/driving_style2.csv
-    working_dir: /workspace
+      - /dev/shm:/dev/shm # share the shared memory with the host
+      # Same paths as on the host: install/setup.bash chains to the bridge's install
+      # by absolute path, and run_benchmark.py edits the bridge's config in place.
+      - ..:/home/ebrahim/Sigma
+      - /home/ebrahim/Carla_ASU_Bridge:/home/ebrahim/Carla_ASU_Bridge
+    working_dir: /home/ebrahim/Sigma
     command: bash

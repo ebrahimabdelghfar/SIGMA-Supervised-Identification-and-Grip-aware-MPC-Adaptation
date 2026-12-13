@@ -61,5 +61,6 @@ dependencies:
     - catkin-pkg
     - pyyaml
     - transforms3d
+    - pyro-ppl==1.9.1   # identification method "bayesian_svi"
     - typeguard   # required by ROS's generate_parameter_library_py; present for the system
                   # python3 but not here, so the conda env needs its own copy (same trap as empy/lark)

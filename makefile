@@ -34,13 +34,13 @@ activate_conda_env:
 	@echo -e "${yellow}conda can't activate parent shell from make. Run:${reset}"
 	@echo -e "${green}conda activate $(ENV_NAME)${reset}"
 build_docker:
-	@docker build -t eth_sys:ros2 -f ./docker/dockerfile .
+	@docker build -t sigma:ros2 -f ./docker/dockerfile .
 up_container:
 	@docker compose -f ./docker/docker_compose.yml up -d
 down_container:
 	docker compose -f ./docker/docker_compose.yml down
 exec_container:
-	@docker compose -f ./docker/docker_compose.yml exec ros2_eth /bin/bash
+	@docker compose -f ./docker/docker_compose.yml exec ros2_sigma /bin/bash
 launch_f1_simulator:
 	@source /opt/ros/humble/setup.bash && source ${WORKSPACE}/install/setup.bash && \
 	ros2 launch f1tenth_simulator simulator.launch.py
