@@ -16,6 +16,15 @@ evaluated on a full-scale Formula Student–class vehicle in CARLA.
 
 [Overview](#overview) · [Architecture](#architecture) · [Getting started](#getting-started) · [Running the stack](#running-the-stack) · [Benchmarks](#benchmarks) · [Documentation](#documentation) · [License](#license)
 
+<br>
+
+<img src="docs/media/sigma_demo.webp" width="800"
+     alt="Chase view of the car in CARLA on Silverstone: pure pursuit hands control to the grip-aware LTV-MPC once the identified tires are acknowledged, while the fast friction estimate tracks the falling plant friction">
+
+<sub>The hand-over from pure pursuit to the LTV-MPC on a surface whose friction decays as the car drives.
+[Full run (MP4, 2 min)](docs/media/sigma_demo.mp4). Regenerate with docs/scripts/demo_video_capture.py and
+docs/scripts/demo_video_compose.py.</sub>
+
 </div>
 
 ---
