@@ -1,0 +1,338 @@
+% Chapter 5
+
+\chapter{Supervised Grip-Aware Model Predictive Path Tracking}
+\label{Chapter5}
+\lhead{Chapter 5. \emph{Supervised Grip-Aware MPC}}
+
+The identifier of Chapter~\ref{Chapter4} produces tire models of unknown accuracy at irregular intervals. This chapter describes the control layer that uses them. It has three parts. A supervisory controller manager decides which of two path trackers drives, admits identified models, and makes the switch between trackers continuous (Section~\ref{sec:ch5-acm}). A linear time-varying MPC tracks the raceline with the identified tire in its prediction model (Section~\ref{sec:ch5-mpc}). A grip budget turns the identified tire and the fast friction estimate into the speed profile the MPC is asked to follow (Section~\ref{sec:ch5-budget}). Section~\ref{sec:ch5-rwd} then describes the changes that the rear-wheel-drive ADS-DV required, with the development runs that motivated each one.
+
+The identified model reaches the controller in two places: in the prediction model, where it changes how the MPC steers, and in the reference, where it changes how fast the MPC is asked to go. Only the second protects the car when the surface loses grip. A model that knows the tire is weaker still tracks a reference that asks for the old corner speeds, and no tracking controller can follow a reference the tires cannot hold.
+
+\section{Adaptive controller manager}
+\label{sec:ch5-acm}
+
+The manager supervises a fixed pair of controllers: a pure-pursuit tracker (PP) and the MPC. It does not blend their steering commands and contains no adaptive law; adaptation happens in the identifier and in the MPC. It is the only node that writes \texttt{/drive}. Both trackers compute commands continuously on private topics, and the manager's enable flags decide which command is forwarded.
+
+\subsection{Pure pursuit}
+Pure pursuit \cite{coulter1992implementation} steers towards a look-ahead point on the raceline using only the wheelbase, so it needs no tire model. It drives at a fixed \SI{11.0}{\meter\per\second}. It starts the car, drives while the identifier fills its first buffer, and takes over again if the MPC fails.
+
+\subsection{States and transitions}
+Figure~\ref{fig:ch5-fsm} shows the six states. The car starts in \texttt{BOOTSTRAP\_PP} and enters \texttt{RUNNING\_PP} once pure pursuit reports a path and a state estimate. The switch to \texttt{SWITCHING\_TO\_MPC} requires the six arming conditions below and an acknowledgement from the MPC that it has applied an identified set. After a switching window $\Delta t_{\mathrm{sw}}$ the manager enters \texttt{RUNNING\_MPC} if the MPC is healthy. A controller is healthy when its status is fresh within $\Delta t_{\mathrm{to}} = \SI{1.0}{\second}$ and reports success; for the MPC, success means the last QP was solved, and for pure pursuit, that its odometry is fresh. An unhealthy MPC hands back to pure pursuit through \texttt{SWITCHING\_TO\_PP}. If both are unhealthy the manager enters \texttt{EMERGENCY\_HALT}, commands zero steering and a rate-limited stop, and returns to \texttt{BOOTSTRAP\_PP} once either controller recovers.
+
+A failure of pure pursuit in \texttt{RUNNING\_PP} leads to \texttt{EMERGENCY\_HALT} even when the MPC's solver reports success. While it is disabled the MPC keeps solving, so a successful solve shows only that its QP is well posed, and promoting it would bypass the arming checks.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fsm.pdf}
+\caption[Finite-state machine of the controller manager]{Finite-state machine of the controller manager. $t_s$ is the time the switch began and $G_{1..6}$ are the arming conditions of Eq.~\eqref{eq:ch5-arming}.}
+\label{fig:ch5-fsm}
+\end{figure}
+
+\subsection{Arming conditions}
+\label{sec:ch5-arming}
+With the vehicle at $(x, y, \psi)$ and the reference a closed polyline of waypoints $(x_i, y_i, \psi_i, \kappa_i)$, the manager measures the lateral and heading errors at the nearest waypoint $i^*$,
+\begin{equation}
+e_y = -\sin\psi_{i^*}(x - x_{i^*}) + \cos\psi_{i^*}(y - y_{i^*}), \qquad
+e_\psi = \operatorname{atan2}\!\left(\sin(\psi - \psi_{i^*}),\ \cos(\psi - \psi_{i^*})\right),
+\label{eq:ch5-err}
+\end{equation}
+the largest curvature $\bar\kappa$ within the arc length $s_\kappa$ ahead, and the mean $\bar{\dot e}_y$ of the last $n_c$ backward differences of $e_y$. A stored tire set is forwarded to the MPC from \texttt{RUNNING\_PP} only when all six conditions hold:
+\begin{equation}
+\begin{aligned}
+&G_1:\ t - t_{\mathrm{odom}} < \Delta t_{\mathrm{st}}, &&G_2:\ v_x > v_{\min}, &&G_3:\ |e_y| < e_{y,\max},\\
+&G_4:\ |e_\psi| < \theta_{\max}, &&G_5:\ \bar\kappa \le \kappa_{\mathrm{sw}}, &&G_6:\ \bar{\dot e}_y < 0.
+\end{aligned}
+\label{eq:ch5-arming}
+\end{equation}
+$G_1$ rejects stale odometry. $G_2$ keeps the switch out of the low-speed range where slip angles are ill-conditioned. $G_3$ and $G_4$ require the car to be near the path, $G_5$ keeps the handover out of the approach to a sharp corner, and $G_6$ requires the lateral error to be shrinking. Table~\ref{tab:ch5-acm} lists the values.
+
+\begin{table}[htbp]
+\caption[Controller-manager parameters]{Controller-manager parameters used in all runs.}
+\label{tab:ch5-acm}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Value & Meaning\\
+\midrule
+$f_{\mathrm{ctrl}}$ & \SI{50}{\hertz} & manager tick rate\\
+$\Delta t_{\mathrm{st}}$ & \SI{0.1}{\second} & odometry staleness limit ($G_1$)\\
+$v_{\min}$ & \SI{1.5}{\meter\per\second} & minimum arming speed ($G_2$)\\
+$e_{y,\max}$ & \SI{1.0}{\meter} & lateral-error limit ($G_3$)\\
+$\theta_{\max}$ & \SI{0.34}{\radian} & heading-error limit ($G_4$)\\
+$s_\kappa$, $\kappa_{\mathrm{sw}}$ & \SI{3.0}{\meter}, \SI{0.25}{\per\meter} & corner look-ahead and curvature limit ($G_5$)\\
+$n_c$ & 20 samples & convergence window ($G_6$)\\
+$\Delta t_{\mathrm{to}}$ & \SI{1.0}{\second} & controller silence timeout\\
+$\Delta t_{\mathrm{sw}}$ & \SI{1.0}{\second} & speed-blending window\\
+$a_{\mathrm{dec}}$ & \SI{8.26}{\meter\per\second\squared} & limit on commanded speed decrease\\
+$\underline{\phi}$, $\overline{\phi}$ & $[4, 1.2, 0.4, -3]$, $[20, 2.2, 2.0, 1]$ & per-axle box on $[B, C, D, E]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Handover law}
+At the start of a switch, at time $t_s$, the manager freezes the outgoing controller's last speed command as $v_{\mathrm{frz}}$. Until the incoming controller issues its first command stamped after $t_s$, the manager repeats its previous output, which covers the interval in which the incoming node has not yet processed its enable flag. Once that command arrives, with steering $\delta_{\mathrm{in}}$ and speed $v_{\mathrm{in}}$, the output is
+\begin{equation}
+\delta_{\mathrm{out}} = \delta_{\mathrm{in}}, \qquad
+v_{\mathrm{out}} = (1-\lambda)\,v_{\mathrm{frz}} + \lambda\,v_{\mathrm{in}}, \qquad
+\lambda = \operatorname{clamp}\!\left(\frac{t - t_s}{\Delta t_{\mathrm{sw}}},\ 0,\ 1\right),
+\label{eq:ch5-blend}
+\end{equation}
+and in every state a decrease of the commanded speed is limited to $a_{\mathrm{dec}}/f_{\mathrm{ctrl}}$ per tick. Steering passes through at once, because when the arming conditions hold both trackers command nearly the same path-following angle. Their speed commands differ by construction (pure pursuit holds \SI{11}{\meter\per\second}, the MPC follows the reference profile), so the speed channel is blended. This is a bumpless-transfer rule in the sense of Hanus \emph{et al.} \cite{hanus1987conditioning}, applied to the speed channel only. The same limiter turns the halt command into a deceleration ramp.
+
+\subsection{Model admission and switching logic}
+The identifier's service request is checked for size and against the per-axle box of Table~\ref{tab:ch5-acm}. A plausible set is stored under a version counter and acknowledged at once; this is the first acknowledgement. Forwarding to the MPC is asynchronous, with at most one request in flight, and only a version newer than the last one forwarded is sent. The second acknowledgement comes from the MPC (Section~\ref{sec:ch5-admit}). In \texttt{RUNNING\_PP} that second acknowledgement starts the handover; in \texttt{RUNNING\_MPC}, new sets are forwarded without the arming conditions, so re-identified models reach the running controller. Algorithm~\ref{alg:ch5-acm} gives one tick of the manager.
+
+\begin{algorithm}[htbp]
+\small
+\DontPrintSemicolon
+update $e_y$, $e_\psi$, $\bar\kappa$ by Eq.~\eqref{eq:ch5-err}; append $e_y$ to the convergence window\;
+\lIf{state $=$ \texttt{RUNNING\_PP} and PP unhealthy}{state $\leftarrow$ \texttt{EMERGENCY\_HALT}}
+\If{state $\in \{\texttt{RUNNING\_PP}, \texttt{RUNNING\_MPC}\}$}{
+  \uIf{an MPC acknowledgement for version $k$ is pending}{
+    $k_{\mathrm{fwd}} \leftarrow k$\;
+    \lIf{state $=$ \texttt{RUNNING\_PP}}{freeze $v_{\mathrm{frz}}$ and begin the switch}
+  }
+  \ElseIf{no request in flight, $k_{\mathrm{stored}} \ne k_{\mathrm{fwd}}$, and (state $=$ \texttt{RUNNING\_MPC} or $G_{1..6}$)}{
+    send the stored set to \texttt{mpc/update\_params} asynchronously\;
+  }
+}
+\lIf{state is a switching state}{abort, complete or wait as in Figure~\ref{fig:ch5-fsm}}
+\lIf{state $=$ \texttt{RUNNING\_MPC} and MPC unhealthy}{switch to PP if PP is healthy, otherwise halt}
+compose the output by Eq.~\eqref{eq:ch5-blend} or from the active controller; apply the deceleration limit\;
+publish \texttt{/drive}, the enable flags and the state\;
+\caption[One tick of the controller manager]{One tick of the controller manager at $f_{\mathrm{ctrl}}$.}
+\label{alg:ch5-acm}
+\end{algorithm}
+
+Re-entering the MPC after a fall-back requires a stored version the MPC has not yet received. The manager therefore cannot switch back and forth faster than the identifier publishes, which acts as a dwell time equal to the identification cadence. In this way the supervisor avoids the chattering that hysteresis and dwell-time logics are designed to prevent \cite{hespanha2003hysteresis,liberzon2003switching}, although no stability bound for the switched loop is derived from it.
+
+\section{MPC path-tracking controller}
+\label{sec:ch5-mpc}
+
+\subsection{Prediction model}
+The MPC predicts with a dynamic single-track model \cite{rajamani2012}. Its state $\mathbf{x}$ collects the planar position $X$, $Y$, the yaw $\psi$, the body-frame velocities $v_x$, $v_y$ and the yaw rate $r$, and its input $\mathbf{u}$ collects the front road-wheel angle $\delta$ and the net longitudinal acceleration $a$:
+\begin{equation}
+\begin{aligned}
+\dot X &= v_x\cos\psi - v_y\sin\psi, &\qquad \dot v_x &= a - \tfrac{1}{m}F_{y,f}\sin\delta + v_y r,\\
+\dot Y &= v_x\sin\psi + v_y\cos\psi, & \dot v_y &= \tfrac{1}{m}\left(F_{y,r} + F_{y,f}\cos\delta\right) - v_x r,\\
+\dot\psi &= r, & \dot r &= \tfrac{1}{I_z}\left(l_f F_{y,f}\cos\delta - l_r F_{y,r}\right).
+\end{aligned}
+\label{eq:ch5-model}
+\end{equation}
+The axle forces follow the Magic Formula, Eq.~\eqref{eq:ch4-mf}, with the identifier's sign convention, so an identified set is used without transformation. The slip angles are those of Eq.~\eqref{eq:ch4-slip} with $v_x$ floored at \SI{0.5}{\meter\per\second} and clamped to $\pm\SI{0.5236}{\radian}$, and the normal loads are the static values $F_{z,f} = mgl_r/L$ and $F_{z,r} = mgl_f/L$. Longitudinal tire forces are not modelled, but on the rear-wheel-drive car the rear lateral force is derated by the drive and braking force it carries (Section~\ref{sec:ch5-rear}).
+
+\subsection{Discretisation and linearisation}
+The model is integrated with RK4, with the number of substeps over a stage of length $\Delta t$ sized to the fastest lateral mode,
+\begin{equation}
+n_{\mathrm{sub}} = \operatorname{clamp}\!\left(\left\lceil\frac{\lambda_{\max}\Delta t}{1.5}\right\rceil,\ 1,\ 12\right), \qquad
+\lambda_{\max} = \frac{C_{\alpha,f} + C_{\alpha,r}}{m\tilde v_x} + \frac{l_f^2 C_{\alpha,f} + l_r^2 C_{\alpha,r}}{I_z\tilde v_x},
+\label{eq:ch5-sub}
+\end{equation}
+so that a stiff identified tire at low speed does not make the discrete map unstable. For each stage $k$ the controller first solves the steady-state cornering problem at the reference speed $v_{\mathrm{ref},k}$, curvature $\kappa_k$ and planned acceleration $a_{\mathrm{ref},k}$: it finds the lateral velocity and steering angle for which $\dot v_y = \dot r = 0$ with $r = v_{\mathrm{ref},k}\kappa_k$, by a damped Newton iteration seeded with the linear-tire solution. A stage whose steady state would need an axle force above the axle's peak is flagged as having no equilibrium. The discrete map is then linearised about that equilibrium,
+\begin{equation}
+\mathbf{x}_{k+1} \approx A_k\mathbf{x}_k + B_k\mathbf{u}_k + \mathbf{c}_k,
+\label{eq:ch5-ltv}
+\end{equation}
+with central finite-difference Jacobians of the RK4 map and an offset $\mathbf{c}_k$ that makes the affine map exact at the equilibrium. Linearising about the reference equilibrium rather than about the previous solution is an engineering choice: in development runs with a horizon of 100 stages, relinearising about the previous solution raised the solve failures from 0 to 102 in 600 cycles, because stages far from the path linearised the model about divergent operating points.
+
+\subsection{Cost function and constraints}
+The tracking error at stage $k$ is
+\begin{equation}
+\mathbf{e}_k = \left[e_{y,k},\ \psi_k - (\psi_k^{\mathrm{ref}} - \beta_k^{\mathrm{ss}}),\ v_{x,k} - v_{\mathrm{walk},k},\ v_{y,k} - v_{y,k}^{\mathrm{ss}},\ r_k - v_{\mathrm{ref},k}\kappa_k\right]^\top,
+\label{eq:ch5-e}
+\end{equation}
+where $\beta^{\mathrm{ss}}$ and $v_y^{\mathrm{ss}}$ are the steady-state sideslip and lateral velocity, and the speed target $v_{\mathrm{walk},k}$ starts at the measured speed and approaches the reference by at most the acceleration or deceleration limit per stage. The MPC solves
+\begin{equation}
+\begin{aligned}
+\min_{\mathbf{u}_{0:N-1}}\ & \sum_{k=0}^{N-1}\left(\mathbf{e}_k^\top Q\mathbf{e}_k + \mathbf{u}_k^\top R\mathbf{u}_k + \Delta\mathbf{u}_k^\top R_\Delta\Delta\mathbf{u}_k\right) + \mathbf{e}_N^\top Q_N\mathbf{e}_N\\
+\text{s.t.}\ & \text{Eq.~\eqref{eq:ch5-ltv}}, \quad \mathbf{x}_0 = \hat{\mathbf{x}}_0, \quad |\delta_k| \le \delta_{\max}, \quad -a_{\mathrm{dec},k} \le a_k \le a_{\mathrm{acc},k},\\
+& |\Delta\delta_k| \le \dot\delta_{\max}\Delta t_k,
+\end{aligned}
+\label{eq:ch5-ocp}
+\end{equation}
+with $\Delta\mathbf{u}_k = \mathbf{u}_k - \mathbf{u}_{k-1}$ and $\hat{\mathbf{x}}_0$ the latency-compensated state. The weights are $Q = Q_N = \operatorname{diag}(20, 5, 25, 10, 100)$, $R = \operatorname{diag}(10, 1)$ and $R_\Delta = \operatorname{diag}(2500, 50)$; the limits are $\delta_{\max} = \SI{0.2793}{\radian}$ (\SI{16}{\degree}) and $\dot\delta_{\max} = \SI{1.0}{\radian\per\second}$, and the acceleration bounds are set per stage from the grip budget (Section~\ref{sec:ch5-rear}). The weight on the lateral-velocity error damps the sideslip mode that a heavy steering-rate penalty slows down; without it the path loop weaves at 1 to \SI{2}{\hertz}. The QP has no state constraint, no slack and no terminal set. Grip limits enter only through the reference and the input bounds, which keeps the size and structure of the QP independent of the identified model.
+
+\subsection{Horizon and solver}
+The horizon has $N = 20$ stages of adaptive length
+\begin{equation}
+\Delta t = \operatorname{clamp}\!\left(\frac{d}{N\max(v_{\mathrm{ref}}, 0.5)},\ \Delta t_{\min},\ \Delta t_{\max}\right), \qquad
+d = \frac{\max\left(d_0,\ g_v\max(v_0, 0.5)\right)}{1 + g_\kappa\bar\kappa_d},
+\label{eq:ch5-horizon}
+\end{equation}
+with $d_0 = \SI{5.5}{\meter}$, $g_v = \SI{1.4}{\second}$, $g_\kappa = \SI{40}{\meter}$ and $\Delta t \in [0.05, 0.07]$\,\si{\second}, which gives a preview of 1.0 to \SI{1.4}{\second}. The rate terms are handled by augmenting the state with the previous input. The QP is solved in acados \cite{acados2022} with partial-condensing HPIPM \cite{hpipm2020}, tolerances $10^{-4}$ and warm start; an OSQP back end \cite{osqp2020} with the same formulation is kept for testing. One QP is solved per \SI{50}{\milli\second} control period, in the manner of a real-time iteration \cite{diehl2005realtime} whose linearisation point is the reference equilibrium. Non-finite stage data are rejected before the solve, and a failed solve holds the last command.
+
+\subsection{Latency and drivetrain compensation}
+The initial state is the measured state rolled forward under the last applied input over $h = \operatorname{clamp}(t_{\mathrm{age}} + T_c + t_{\mathrm{solve}},\ 0,\ \SI{0.25}{\second})$, where $t_{\mathrm{age}}$ is the odometry age, $T_c$ the control period and $t_{\mathrm{solve}}$ the last solve time; in practice the roll-forward is about \SI{63}{\milli\second}, which spans the steering dead time. The plant accepts a speed command, not an acceleration, and CARLA's speed loop responds with a lag much longer than $T_c$. The first planned acceleration $a_0$ is therefore converted into
+\begin{equation}
+v_{\mathrm{cmd}} = \operatorname{clamp}\!\left(v_{x,0} + a_0(T_c + \tau),\ v_x - \bar a_{\mathrm{dec}}(T_c + \tau),\ v_x + \bar a_{\mathrm{acc}}(T_c + \tau)\right),
+\label{eq:ch5-vcmd}
+\end{equation}
+where $\tau$ is the drivetrain lag and $\bar a_{\mathrm{acc}}$, $\bar a_{\mathrm{dec}}$ are ceilings of the acceleration the plant has delivered, never below the configured limits. $\tau$ starts at the measured \SI{2.77}{\second} and is estimated online by a recursive least-squares fit (forgetting factor 0.99) of the commanded-minus-actual speed against the achieved acceleration, written back at most once per second within $\pm 20\,\%$ of its current value. With a lag set well below the plant's, the car delivers only a fraction of the planned deceleration, which in development showed up as late braking into corners. Because of Eq.~\eqref{eq:ch5-vcmd}, the logged speed command sits below the actual speed while the car brakes; it is not the reference speed.
+
+\subsection{Reference trajectory}
+\label{sec:ch5-ref}
+The reference is the closed raceline of Section~\ref{sec:ch3-track}, with arc length $s$, curvature $\kappa(s)$ and speed $v_{\mathrm{rl}}(s)$. Each time the grip budget changes, the reference handler recomputes the stored speed profile. It first caps the speed,
+\begin{equation}
+v_i = \min\!\left(v_{\mathrm{rl},i},\ \bar v,\ \sqrt{a_{\mathrm{lat}}/|\kappa_i|}\right),
+\end{equation}
+and then applies two backward and two forward passes,
+\begin{equation}
+v_i \le \sqrt{v_j^2 + 2\,a_{\mathrm{lon}}(v_j, \kappa_j)\,\Delta s}, \qquad
+a_{\mathrm{lon}}(v, \kappa) = a_{\mathrm{lon}}^{\max}\sqrt{\max\!\left(0,\ 1 - \left(\frac{v^2|\kappa|}{a_{\mathrm{lat}}}\right)^2\right)},
+\label{eq:ch5-passes}
+\end{equation}
+with $j$ the neighbouring waypoint in the direction of the pass and $a_{\mathrm{lon}}^{\max}$ the deceleration limit on backward passes and the acceleration limit on forward passes. The square root is the friction ellipse: a waypoint that spends most of the lateral budget leaves little for braking or driving. This forward--backward construction is a standard way of computing a speed profile over a fixed path \cite{lipp2014minimum,heilmeier2020}. On forward passes the drive budget is also reduced by the drag the rear axle must overcome (Section~\ref{sec:ch5-rear}).
+
+\section{Admission at the MPC}
+\label{sec:ch5-admit}
+
+The manager's box check catches coefficients that are implausible one by one. A set can pass it and still describe a car the MPC cannot linearise safely. The MPC therefore evaluates the critical speed of the set, Eq.~\eqref{eq:ch4-vcrit}, and sets a speed cap
+\begin{equation}
+v_{\mathrm{cap}} = s_c\,v_{\mathrm{crit}}, \qquad s_c = 0.9,
+\label{eq:ch5-vcap}
+\end{equation}
+with $v_{\mathrm{crit}} = \infty$ for an understeering set. Above $v_{\mathrm{crit}}$ the linearised lateral dynamics are open-loop unstable, and a stage linearised there has a spectral radius above one, which the condensed QP compounds over the horizon. A set with $v_{\mathrm{cap}}$ below \SI{3}{\meter\per\second} is rejected and the previous set is kept. Any other set is accepted, and $v_{\mathrm{cap}}$ becomes an upper bound on the reference speed. An earlier version rejected every set whose critical speed lay below the maximum reference speed. Because $v_{\mathrm{crit}}$ falls with grip, that rule would reject every set on a decaying surface once enough friction was gone and freeze the controller on the last high-grip model. Acceptance applies the set to the prediction model, recomputes the grip budget, re-cuts the reference and returns the second acknowledgement.
+
+\section{The grip budget}
+\label{sec:ch5-budget}
+
+The grip budget converts the admitted set and the fast friction estimate into the limits the reference is cut against. All its terms are recomputed at each re-cut and logged.
+
+\subsection{Identified ceiling}
+The load-weighted peak lateral acceleration of the admitted set is
+\begin{equation}
+a_P = \frac{|D_f|F_{z,f} + |D_r|F_{z,r}}{m}.
+\label{eq:ch5-ceiling}
+\end{equation}
+
+\subsection{Absolute fast-friction cap}
+\label{sec:ch5-fastcap}
+A coefficient set is fitted over a buffer of older driving, so on a decaying surface its $D$ runs ahead of the friction under the car. The fast estimate of Section~\ref{sec:ch4-fast} caps the ceiling absolutely. With $\hat\mu$ the median of the valid fast estimates received within the last $T_\mu = \SI{5}{\second}$, and $a_P(\hat\mu)$ the ceiling of Eq.~\eqref{eq:ch5-ceiling} with $D_f = D_r = \hat\mu$,
+\begin{equation}
+a^\star = a_P\,r_\mu, \qquad r_\mu = \min\!\left(1,\ \frac{a_P(\hat\mu)}{a_P}\right).
+\label{eq:ch5-fastcap}
+\end{equation}
+When the estimate goes stale, the last median, its cap and its spread are held until a newer estimate arrives, so the ceiling never returns to $D$ alone on old information. Before the first set is admitted, a valid $\hat\mu$ stands in as an isotropic tire, $D_f = D_r = \hat\mu$. Section~\ref{sec:ch5-rwd} explains why this absolute form replaced the ratio form of the journal manuscript.
+
+\subsection{Binding axle under braking}
+In steady cornering each axle must carry $F_{y,i}/F_{z,i} = a_y/g$ regardless of the weight split, so a surplus at one axle cannot cover a deficit at the other, and the sum in Eq.~\eqref{eq:ch5-ceiling} can exceed what either axle sustains. With a centre-of-gravity height $h$, braking at $a_x < 0$ unloads the rear axle \cite{rajamani2012}. The lateral acceleration the weaker axle can carry at $a_x$ is
+\begin{equation}
+a_{\mathrm{ax}}(a_x) = \max\!\left(0,\ \min\!\left(|D_f|\frac{gl_r - a_x h}{l_r},\ |D_r|\frac{gl_f + a_x h}{l_f}\right)\right), \qquad
+\chi = \frac{a_{\mathrm{ax}}(-a_{\mathrm{dec}}^{\max})}{a_P}.
+\label{eq:ch5-axle}
+\end{equation}
+The ratio $\chi$ is evaluated at full braking, because a trail-braked corner entry combines braking with high lateral demand, and it is applied to the lateral cap only.
+
+\subsection{Shape derating}
+The peak slip angle $\alpha_i^*$ of each axle is found by scanning Eq.~\eqref{eq:ch4-mf} over $(0, \SI{0.5236}{\radian}]$, since the analytic peak condition is not monotone for $E > 1$. The configured utilisation $u_0 = 0.75$ is derated when the identified tire peaks later than the reference tire $u_0$ was set against,
+\begin{equation}
+u_s = u_0\min\!\left(1,\ \frac{\alpha_f^{*,\mathrm{ref}}}{\alpha_f^*},\ \frac{\alpha_r^{*,\mathrm{ref}}}{\alpha_r^*}\right),
+\label{eq:ch5-shape}
+\end{equation}
+so that a softer tire, which needs more slip and therefore more tracking error to reach its peak, is driven with more margin.
+
+\subsection{Uncertainty tightening}
+The relative uncertainty of the fast estimate tightens the utilisation, in the spirit of cautious MPC \cite{hewing2020cautious}:
+\begin{equation}
+u = \operatorname{clamp}\!\left(u_s\left(1 - k_\sigma\sigma_\mu/\hat\mu\right),\ \min(u_{\min}, u_s),\ u_s\right),
+\label{eq:ch5-sigma}
+\end{equation}
+with $k_\sigma = 1$ and $u_{\min} = 0.20$.
+
+\subsection{Rate limit and the resulting limits}
+The ceiling follows its target $a^\star$ at once when the target falls and at a bounded rate when it rises,
+\begin{equation}
+a_{c,k} = \begin{cases} a_k^\star, & a_k^\star \le a_{c,k-1},\\ \min\!\left(a_k^\star,\ a_{c,k-1} + \rho_\uparrow\Delta t_k\right), & \text{otherwise,}\end{cases}
+\label{eq:ch5-rate}
+\end{equation}
+with $\rho_\uparrow = \SI{0.5}{\meter\per\second\squared}$ per second, because grip that has come back is a claim the next identification has not yet confirmed. With the budget $a_g = u\,a_c$ the reference limits are
+\begin{equation}
+\begin{aligned}
+\bar v &= \min(v_{\max}, v_{\mathrm{cap}}), & a_{\mathrm{lat}} &= \min(a_{\mathrm{lat}}^{\max},\ \chi a_g),\\
+a_{\mathrm{dec}} &= \min(a_{\mathrm{dec}}^{\max},\ a_g), & a_{\mathrm{acc}} &= \min(a_{\mathrm{acc}}^{\max},\ a_g),
+\end{aligned}
+\label{eq:ch5-limits}
+\end{equation}
+with $v_{\max} = \SI{27.77}{\meter\per\second}$, $a_{\mathrm{lat}}^{\max} = \SI{6.5}{\meter\per\second\squared}$, $a_{\mathrm{acc}}^{\max} = \SI{5.71}{\meter\per\second\squared}$ and $a_{\mathrm{dec}}^{\max} = \SI{3.71}{\meter\per\second\squared}$. Before any identification $a_g$ is unbounded and these operator caps apply alone. The product $u\chi$ is the fraction of the identified ceiling that the reference may spend laterally. It is the margin that has to absorb the identifier's error, the tracking error and the delay between a surface change and the set that reports it.
+
+The reference's use of the available friction at time $t$ is measured by
+\begin{equation}
+\rho_{\mathrm{ref}}(t) = \frac{\max_s v_{\mathrm{ref}}^2(s, t)\,|\kappa(s)|}{\mu(t)\,g},
+\label{eq:ch5-rho}
+\end{equation}
+where $\mu(t)$ is the plant's true effective friction. A value above one means the reference asks somewhere for more lateral acceleration than the surface can give.
+
+\subsection{Feasibility and robustness}
+Three properties follow from the construction, though none of them is a closed-loop guarantee. When the admitted model is correct, every reference stage satisfies $v^2|\kappa| \le \chi u a_c < a_{\mathrm{ax}}(-a_{\mathrm{dec}}^{\max})$; the steady-state problem then has a solution at every stage, and no stage is linearised about a point the model cannot hold. The speed cap $\bar v \le s_c v_{\mathrm{crit}}$ keeps every stage below the speed at which the linearised lateral dynamics lose stability. And the QP's size and constraint structure do not depend on the admitted set, so its cost does not change with the identification. The budget does not bound the demand the car actually generates: while it corrects a lateral error, the car follows a curvature different from the reference's, and that extra lateral acceleration is not budgeted. Nor does it protect against an identified ceiling that overstates the plant by more than the margin $1 - u\chi$. The design is closer to a reference governor \cite{garone2017reference} driven by an uncertain constraint model than to a robust MPC with a certified tube.
+
+\section{Adapting the controller to the rear-wheel-drive vehicle}
+\label{sec:ch5-rwd}
+
+The controller described in the journal manuscript was developed on the all-wheel-drive vehicle of Section~\ref{sec:ch3-vehicle}. On the ADS-DV it failed. In the first run on the decaying surface the car spun on lap~2, at about \SI{297}{\second}, when the effective friction was near 0.43, and the same track segments showed a steering oscillation on every lap. Analysis of the logged tire telemetry located two causes in the controller and one in the identifier. This section describes the fixes, the steering-lag model that was evaluated and rejected, and the development runs behind each decision. Table~\ref{tab:ch5-devruns} summarises the runs. All of them used the decaying surface; runs 6 and 7 drove four laps instead of three, so that the car would meet the lowest friction in the tightest corners.
+
+\subsection{Diagnosing the spin}
+Two numbers from the telemetry of the first run explain the spin. The grip budget, the lateral acceleration the reference was allowed to plan against, had reached 103\,\% of the plant's true grip. And the rear tires were running at 90 to 96\,\% of their friction on traction alone, before any cornering force. The rear usage is
+\begin{equation}
+\eta_r = \frac{\sqrt{(F_{x,RL} + F_{x,RR})^2 + (F_{y,RL} + F_{y,RR})^2}}{\mu\,(F_{z,RL} + F_{z,RR})},
+\label{eq:ch5-usage}
+\end{equation}
+read from \texttt{feedback/tire\_forces}. The prediction model knew nothing of the drive force, so it still assumed the full rear cornering stiffness, and the budget, fed by a stale friction estimate, assumed more grip than the surface had.
+
+\subsection{Rear traction budget}
+\label{sec:ch5-rear}
+On a rear-wheel-drive car the rear tires carry the drive force and the aerodynamic drag in addition to their share of the cornering force. Braking is charged to the rear axle as well, because CARLA's Ackermann controller slows the car partly through the drivetrain. The rear lateral force is therefore derated by the friction ellipse of the rear longitudinal force,
+\begin{equation}
+F_{x,r} = m\,a + c_d v_x^2, \qquad
+D_r^{\mathrm{eff}} = D_r\sqrt{1 - \min\!\left(\frac{|F_{x,r}|}{D_r F_{z,r}},\ 0.95\right)^2},
+\label{eq:ch5-reargrip}
+\end{equation}
+where $a$ is the QP's acceleration input and $c_d = \SI{0.5}{\newton\per(\meter\per\second)^2}$ the drag coefficient of Table~\ref{tab:ch3-vehicle}. The scale applies to the whole rear Magic Formula curve, in the continuous dynamics of the prediction model and in the steady-state cornering problem. Each stage is linearised at the acceleration its reference plans, so the stage Jacobians see throttle taking rear grip. The drive budget is also reduced by the drag, $a_{\mathrm{drive}} = a_{\mathrm{ellipse}} - c_d v^2/m$ floored at zero, in the forward passes of Eq.~\eqref{eq:ch5-passes}, in the speed ramp along the horizon and in the per-stage acceleration bound of Eq.~\eqref{eq:ch5-ocp}. A rear braking limit derived the same way bounds the deceleration per stage.
+
+\subsection{Absolute fast-friction cap}
+The journal version of the grip budget scaled the identified ceiling by the ratio of the current fast estimate to an anchor value, the first estimate after the set was admitted, clamped to $[0.4, 1.2]$. That form assumes the coefficient set was right when it was admitted. On the decaying surface it was not: a set is fitted on data up to a minute old, so its $D$ already ran ahead of the surface. In a logged run, $D$ implied a friction of 0.908 while the surface was at 0.598, and 0.557 against 0.432 at the spin. The fast estimate tracked the surface to within 1\,\% at its latest burst. A ratio to an anchor inherits the set's lag, and the upper clamp could even raise the ceiling above $D$. Eq.~\eqref{eq:ch5-fastcap} replaces it: the fast estimate caps the ceiling absolutely and can only lower it, and the median over a \SI{5}{\second} window rejects single outliers. Holding the last median when the estimate goes stale keeps the cap from snapping back to the optimistic $D$ between bursts.
+
+\subsection{Stiffness-preserving peak factor}
+The third fix is in the identifier and is described in Section~\ref{sec:ch4-pin}: when the measured friction pins $D$, $B$ is rescaled so that the cornering stiffness is unchanged. Without it the identified stiffness came out 8 to 18\,\% too soft as the friction fell, and the prediction model under-predicted the yaw response.
+
+\subsection{Other changes}
+Four smaller changes were made in the same period. The acceleration bounds of the QP became per-stage values taken from the grip budget instead of one global pair. The steering-rate penalty was raised from 10 to 1000, because at the lower value the steering command reversed almost every control period against the actuator's lag, and a weight of 10 was added on the lateral-velocity error to damp the sideslip mode that the heavier rate penalty slows down. The penalty was raised again, to 2500, while the steering-lag model of the next section was tuned, and the evaluation in Chapter~\ref{Chapter7} keeps that value with the lag model disabled. The vehicle's mass and yaw inertia were updated to the ADS-DV values of Table~\ref{tab:ch3-vehicle}. And the manager was extended to pass the MPC's drive acceleration through with its command.
+
+\subsection{Steering actuator lag: evaluated and rejected}
+\label{sec:ch5-lag}
+The road wheel follows the steering command with about \SI{45}{\milli\second} of dead time and a first-order lag of $\tau_\delta = \SI{0.055}{\second}$ (Section~\ref{sec:ch3-bridge}). The roll-forward of the latency compensation already spans the dead time. To model the lag, both QP back ends were extended with the actual road-wheel angle $\delta_a$ as an additional state,
+\begin{equation}
+\delta_{a,k+1} = \alpha\,\delta_{a,k} + (1-\alpha)\,\delta_k, \qquad \alpha = e^{-\Delta t/\tau_\delta},
+\label{eq:ch5-lag}
+\end{equation}
+with stage $k$'s dynamics evaluated at the step average $\gamma\,\delta_{a,k} + (1-\gamma)\,\delta_k$, $\gamma = (\tau_\delta/\Delta t)(1-\alpha)$, which is the exact mean of the first-order response over the step. The node estimates $\delta_a$ from the commands it has sent and uses it in the latency roll-forward; it reads no simulator topic. With $\tau_\delta = 0$ the controller reduces exactly to the one without the lag state, and a unit test checks that both back ends agree under lag and that stage~0 uses the step-averaged angle.
+
+The lag model made the car worse overall. Comparing two four-lap runs (runs 6 and 7 in Table~\ref{tab:ch5-devruns}), it reduced the steering oscillation over a track bump at friction 0.62 and 0.49, but increased it at 0.35. Steering activity rose by 50\,\% (RMS steering rate 0.038 against \SI{0.025}{\radian\per\second}), and in the lowest-friction pass of the corner near $(-240, 630)$ the sideslip angle reached 0.077 against \SI{0.036}{\radian} and the lateral error \SI{0.63}{\meter} against \SI{0.20}{\meter}. The model was therefore disabled ($\tau_\delta = 0$) for all results in Chapter~\ref{Chapter7}. Keeping it with a higher steering-rate penalty is a possible alternative that would need further runs to tune.
+
+\subsection{Development runs}
+
+\begin{table}[htbp]
+\caption[Development runs on the rear-wheel-drive vehicle]{Development runs of SIGMA on the rear-wheel-drive vehicle, decaying surface. Rear usage is Eq.~\eqref{eq:ch5-usage}. Lap times are on the wall clock and vary between runs partly because each run's online identification differs. Runs 2 to 7 used a steering-rate penalty of 1000; the evaluation runs of Chapter~\ref{Chapter7} use 2500.}
+\label{tab:ch5-devruns}
+\centering
+\small
+\begin{tabular}{@{}clp{8.2cm}@{}}
+\toprule
+Run & Configuration & Outcome\\
+\midrule
+1 & before the fixes & spun at about \SI{297}{\second} ($\mu \approx 0.43$); budget 103\,\% of true grip; rear at 90--96\,\% of friction on traction alone\\
+2 & rear budget, absolute cap & 3/3 laps (209, 188, \SI{205}{\second}); rear usage $P_{99}$ 0.87; max $|\beta|$ \SI{0.049}{\radian}\\
+3 & carry-over of $B, C, E$ (reverted) & spun after a \SI{1.16}{\second} simulator freeze\\
+4 & all three fixes & 3/3 laps (191.6, 171.2, \SI{196.3}{\second}); spun at about \SI{635}{\second}, after the timed laps\\
+5 & all three fixes & 3/3 laps (193.8, 171.3, \SI{200.8}{\second}), no collisions; rear usage $P_{99}$ 0.83; max $|\beta|$ \SI{0.045}{\radian}\\
+6 & all three fixes, 4 laps & 4/4 laps (210.1, 192.5, 229.2, \SI{209.3}{\second}); rear usage $P_{99}$ 0.85; steering rate RMS \SI{0.025}{\radian\per\second}; max $|\beta|$ \SI{0.043}{\radian}\\
+7 & as run 6 with the lag model & 4/4 laps (204.3, 201.0, 184.5, \SI{197.6}{\second}); rear usage $P_{99}$ 0.92; steering rate RMS \SI{0.038}{\radian\per\second}; max $|\beta|$ \SI{0.077}{\radian}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Run 3 tested the carry-over of identified coefficients across cycles rejected in Section~\ref{sec:ch4-pin}; its spin followed a simulator freeze, during which CARLA stopped for \SI{1.16}{\second} of wall time while the neural network trained on the GPU. Both controllers then reported stale odometry, the manager entered \texttt{EMERGENCY\_HALT}, and its fixed deceleration ramp of \SI{8.26}{\meter\per\second\squared} locked the rear wheels on a surface of friction 0.45. The freezes stopped after the laptop's power supply was replaced (Section~\ref{sec:ch6-compute}). The spin in run 4 happened during the run-out after the timed laps and was not explained.
+
+\paragraph{The bump-zone oscillation.} The steering oscillation seen on every lap was traced to a bump in the track surface near $(-5, 837)$, about \SI{2480}{\meter} into the lap. The yaw rate rings at about \SI{2.5}{\hertz} while the road-wheel angle is still zero, so the oscillation is the car's own yaw response to the bump and not a controller limit cycle. The MPC counter-steers by 0.01 to \SI{0.03}{\radian}, the wheel follows about \SI{0.15}{\second} later, and the motion settles within about a second with $|e_y| \le \SI{0.08}{\meter}$. With only the first two fixes, the oscillation grew with every lap as the friction fell (peak high-pass steering standard deviation 0.0058, 0.0122 and \SI{0.0180}{\radian} on laps 1 to 3 of run 2). With the stiffness-preserving peak factor added it no longer did (0.0088, 0.0142 and \SI{0.0087}{\radian} in run 4). At friction 0.35 the bump still drives the rear to 98 to 100\,\% of its friction, because it unloads the rear axle while the axle carries the drive force.
+
+\paragraph{The marginal corner.} The corner near $(-240, 630)$ is marginal at the lowest friction. Runs 6 and 7 passed it on lap~4 with the rear at 99 to 100\,\% of its friction. In run 6 the car reached the apex at \SI{12.7}{\meter\per\second}, above the \SI{9.4}{\meter\per\second} that the \SI{2.16}{\meter\per\second\squared} lateral cap allows at that corner's curvature of \SI{0.0246}{\per\meter}, giving a lateral acceleration of about \SI{4.1}{\meter\per\second\squared}. Why the car runs above the plan there was not established.

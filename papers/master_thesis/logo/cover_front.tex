@@ -1,0 +1,11 @@
+% Front cover, A4. Build: pdflatex cover_front.tex
+\documentclass{article}
+\usepackage[paperwidth=210mm, paperheight=297mm, margin=0mm]{geometry}
+\input{cover_style.tex}
+\pagestyle{empty}
+\begin{document}
+\noindent
+\begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+  \frontcover{0mm}
+\end{tikzpicture}
+\end{document}

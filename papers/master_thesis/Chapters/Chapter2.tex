@@ -1,0 +1,118 @@
+% Chapter 2
+
+\chapter{Background and Literature Review}
+\label{Chapter2}
+\lhead{Chapter 2. \emph{Background and Literature Review}}
+
+This chapter gives the background the rest of the thesis builds on and reviews the work closest to it. Section~\ref{sec:ch2-vd} summarises the vehicle and tire models used for path tracking near the handling limit. Section~\ref{sec:ch2-friction} reviews how tire--road friction is estimated, and Section~\ref{sec:ch2-sysid} how tire models are identified, with emphasis on identification from ordinary driving. Section~\ref{sec:ch2-control} reviews path-tracking control, from geometric trackers to model predictive control and its adaptive and learning-based variants. Section~\ref{sec:ch2-switch} covers supervisory switching and reference governors, and Section~\ref{sec:ch2-sim} the simulators used in autonomous-racing research. Section~\ref{sec:ch2-gap} draws the gap this thesis addresses.
+
+\section{Vehicle dynamics for path tracking}
+\label{sec:ch2-vd}
+
+\subsection{Kinematic and dynamic single-track models}
+Path-tracking controllers for cars usually lump each axle into a single wheel. The kinematic single-track model assumes the wheels roll without lateral slip, so the path curvature follows from the steering angle and the wheelbase alone, $\kappa \approx \tan\delta/L$. It is adequate at low lateral acceleration, where MPC built on it tracks well \cite{kong2015kinematic}, and it is what geometric trackers such as pure pursuit assume \cite{coulter1992implementation,snider2009automatic}. As lateral acceleration grows, the tires develop slip angles, the car's sideslip becomes significant, and the kinematic model's predictions diverge from the vehicle's motion.
+
+The dynamic single-track model adds the lateral velocity and the yaw rate as states and computes the axle lateral forces from the slip angles through a tire model \cite{rajamani2012}. It is the standard prediction model for control near the limit \cite{falcone2007predictive,liniger2015,kabzan2019lbmpc}, and both the identifier (Chapter~\ref{Chapter4}) and the MPC (Chapter~\ref{Chapter5}) of this thesis use it. Its linearisation gives the classical understeer analysis: the car understeers when $l_f C_{\alpha,f} < l_r C_{\alpha,r}$, and an oversteering car is open-loop unstable above a critical speed that depends on the two axle cornering stiffnesses \cite{rajamani2012}. Load transfer, roll and the longitudinal tire forces are neglected or handled separately.
+
+\subsection{Tire models}
+The tire is the least accessible component of the vehicle to measure and the one that bounds what the vehicle can do \cite{pacejka2012book}. The Magic Formula of Pacejka and Bakker \cite{pacejka1987sae,pacejka1992magic} is the standard empirical description. Its lateral form, used throughout this thesis, writes the lateral force as $F_z D\sin(C\arctan(B\alpha - E(B\alpha - \arctan B\alpha)))$: $D$ sets the peak, $C$ the shape, $B$ the slope and $E$ the curvature near and past the peak. The slope at zero slip is the cornering stiffness, $F_z BCD$.
+
+Physical tire models derive the force curve from the mechanics of the contact patch. The brush model, in the form given by Fiala \cite{fiala1954} and discussed in detail by Svendenius \cite{svendenius2004brush}, describes the tread as elastic bristles that stick in the front of the contact patch and slide in the rear. It has two parameters, the cornering stiffness and the friction coefficient, and its force curve bends away from the linear slope well before the peak. That property links the curvature of the force curve to the friction coefficient, and Section~\ref{sec:ch2-friction} shows how friction estimators use it.
+
+When a tire carries a longitudinal and a lateral force together, the two share one friction budget. The friction ellipse (or circle) bounds their combination, so a tire that drives or brakes has less lateral capacity \cite{pacejka2012book}. This combined-slip effect is central to Section~\ref{sec:ch5-rwd}, where the rear tires of a rear-wheel-drive car carry the drive force.
+
+Simulators use their own tire functions. The PhysX vehicle model inside CARLA uses a saturating friction-and-stiffness law that has no falling branch past the peak \cite{physxvehicle}. Section~\ref{sec:ch3-tire} gives its closed form.
+
+\section{Tire--road friction estimation}
+\label{sec:ch2-friction}
+
+The friction coefficient sets the tire's peak force, and therefore the vehicle's handling limit. Estimating it is hard because the peak becomes observable only when the tires are loaded well beyond their linear range \cite{khaleghian2017survey,acosta2017friction}. Surveys divide the methods into those that use the longitudinal slip under traction or braking, those that use the lateral dynamics, and those that use additional sensors such as cameras or tire-embedded sensors \cite{khaleghian2017survey}. Estimators based on wheel slip need significant longitudinal excitation \cite{rajamani2012wheelfriction}, and lateral estimators need the car to corner.
+
+A useful observation for lateral estimation is that friction affects the force curve before the peak. A brush-model tire departs from its linear slope at loads well below its saturation, and the size of that departure depends on the friction coefficient. Hsu \emph{et al.} \cite{hsu2010trail} exploit this through the pneumatic trail, which falls as the contact patch begins to slide and which can be read from the steering torque. Dedicated friction estimators make the dependence on excitation explicit \cite{ahn2013friction,acosta2017friction}, and Acosta \emph{et al.} \cite{acosta2017friction} review the conditions under which each kind of estimate is reliable; they converge on a utilisation of about 40\,\% of the available friction as the level below which a lateral estimate is not trustworthy. Online slip detection and friction estimation have also been developed specifically for autonomous racing \cite{slipfriction2025}.
+
+A simpler quantity, the utilised friction $|a_y|/g$, needs no model at all. It is only a lower bound on the available friction: on a gentle lap it measures a small fraction of what the tire could give. The friction estimator of Chapter~\ref{Chapter4} fits the brush model to the axle force curve reconstructed from inertial measurements, gates the result on the utilisation and the precision of the fit, and is closest in spirit to the curvature-based methods above.
+
+\section{Identification of tire and vehicle models}
+\label{sec:ch2-sysid}
+
+\subsection{Identifiability and excitation}
+Whether a model's parameters can be recovered from data has two parts. Structural identifiability asks whether the parameters are determined by perfect data from the model structure \cite{bellman1970structural}. Practical identifiability asks whether the data actually collected determine them with useful precision \cite{raue2009practical}. A model can be structurally identifiable and practically unidentifiable if the experiment does not excite the directions in parameter space that separate the parameters. Persistent excitation is the classical condition that an input must satisfy for the parameters of a linear model to be estimable \cite{ljung1999sysid,astrom1995adaptive}, and experiment design chooses inputs to meet it \cite{goodwin1977design}. For a tire model the condition is concrete: unless the data reach the region where the force curve bends towards its peak, the Magic Formula's coefficients cannot be separated, and only the cornering stiffness is identified. Chapter~\ref{Chapter4} shows how a step inside an identification pipeline can remove that excitation without the data showing it.
+
+\subsection{Classical tire identification}
+Classical tire characterisation measures forces on a test rig or a test track in steady-state manoeuvres (constant-radius circles, ramp steers) and fits the Magic Formula by nonlinear least squares or by global optimisers such as genetic algorithms \cite{cabrera2004genetic}. Tools such as TRIP-ID support identification from track or rig data \cite{farroni2018tripid}. These methods give clean data at a high logistical cost, which a race weekend rarely affords \cite{amz2020}. Fitting the Magic Formula directly to lap data is possible but brittle under noise and transients \cite{ontrack2025}. Recursive alternatives estimate states and parameters together with dual or joint Kalman filters \cite{wenzel2006dekf,sierra2006cornering}. They are subject to the same excitation condition: a filter run on a smooth racing line has as little information about the tire's peak as a batch fit of the same data, and shows it as a parameter covariance that does not shrink.
+
+\subsection{Learning-based model correction}
+A second line of work keeps a nominal physics model and learns its error from data. Gaussian processes have been used to learn the residual dynamics of racing cars and to feed the corrected model to MPC \cite{hewing2018cautious,hewing2020cautious,kabzan2019lbmpc}; their prediction uncertainty can tighten the controller's constraints, at a computational cost that grows with the data. Neural networks are a cheaper regressor for the same purpose, at the cost of generalisation guarantees. Deep Dynamics \cite{deepdynamics2024} estimates Pacejka coefficients with a neural network and adds a layer that clamps them into nominal ranges. Physics-informed learning adds the residual of known physical equations to the training loss \cite{raissi2019pinn}.
+
+Sequence models carry memory that a per-sample network does not. Structured state-space models (S4) parameterise a linear state-space layer so that long sequences can be learned efficiently \cite{gu2020hippo,gu2022s4}, and the diagonal variant S4D \cite{gu2022s4d} and the simplified S5 \cite{smith2023s5} make the layer cheaper. Chapter~\ref{Chapter4} uses an S4D layer as the residual network.
+
+\subsection{On-track system identification}
+Dikici \emph{et al.} \cite{ontrack2025} combine the two approaches for a 1:10-scale racing car. A small neural network learns the one-step error of a nominal single-track model from \SI{30}{\second} of ordinary driving; the corrected model is then driven through a synthetic, quasi-steady steering sweep; the Magic Formula is fitted to the sweep; and the fit becomes the next nominal model. Because the sweep is generated, it is steady and noise-free, and the network only interpolates. On the scaled car the method reports a 3.3 times lower one-step error than nonlinear least squares under noise. It leaves the integration with a controller to the user.
+
+Wu \emph{et al.} \cite{visionsysid2026} extend the same pipeline concurrently, with a vision-based friction prior, an S4 residual and Nelder--Mead for the coefficient fit. The pipeline in this thesis independently contains an S4D residual, a friction prior and the same solver options, so none of these is claimed as a contribution. The friction prior here is proprioceptive (it needs no camera) and is pinned rather than used as an initial value, for a reason Chapter~\ref{Chapter4} derives: the rollout fit cannot separate the peak factor from the cornering stiffness at any excitation.
+
+\section{Path-tracking control}
+\label{sec:ch2-control}
+
+\subsection{Geometric trackers}
+Geometric trackers compute the steering angle from the path geometry and the vehicle's position. Pure pursuit steers towards a look-ahead point on the path \cite{coulter1992implementation}. Such trackers need almost no model knowledge, which makes them robust bootstrap and fallback controllers, but their accuracy falls as speed and curvature grow, because they ignore tire dynamics \cite{snider2009automatic,paden2016survey}.
+
+\subsection{Model predictive control}
+MPC solves, at each sample, a finite-horizon optimal control problem over a prediction model and applies the first input. For path tracking near the limit, Falcone \emph{et al.} \cite{falcone2007predictive} showed that a linear time-varying (LTV) MPC, which linearises a nonlinear single-track model along the horizon and solves one quadratic program (QP) per sample, is tractable in real time with performance comparable to nonlinear MPC. Handling envelopes on yaw rate and sideslip keep the car within its stable region \cite{beal2013model,brown2017safe}, and feedback--feedforward designs reach similar accuracy at the limit \cite{kapania2015design}. Liniger \emph{et al.} \cite{liniger2015} formulate racing as a contouring problem that trades progress against tracking. Complete racing stacks combine such controllers with planning and state estimation under real-time constraints \cite{amz2020,forzaeth2024,heilmeier2020,betz2022autonomous}.
+
+Real-time MPC relies on structure-exploiting solvers. The real-time iteration scheme solves one QP per sample around a moving linearisation point \cite{diehl2005realtime}. acados \cite{acados2022} generates such solvers, and HPIPM \cite{hpipm2020} solves the resulting optimal-control QPs by an interior-point method whose cost grows linearly with the horizon. OSQP \cite{osqp2020} is a general operator-splitting QP solver.
+
+All of these controllers assume a known tire model. They do not specify how it is obtained, or how it is replaced while the controller runs.
+
+\subsection{Robust, adaptive and learning-based MPC}
+Tube MPC tightens the constraints around a nominal trajectory so that bounded disturbances cannot violate them \cite{mayne2000constrained,mayne2005robust}, and has been applied to high-speed racing \cite{wischnewski2023tube}. Adaptive MPC updates model parameters online while preserving robust constraint satisfaction \cite{lorenzen2019robust,adetola2011robust}. Learning-based MPC learns the model error from data \cite{hewing2020learning}, with Gaussian-process residuals on racing cars \cite{kabzan2019lbmpc,hewing2020cautious} or from stored trajectories, lap by lap \cite{rosolia2020learning}.
+
+\subsection{Friction-adaptive MPC}
+The methods closest in objective to this thesis put a friction estimate into the controller. Berntorp \emph{et al.} \cite{berntorp2020trajectory} select tire curves for a nonlinear MPC from an online estimate of the tire stiffness. Vaskov \emph{et al.} \cite{vaskov2024friction} carry the uncertainty of the friction estimate through a stochastic prediction. LLA-MPC \cite{llampc2025} selects among a bank of pre-built models for autonomous racing, and evaluates the choice on friction that decays linearly in time and on abrupt drops between laps; Chapter~\ref{Chapter3} borrows its decaying-friction protocol. Christ \emph{et al.} \cite{christ2021timeoptimal} plan time-optimal trajectories against a friction map that varies along the track. These methods place the friction inside the optimisation problem, which gives them direct access to the friction limit at a higher computational cost. SIGMA keeps an LTV QP whose size does not change with the identification and moves the friction knowledge into the reference speed profile instead.
+
+\section{Supervisory switching and reference governors}
+\label{sec:ch2-switch}
+
+Supervisory control selects among a fixed family of controllers according to a monitoring signal \cite{morse1996supervisory}. Switching too often (chattering) is prevented by hysteresis or a minimum dwell time \cite{hespanha2003hysteresis}, and the stability of the switched loop depends on the switching signal \cite{liberzon2003switching}. Gain scheduling \cite{rugh2000research} and bumpless transfer \cite{hanus1987conditioning,astrom1995adaptive} keep the command continuous across operating points and switches. In vehicle path tracking, Awad \emph{et al.} \cite{awad2022model} switch between linearised models inside one MPC, and Jung \emph{et al.} \cite{jung2025model} blend geometric trackers by model probabilities. None of these conditions the switch from a geometric tracker to MPC on the MPC's acceptance of an identified tire model.
+
+Reference governors enforce constraints by modifying the reference given to a pre-stabilised loop instead of constraining the controller \cite{garone2017reference}. The grip budget of Chapter~\ref{Chapter5} is closest to this idea: it limits the speed profile so that the tracking controller is never asked for more grip than the identified model allows.
+
+\section{Simulation for autonomous racing}
+\label{sec:ch2-sim}
+
+Simulation is the usual first test bed for racing software. CARLA \cite{carla2017} is an open-source driving simulator built on Unreal Engine, with a rich sensor suite and a client API; its vehicle dynamics come from the PhysX wheeled-vehicle model \cite{physxvehicle}. Kaur \emph{et al.} \cite{kaur2021simsurvey} survey simulators for testing self-driving cars. R-CARLA \cite{rcarla2025} makes CARLA's dynamics model interchangeable for autonomous racing, and complete Formula Student Driverless stacks have been run in CARLA through ROS~2 \cite{carlaros2025,macenski2022robot}. Scaled platforms such as F1TENTH \cite{f1tenth2020} and the ForzaETH race stack \cite{forzaeth2024} provide the software context of the original on-track identification work. Sagmeister \emph{et al.} \cite{simfidelity2026} find that a controller's sensitivity to the fidelity of the simulation is largest near the acceleration limits, which is where this thesis operates, so results obtained in simulation must be read with that limit in mind.
+
+\section{Research gap}
+\label{sec:ch2-gap}
+
+Table~\ref{tab:ch2-matrix} summarises the classes of methods reviewed above, their limitation for the problem studied here, and the role each plays in SIGMA.
+
+\begin{table}[htbp]
+\caption[Literature matrix]{Literature matrix: representative methods, their limitation for the problem studied here, and their role in this thesis.}
+\label{tab:ch2-matrix}
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+Class & Works & Limitation; role here\\
+\midrule
+Geometric tracking & \cite{coulter1992implementation,snider2009automatic} & Ignores tire dynamics; bootstrap and fallback controller\\
+LTV and envelope MPC & \cite{falcone2007predictive,beal2013model,brown2017safe,liniger2015} & Assumes a known tire model; base of the tracker\\
+Robust, adaptive and learning MPC & \cite{mayne2005robust,lorenzen2019robust,kabzan2019lbmpc,rosolia2020learning} & Adapts inside the controller; the model update is external here\\
+Friction-adaptive nonlinear MPC & \cite{berntorp2020trajectory,vaskov2024friction,llampc2025} & Friction inside a nonlinear program; closest objective\\
+Friction estimation & \cite{hsu2010trail,acosta2017friction,khaleghian2017survey} & Needs excitation; basis of the fast estimate\\
+On-track identification & \cite{ontrack2025,visionsysid2026} & Developed at 1:10 scale; integration left to the user; source of the identified model\\
+Supervisory switching & \cite{morse1996supervisory,liberzon2003switching,hanus1987conditioning} & Controller family assumed fixed; basis of the manager\\
+Reference governors & \cite{garone2017reference} & Needs a constraint model; closest analogue of the grip budget\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The literature leaves four questions open, and this thesis addresses them.
+\begin{enumerate}
+\item \textbf{Identification at full scale.} On-track identification was developed and validated on a 1:10-scale car. Whether it identifies a usable tire model on a full-scale vehicle, where speeds, loads and the reachable friction scale differently, has not been tested, and the conditions under which its synthetic rollout excites the tire's peak have not been stated.
+\item \textbf{Admission of identified models.} When an identified model is admissible for a running controller, how that decision is made and acknowledged across process boundaries, and which controller drives while no admissible model exists, are left to the user.
+\item \textbf{From identified grip to reference.} Friction-adaptive controllers put the friction inside a nonlinear optimisation. How an identified change of grip can reach a controller whose optimisation problem is kept fixed, through its reference, has not been worked out and evaluated.
+\item \textbf{Evaluation under changing grip with ground truth.} Evaluations of identification and adaptive control on a surface whose grip changes under the moving vehicle, with the tire forces available as ground truth, are rare at full scale.
+\end{enumerate}
+Chapter~\ref{Chapter1} states the objectives and contributions that answer these questions.

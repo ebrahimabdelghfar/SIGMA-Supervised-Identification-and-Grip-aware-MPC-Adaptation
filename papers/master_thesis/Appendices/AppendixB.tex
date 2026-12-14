@@ -1,0 +1,103 @@
+% Appendix B
+
+\chapter{Reproducibility and Parameters}
+\label{AppendixB}
+\lhead{Appendix B. \emph{Reproducibility and Parameters}}
+
+\section{Software}
+The work uses two repositories. The simulator and bridge are in the Formula AI Simulator repository \cite{carlaasubridge}. The SIGMA stack (identifier, manager, MPC, pure pursuit, benchmark nodes and scenario runner) is in the thesis repository, organised as ROS~2 packages under \texttt{src/}. Table~\ref{tab:appB-sw} lists the main software versions.
+
+\begin{table}[htbp]
+\caption[Software versions]{Software versions.}
+\label{tab:appB-sw}
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Version\\
+\midrule
+Operating system & Ubuntu 22.04\\
+Middleware & ROS~2 Humble, CycloneDDS\\
+Simulator & CARLA 0.9.16 (custom build), Unreal Engine 4.26\\
+QP solvers & acados 0.5.5 with HPIPM; OSQP\\
+Identification & Python 3.10, PyTorch, SciPy\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Running the experiments}
+The results of Chapter~\ref{Chapter7} are produced by the following steps, from the respective repository roots.
+\begin{enumerate}
+\item Start the simulator and the bridge, with the bridge waiting in its unconfigured state:\\
+\texttt{make launch\_carla\_sim AUTO\_START=false} (simulator repository).
+\item Optionally switch the world to no-rendering mode with a CARLA client once the map is loaded (Section~\ref{sec:ch6-compute}).
+\item Run the scenario sweep defined in \texttt{src/benchmark\_runner/scenarios.yaml}:\\
+\texttt{make run\_benchmark\_scenarios} (thesis repository). A different scenario file is passed with \texttt{SCENARIOS=<file>}, and a single scenario with \texttt{ONLY=<name>}.
+\item Build the cross-scenario figures:\\
+\texttt{make compare\_benchmark\_scenarios ONLY="<names>" OUT=<directory>}.
+\end{enumerate}
+Each scenario writes its outputs to \texttt{graphs/identification/<name>} and \texttt{graphs/control/<name>}: one PNG figure per metric with the CSV file behind it, the raw controller and tire-force logs, the commanded friction, and the logs of every node.
+
+\section{Controller parameters}
+Table~\ref{tab:appB-mpc} lists the MPC parameters used in all evaluation runs. The manager's parameters are in Table~\ref{tab:ch5-acm}.
+
+\begin{table}[htbp]
+\caption[MPC parameters]{MPC parameters used in the evaluation.}
+\label{tab:appB-mpc}
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
+\toprule
+Parameter & Value & Note\\
+\midrule
+Control rate & \SI{20}{\hertz} & one QP per period\\
+Horizon & $N = 20$, $\Delta t \in [0.05, 0.07]$\,\si{\second} & Eq.~\eqref{eq:ch5-horizon}\\
+$Q = Q_N$ & $\operatorname{diag}(20, 5, 25, 10, 100)$ & $[e_y, e_\psi, v_x, v_y, r]$\\
+$R$, $R_\Delta$ & $\operatorname{diag}(10, 1)$, $\operatorname{diag}(2500, 50)$ & $[\delta, a]$\\
+$\delta_{\max}$, $\dot\delta_{\max}$ & \SI{0.2793}{\radian}, \SI{1.0}{\radian\per\second} & \\
+$v_{\max}$ & \SI{27.77}{\meter\per\second} & plant cap\\
+$a_{\mathrm{acc}}^{\max}$, $a_{\mathrm{dec}}^{\max}$, $a_{\mathrm{lat}}^{\max}$ & 5.71, 3.71, \SI{6.5}{\meter\per\second\squared} & operator caps\\
+Utilisation $u_0$, floor $u_{\min}$ & 0.75, 0.20 & Eqs.~\eqref{eq:ch5-shape}, \eqref{eq:ch5-sigma}\\
+Tightening gain $k_\sigma$ & 1.0 & Eq.~\eqref{eq:ch5-sigma}\\
+Ceiling rise rate $\rho_\uparrow$ & \SI{0.5}{\meter\per\second\squared} per second & Eq.~\eqref{eq:ch5-rate}\\
+Critical-speed safety $s_c$, floor & 0.9, \SI{3.0}{\meter\per\second} & Eq.~\eqref{eq:ch5-vcap}\\
+Fast-friction window $T_\mu$ & \SI{5}{\second} & Eq.~\eqref{eq:ch5-fastcap}\\
+Drag coefficient $c_d$ & \SI{0.5}{\newton\per(\meter\per\second)^2} & Eq.~\eqref{eq:ch5-reargrip}\\
+Drivetrain lag $\tau$ & \SI{2.77}{\second} initial, estimated online & Eq.~\eqref{eq:ch5-vcmd}\\
+Steering lag $\tau_\delta$ & 0 (disabled) & Section~\ref{sec:ch5-lag}\\
+Startup tire, both axles & $[10, 1.9, 1.5, 0.97]$ & used until a set is admitted\\
+Solver & acados, partial-condensing HPIPM & tolerances $10^{-4}$, warm start\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Identifier parameters}
+Table~\ref{tab:appB-sysid} lists the identifier settings of the SIGMA configuration. The baseline's differences are in Table~\ref{tab:ch4-configs}.
+
+\begin{table}[htbp]
+\caption[Identifier parameters]{Identifier parameters of the SIGMA configuration.}
+\label{tab:appB-sysid}
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
+\toprule
+Parameter & Value & Note\\
+\midrule
+Buffer length & \SI{30}{\second} & re-identification every \SI{30}{\second} in the run state\\
+Model sample period $T_s$ & \SI{0.035}{\second} & RK4\\
+Iterations per cycle $N_{\mathrm{it}}$ & 6 & relaxation $\beta = 0.2$\\
+Residual & S4D, 1 layer, 4 channels, state 4 & window 20 samples, slip-angle inputs\\
+Training & Adam, $5\times10^{-4}$, 200 epochs, full batch & on the GPU\\
+Loss weights $\lambda_s$, $\lambda_m$, $\lambda_g$ & 0.1, 0.05, $10^{-4}$ & Eq.~\eqref{eq:ch4-pinn}\\
+Rollout speed floor & \SI{15}{\meter\per\second} & Section~\ref{sec:ch4-excitation}\\
+Sweep & $1.5\,P_{99}(|\delta|)$, clipped to $[0.05, 0.54]$\,\si{\radian} & Eq.~\eqref{eq:ch4-sweep}\\
+Prior weight $\lambda$ & 0.05 & Eq.~\eqref{eq:ch4-fit}\\
+Coefficient box & $[4, 1.2, 0.4, -3]$ to $[20, 2.2, 2.0, 1]$ & per axle\\
+Pacejka solver & differential evolution & SciPy\\
+Tire prior, front & $[7.076, 1.346, 1.009, -2.000]$ & measured at friction 1.05\\
+Tire prior, rear & $[7.873, 1.383, 1.002, -1.024]$ & measured at friction 1.05\\
+Brush-fit gate & $|F_y|/F_z \ge 0.40$, utilisation $\ge 0.40$, $\sigma_\mu/\mu \le 0.15$ & Section~\ref{sec:ch4-brush}\\
+Fast estimate & 1 Hz, \SI{6}{\second} window & Section~\ref{sec:ch4-fast}\\
+\bottomrule
+\end{tabular}
+\end{table}

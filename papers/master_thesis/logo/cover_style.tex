@@ -1,0 +1,78 @@
+% Shared colours, fonts and drawing commands for cover_front.tex and cover_wrap.tex (pdflatex).
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage{tgpagella}
+\usepackage{tgheros}
+\usepackage[tracking=true]{microtype}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\newcommand{\sansfont}{\sffamily}
+\newcommand{\sanslight}{\sffamily}
+
+% Dark olive for a master's thesis and gold lettering, per the faculty's binding rule.
+\definecolor{olive}{HTML}{3E4A20}
+\definecolor{olivedark}{HTML}{283114}
+\definecolor{gold}{HTML}{D4AF37}
+\definecolor{goldlight}{HTML}{E9CF7E}
+
+\newcommand{\thesisauthor}{Ebrahim Abdelghfar Ebrahim}
+\newcommand{\thesisyear}{2026}
+\newcommand{\spaced}[2][200]{\textls[#1]{#2}}
+
+% Draws the olive panel with its gold frame between corners (#1) and (#2).
+\newcommand{\panel}[2]{%
+  \shade[inner color=olive, outer color=olivedark] #1 rectangle #2;
+  \draw[gold, line width=0.9pt] ($#1+(10mm,10mm)$) rectangle ($#2-(10mm,10mm)$);
+  \draw[gold, line width=0.3pt] ($#1+(12mm,12mm)$) rectangle ($#2-(12mm,12mm)$);
+}
+
+% Draws a gold rule with a central diamond, centred at (#1) with half-width #2.
+\newcommand{\ornament}[2]{%
+  \draw[gold, line width=0.5pt] ($#1-(#2,0)$) -- ($#1-(2.2mm,0)$);
+  \draw[gold, line width=0.5pt] ($#1+(2.2mm,0)$) -- ($#1+(#2,0)$);
+  \fill[gold] ($#1+(0,1.3mm)$) -- ($#1+(1.3mm,0)$) -- ($#1-(0,1.3mm)$) -- ($#1-(1.3mm,0)$) -- cycle;
+}
+
+% Draws a gold rule broken by a Palatino sigma, centred at (#1) with half-width #2.
+\newcommand{\sigmacrest}[2]{%
+  \draw[gold, line width=0.5pt] ($#1-(#2,0)$) -- ($#1-(6.5mm,0)$);
+  \draw[gold, line width=0.5pt] ($#1+(6.5mm,0)$) -- ($#1+(#2,0)$);
+  \node[gold, font=\fontsize{32}{32}\selectfont] at ($#1+(0,0.4mm)$) {$\mathbf{\Sigma}$};
+}
+
+% Draws the front cover inside a 210 x 297 mm frame whose lower-left corner is at x offset #1.
+\newcommand{\frontcover}[1]{%
+  \begin{scope}[xshift=#1]
+    \panel{(0,0)}{(210mm,297mm)}
+    \begin{scope}[shift={(105mm,160mm)}, scale=78mm/1cm,
+                  racestyle/.style={goldlight, opacity=0.13, line width=1.4pt, line join=round}]
+      \input{raceline_outline.tex}
+    \end{scope}
+    \node at (105mm,256mm) {\includegraphics[height=40mm]{asu_seal_gold.png}};
+    \node[gold, align=center, font=\sansfont\fontsize{11}{15}\selectfont] at (105mm,224mm)
+      {\spaced{AIN SHAMS UNIVERSITY}\\[-1pt]{\fontsize{9.5}{13}\selectfont\spaced{FACULTY OF ENGINEERING}}};
+    \node[goldlight, font=\sanslight\fontsize{8.5}{11}\selectfont] at (105mm,212mm)
+      {\spaced{MECHATRONICS ENGINEERING DEPARTMENT}};
+    \sigmacrest{(105mm,201mm)}{38mm}
+    \node[gold, font=\bfseries\fontsize{64}{64}\selectfont] at (105mm,178mm) {\spaced[120]{SIGMA}};
+    \node[goldlight, align=center, font=\itshape\fontsize{15.5}{20}\selectfont] at (105mm,153mm)
+      {Supervised Identification and Grip-aware\\MPC Adaptation};
+    \node[gold, align=center, font=\fontsize{12.5}{16}\selectfont] at (105mm,138mm)
+      {for Full-Scale Autonomous Race Car Path Tracking};
+    \ornament{(105mm,127mm)}{38mm}
+    \node[goldlight, align=center, font=\sanslight\fontsize{9}{13}\selectfont] at (105mm,112mm)
+      {A thesis submitted in partial fulfillment of the requirements\\for the degree of};
+    \node[gold, align=center, font=\sansfont\fontsize{11.5}{15}\selectfont] at (105mm,101.5mm)
+      {\spaced{MASTER OF SCIENCE}};
+    \node[goldlight, font=\sanslight\fontsize{9}{12}\selectfont] at (105mm,95mm)
+      {in Mechatronics Engineering};
+    \node[goldlight, font=\itshape\fontsize{10}{12}\selectfont] at (105mm,83mm) {by};
+    \node[gold, font=\fontsize{17}{20}\selectfont] at (105mm,75mm) {\spaced[80]{\thesisauthor}};
+    \node[goldlight, font=\sanslight\fontsize{8.5}{11}\selectfont] at (105mm,61mm) {\spaced{SUPERVISED BY}};
+    \node[gold, align=center, font=\fontsize{10.5}{14.5}\selectfont] at (105mm,50mm)
+      {Prof. Mohamed Abdelaziz\\Assoc. Prof. Sherif Said\\Dr. Mohamed Elshalakani};
+    \node at (105mm,30.5mm) {\includegraphics[height=10mm]{arl_gold.png}};
+    \node[gold, font=\sansfont\fontsize{9.5}{12}\selectfont] at (105mm,18.5mm) {\spaced{CAIRO\quad\textbullet\quad\thesisyear}};
+  \end{scope}
+}

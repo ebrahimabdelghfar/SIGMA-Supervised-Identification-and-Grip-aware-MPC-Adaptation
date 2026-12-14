@@ -1,0 +1,249 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Masters/Doctoral Thesis, LaTeX Template, Version 1.43 (17/5/14)
+% Faculty of Engineering, Ain Shams University edition of the template from
+% http://www.LaTeXTemplates.com (Steven Gunn, Sunil Patel), CC BY-NC-SA 3.0.
+% Document variables are set in Thesis.cls.
+%
+% Build: ./build.sh  (writes build/main.pdf)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt, twoside,openright]{Thesis}
+\renewcommand{\contentsname}{Table of Contents}
+\graphicspath{{Pictures/}{Figures/}}
+
+\usepackage[square, numbers, comma, sort&compress]{natbib}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{notoccite}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tabu}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{pdflscape}
+\usepackage{array}
+\usepackage{pifont}
+\usepackage{hhline}
+\usepackage{textcomp}
+\usepackage{breqn}
+\usepackage{rotating}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[htt]{hyphenat}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\hypersetup{urlcolor=blue, colorlinks=true}
+\title{\ttitle}
+
+% Marks an item the author still has to supply; renders in red so it cannot be missed.
+\newcommand{\TODO}[1]{\textcolor{red}{[#1]}}
+
+% --- units -----------------------------------------------------------------
+% siunitx is not part of this TeX installation; these macros implement the
+% subset the thesis uses (same block as the two journal manuscripts).
+\makeatletter
+\newif\ifsiu@prev
+\DeclareRobustCommand{\siu@sep}{\ifsiu@prev\,\fi}
+\DeclareRobustCommand{\siu@unit}[1]{\siu@sep\text{#1}\siu@prevtrue}
+\DeclareRobustCommand{\siu@pre}[1]{\siu@sep\text{#1}\siu@prevfalse}
+\DeclareRobustCommand{\siu@div}[1]{\text{#1}\siu@prevfalse}
+\DeclareRobustCommand{\meter}{m}
+\DeclareRobustCommand{\second}{s}
+\DeclareRobustCommand{\gram}{g}
+\DeclareRobustCommand{\newton}{N}
+\DeclareRobustCommand{\radian}{rad}
+\DeclareRobustCommand{\hertz}{Hz}
+\DeclareRobustCommand{\watt}{W}
+\DeclareRobustCommand{\hour}{h}
+\DeclareRobustCommand{\rpm}{rpm}
+\DeclareRobustCommand{\percent}{\%}
+\DeclareRobustCommand{\g}{\textit{g}}
+\DeclareRobustCommand{\kilo}{k}
+\DeclareRobustCommand{\milli}{m}
+\DeclareRobustCommand{\per}{/}
+\DeclareRobustCommand{\squared}{\ensuremath{^{2}}}
+\providecommand{\degree}{\ensuremath{^{\circ}}}
+\DeclareRobustCommand{\si}[1]{\begingroup
+  \siu@prevfalse
+  \renewcommand{\meter}{\siu@unit{m}}%
+  \renewcommand{\second}{\siu@unit{s}}%
+  \renewcommand{\gram}{\siu@unit{g}}%
+  \renewcommand{\newton}{\siu@unit{N}}%
+  \renewcommand{\radian}{\siu@unit{rad}}%
+  \renewcommand{\hertz}{\siu@unit{Hz}}%
+  \renewcommand{\watt}{\siu@unit{W}}%
+  \renewcommand{\hour}{\siu@unit{h}}%
+  \renewcommand{\percent}{\siu@unit{\%}}%
+  \renewcommand{\degree}{\siu@unit{\ensuremath{^{\circ}}}}%
+  \renewcommand{\g}{\siu@unit{\textit{g}}}%
+  \renewcommand{\kilo}{\siu@pre{k}}%
+  \renewcommand{\milli}{\siu@pre{m}}%
+  \renewcommand{\per}{\siu@div{/}}%
+  \renewcommand{\squared}{\ensuremath{^{2}}}%
+  #1\endgroup}
+\DeclareRobustCommand{\num}[1]{#1}
+\DeclareRobustCommand{\numrange}[2]{#1\text{--}#2}
+\DeclareRobustCommand{\SI}[2]{#1\,\si{#2}}
+\DeclareRobustCommand{\SIrange}[3]{#1\text{--}#2\,\si{#3}}
+\makeatother
+
+\hyphenation{Pa-cej-ka iden-ti-fi-ca-tion}
+
+% Arm names used in the benchmark figures and tables.
+\newcommand{\sigmaarm}{\texttt{SIGMA}}
+\newcommand{\bridge}{\textsc{Carla\_ASU\_Bridge}}
+\newcommand{\phip}{\Phi_{p}}
+\newcommand{\sysid}{\textsc{On-Track-SysID}}
+\newcommand{\basearm}{\texttt{Baseline-\allowbreak NN-\allowbreak MSE}}
+
+\begin{document}
+
+\frontmatter
+\setstretch{1.3}
+
+\fancyhead{}
+\rhead{\thepage}
+\lhead{}
+\pagestyle{fancy}
+
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}}
+
+\hypersetup{pdftitle={\ttitle}}
+\hypersetup{pdfsubject=\subjectname}
+\hypersetup{pdfauthor=\authornames}
+\hypersetup{pdfkeywords=\keywordnames}
+
+\input{cover_asu}
+\input{committee}
+\input{statement}
+\input{cv}
+\input{abstract}
+\input{summary}
+\input{Acknowledgment}
+
+\clearpage
+\pagestyle{fancy}
+\lhead{\emph{Table of Contents}}
+\tableofcontents
+
+\clearpage
+\lhead{\emph{List of Figures}}
+\listoffigures
+
+\clearpage
+\lhead{\emph{List of Tables}}
+\listoftables
+
+\clearpage
+\phantomsection
+\lhead{\emph{List of Algorithms}}
+\addtotoc{List of Algorithms}
+\listofalgorithms
+
+\clearpage
+\lhead{\emph{List of Abbreviations}}
+\listofsymbols{ll}
+{
+\textbf{ABS} & Anti-lock Braking System \\
+\textbf{API} & Application Programming Interface \\
+\textbf{CARLA} & Car Learning to Act (open-source driving simulator) \\
+\textbf{CoG} & Centre of Gravity \\
+\textbf{CSV} & Comma-Separated Values \\
+\textbf{DDS} & Data Distribution Service \\
+\textbf{FSM} & Finite-State Machine \\
+\textbf{GPU} & Graphics Processing Unit \\
+\textbf{IMU} & Inertial Measurement Unit \\
+\textbf{ITAE} & Integral of Time-weighted Absolute Error \\
+\textbf{LTV} & Linear Time-Varying \\
+\textbf{MLP} & Multi-Layer Perceptron \\
+\textbf{MPC} & Model Predictive Control \\
+\textbf{MSE} & Mean Squared Error \\
+\textbf{NMPC} & Nonlinear Model Predictive Control \\
+\textbf{NN} & Neural Network \\
+\textbf{OCP} & Optimal Control Problem \\
+\textbf{PP} & Pure Pursuit \\
+\textbf{QP} & Quadratic Program \\
+\textbf{RK4} & Fourth-order Runge--Kutta \\
+\textbf{RMS} & Root Mean Square \\
+\textbf{RMSE} & Root-Mean-Square Error \\
+\textbf{ROS~2} & Robot Operating System 2 \\
+\textbf{RTI} & Real-Time Iteration \\
+\textbf{RWD} & Rear-Wheel Drive \\
+\textbf{S4D} & Diagonal Structured State-Space Sequence model \\
+\textbf{SIGMA} & Supervised Identification and Grip-aware MPC Adaptation \\
+\textbf{SQP} & Sequential Quadratic Programming \\
+\textbf{SysID} & System Identification \\
+}
+
+\clearpage
+\lhead{\emph{List of Symbols}}
+\listofnomenclature{lll}
+{
+$a$ & longitudinal acceleration & m\,s$^{-2}$ \\
+$a_y$ & lateral acceleration & m\,s$^{-2}$ \\
+$B, C, D, E$ & Pacejka Magic Formula coefficients & -- \\
+$C_{\alpha}$ & axle cornering stiffness & N\,rad$^{-1}$ \\
+$e_y$ & lateral (cross-track) error & m \\
+$e_\psi$ & heading error & rad \\
+$F_x, F_y, F_z$ & longitudinal, lateral and normal tire force & N \\
+$g$ & gravitational acceleration & m\,s$^{-2}$ \\
+$I_z$ & yaw moment of inertia & kg\,m$^{2}$ \\
+$\kappa$ & path curvature & m$^{-1}$ \\
+$l_f, l_r$ & distance from the CoG to the front and rear axle & m \\
+$L$ & wheelbase & m \\
+$m$ & vehicle mass & kg \\
+$N$ & MPC prediction horizon & -- \\
+$r$ & yaw rate & rad\,s$^{-1}$ \\
+$T_s$ & controller sample period & s \\
+$v_x, v_y$ & longitudinal and lateral velocity in the body frame & m\,s$^{-1}$ \\
+& & \\
+$\alpha$ & tire slip angle & rad \\
+$\beta$ & vehicle sideslip angle & rad \\
+$\delta$ & road-wheel steering angle & rad \\
+$\mu$ & tire--road friction coefficient & -- \\
+$\psi$ & yaw angle & rad \\
+$\sigma$ & standard deviation of the fast friction estimate & -- \\
+$\tau$ & first-order time constant & s \\
+}
+
+\clearpage
+\listPublications{p{0.95\textwidth}}{
+E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Excitation-Aware On-Track System Identification at Full Scale: A Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026. \\[1em]
+E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Supervised Integration of On-Track Tire Identification with a Grip-Aware Model Predictive Path-Tracking Controller: A Full-Scale Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026. \\
+}
+
+\mainmatter
+\pagestyle{fancy}
+
+\input{Chapters/Chapter1}
+\input{Chapters/Chapter2}
+\input{Chapters/Chapter3}
+\input{Chapters/Chapter4}
+\input{Chapters/Chapter5}
+\input{Chapters/Chapter6}
+\input{Chapters/Chapter7}
+\input{Chapters/Chapter8}
+
+\addtocontents{toc}{\vspace{2em}}
+
+\cleardoublepage
+\label{Bibliography}
+\renewcommand{\bibname}{References}
+\phantomsection
+\addtotoc{References}
+\lhead{\emph{References}}
+\bibliographystyle{unsrtnat}
+\bibliography{Bibliography}
+
+\addtocontents{toc}{\vspace{2em}}
+\appendix
+
+\input{Appendices/AppendixA}
+\input{Appendices/AppendixB}
+\input{Appendices/AppendixC}
+
+\end{document}

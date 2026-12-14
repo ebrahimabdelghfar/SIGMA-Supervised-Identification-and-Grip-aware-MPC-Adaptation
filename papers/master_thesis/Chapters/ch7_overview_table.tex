@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\caption[Outcome of the reported evaluation runs]{Outcome of the evaluation runs reported in this chapter. Handover is the time of entry into \texttt{RUNNING\_MPC}; the RMS lateral error and the largest $\rho_{\mathrm{ref}}$ are taken over the MPC samples before any departure; sets is the number of coefficient sets the MPC admitted.}
+\label{tab:ch7-overview}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llp{2.1cm}rrrrp{2.7cm}@{}}
+\toprule
+Run & Surface & Lap times (s) & Hand- & RMS $e_y$ & $\max$ & Sets & Outcome\\
+& & & over (s) & (m) & $\rho_{\mathrm{ref}}$ & &\\
+\midrule
+\sigmaarm{} & constant & 161.8, 143.5, 147.1 & 64 & 0.052 & 0.73 & 7 & 3/3 laps\\
+\basearm{} & constant & 151.4, 133.2, 132.7 & 52 & 0.066 & 0.73 & 5 & 3/3 laps\\
+\sigmaarm{} run 1 & decaying & 166.3, 155.1, 168.0 & 63 & 0.051 & 0.78 & 8 & 3/3 laps\\
+\sigmaarm{} run 2 & decaying & 169.5, 157.9, 169.5 & 68 & 0.041 & 0.79 & 8 & 3/3 laps\\
+\basearm{} & decaying & 1060.2 & 54 & 0.117 & 0.86 & 4 & left track at 152\,s, $\mu=0.59$\\
+\texttt{MPC-full} & decaying & 172.5, 155.2 & 69 & 0.054 & 0.79 & 18 & left track at 418\,s, $\mu=0.41$\\
+\texttt{MPC-no-fast-mu} & decaying & 170.3, 148.7 & 71 & 0.055 & 0.79 & 18 & left track at 378\,s, $\mu=0.44$\\
+\texttt{MPC-no-sigma} & decaying & 164.4, 150.8 & 66 & 0.079 & 0.79 & 19 & left track at 381\,s, $\mu=0.43$\\
+\texttt{MPC-no-shape} & decaying & 170.8, 156.0 & 70 & 0.047 & 0.79 & 19 & left track at 419\,s, $\mu=0.41$\\
+\texttt{MPC-no-axle} & decaying & 173.7, 144.1, 158.6 & 67 & 0.053 & 0.93 & 7 & 3/3 laps\\
+\texttt{MPC-no-ellipse} & decaying & 170.6, 151.0, 156.9 & 78 & 0.057 & 0.79 & 7 & 3/3 laps\\
+\texttt{MPC-no-grip-budget} & decaying &  & 73 & 0.230 & 0.79 & 18 & left track at 86\,s, $\mu=0.64$\\
+\bottomrule
+\end{tabular}
+\end{table}

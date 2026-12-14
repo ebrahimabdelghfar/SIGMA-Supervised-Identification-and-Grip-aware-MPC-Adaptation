@@ -1,0 +1,95 @@
+% Appendix C
+
+\chapter{Identification Design Studies}
+\label{AppendixC}
+\lhead{Appendix C. \emph{Identification Design Studies}}
+
+This appendix collects three studies that fixed design choices of the identifier in Chapter~\ref{Chapter4}. They were carried out during the development of the identifier, before the vehicle was changed to the ADS-DV. The rollout grid and the warm-start study use synthetic plants, and so do not depend on the vehicle; the offline replays use buffers recorded on the earlier all-wheel-drive vehicle, whose geometry ($L = \SI{1.5334}{\meter}$) the ADS-DV model shares.
+
+\section{Selecting the rollout operating point}
+\label{sec:appC-grid}
+
+The \SI{15}{\meter\per\second} rollout-speed floor and the \SI{0.54}{\radian} sweep ceiling of Section~\ref{sec:ch4-excitation} were chosen on a grid where the answer is known. A tire with a known peak factor $D$ was rolled out through the synthetic sweep of stage~2 (with the residual network set to zero) and fitted back with the pipeline's solver, unregularised and started from the true coefficients, so that whatever it loses is lost to excitation. Rollout speed, sweep amplitude and true $D$ were swept, each cell repeated over five noise realisations at the one-step noise level measured on CARLA runs. Table~\ref{tab:appC-grid} gives the result.
+
+\begin{table}[htbp]
+\caption[Peak factor recovered from a known tire against the rollout configuration]{Peak factor $\hat D$ recovered from a known tire, swept along both arguments of $\mu_{\mathrm{reach}}$, Eq.~\eqref{eq:ch4-mureach}. Each cell gives $\hat D$ with the half-width of its 95\,\% $t$-interval over five noise realisations, and in parentheses the mean number of the eight coefficients resting on a bound.}
+\label{tab:appC-grid}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+swept & $\mu_{\mathrm{reach}}$ & \multicolumn{4}{c}{$\hat D$ (coefficients on a bound) at true $D$ of}\\
+\cmidrule(l){3-6}
+value & & 0.70 & 1.05 & 1.40 & 1.80\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{(a) rollout speed $v$ (\si{\meter\per\second}) at $\delta_{\mathrm{sweep}} = \SI{0.40}{\radian}$}}\\
+4 & 0.43 & 0.52$\pm$0.036 (1.8) & 0.57$\pm$0.013 (2.8) & 0.59$\pm$0.018 (3.8) & 0.50$\pm$0.001 (7)\\
+6 & 0.96 & 0.68$\pm$0.001 (1) & 1.04$\pm$0.014 (1.2) & 1.22$\pm$0.066 (1.8) & 1.26$\pm$0.097 (2)\\
+8 & 1.70 & 0.69$\pm$0.001 (1) & 1.02$\pm$0.001 (0.8) & 1.36$\pm$0.002 (0) & 1.79$\pm$0.025 (1.2)\\
+13 & 4.49 & 0.72$\pm$0.001 (0) & 1.05$\pm$0.002 (0) & 1.38$\pm$0.001 (0.4) & 1.77$\pm$0.002 (0.4)\\
+20 & 10.64 & 0.92$\pm$0.004 (1) & 1.14$\pm$0.005 (0.4) & 1.43$\pm$0.002 (0) & 1.80$\pm$0.005 (0)\\
+\addlinespace
+\multicolumn{6}{@{}l}{\emph{(b) sweep amplitude $\delta_{\mathrm{sweep}}$ (\si{\radian}) at $v = \SI{15}{\meter\per\second}$}}\\
+0.03 & 0.45 & 0.80$\pm$0.019 (2) & 1.10$\pm$0.041 (2) & 1.08$\pm$0.182 (2) & 1.09$\pm$0.397 (2)\\
+0.06 & 0.90 & 0.92$\pm$0.003 (2) & 1.30$\pm$0.008 (2) & 1.68$\pm$0.017 (2) & 1.80$\pm$0.232 (3.4)\\
+0.15 & 2.24 & 0.99$\pm$0.004 (2) & 1.38$\pm$0.003 (2) & 1.71$\pm$0.019 (2) & 1.98$\pm$0.009 (1)\\
+0.40 & 5.98 & 0.76$\pm$0.009 (1) & 1.05$\pm$0.002 (0) & 1.39$\pm$0.002 (0) & 1.78$\pm$0.001 (0)\\
+0.54 & 8.08 & 0.83$\pm$0.004 (1) & 1.08$\pm$0.002 (0) & 1.38$\pm$0.001 (0) & 1.78$\pm$0.008 (0)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The grid shows three things. The \SI{4}{\meter\per\second} rollout of the original implementation is uninformative about $D$ at every grip level: tires with $D$ from 0.70 to 1.80 all come back between 0.50 and 0.59, with two to seven of the eight coefficients on a bound, so the fit reports $\mu_{\mathrm{reach}}$ and not the tire. The boundary is $\mu_{\mathrm{reach}} \gtrsim D$, not a speed: at \SI{6}{\meter\per\second} ($\mu_{\mathrm{reach}} = 0.96$) the 0.70 and 1.05 tires are recovered to within 3\,\% while the 1.40 and 1.80 tires come back 13\,\% and 30\,\% short. And the bound is not a quantity to maximise: at \SI{20}{\meter\per\second} the rollout is far past saturation for every tire and $\hat D$ is biased upward, the 0.70 tire returning 0.92.
+
+Panel (b) sweeps the other argument. Too small an amplitude destroys $D$ just as too low a speed does, but with the opposite sign: an under-swept rollout returns too much grip. That is the signature of an unidentified parameter rather than a biased one. Only $v = 8$ and \SI{13}{\meter\per\second} recover every tire to within 4\,\%, and the \SI{15}{\meter\per\second} floor lies in that band, with the measured lap speed governing above it. Amplitudes up to \SI{0.15}{\radian} hold two coefficients on a bound at every $D$, while 0.40 and \SI{0.54}{\radian} hold none, so \SI{0.54}{\radian} was taken as the ceiling of the $1.5\,P_{99}$ clip. All of this is a best case, because a Magic Formula is fitted to Magic Formula data with exactly matched structure.
+
+\section{Friction estimate on a synthetic plant}
+\label{sec:appC-mu}
+
+The brush-model friction estimate of Section~\ref{sec:ch4-brush} was evaluated on a synthetic single-track plant with brush tires, because only a synthetic plant gives a friction known exactly and an excitation level that can be swept independently of it. The plant was driven with a swept-sine steering input for \SI{40}{\second} at \SI{50}{\hertz}, with a true friction of 0.70; the steering amplitude sets how far up the tire curve the manoeuvre reaches (Table~\ref{tab:appC-mu}).
+
+\begin{table}[htbp]
+\caption[Peak friction recovered from a synthetic brush-tire plant]{Peak friction recovered from a synthetic brush-tire plant with true $\mu = 0.70$, against excitation. Grip reached is $\max|F_y|/(\mu F_z)$; the utilisation bound is $\max|F_y|/F_z$.}
+\label{tab:appC-mu}
+\centering
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\delta$ amplitude & Grip reached & Utilisation bound & Brush fit\\
+\midrule
+\SI{0.033}{\radian} & 45\,\% & 0.312 & gated off\\
+\SI{0.047}{\radian} & 63\,\% & 0.442 & 0.699\\
+\SI{0.060}{\radian} & 80\,\% & 0.557 & 0.699\\
+\SI{0.090}{\radian} & 100\,\% & 0.700 & 0.697\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At 63\,\% utilisation, which an ordinary lap reaches, the utilisation bound is 37\,\% low while the brush fit is within 0.2\,\%, and it stays there for true friction of 0.70, 1.05 and 1.40 on noise-free data. With odometry and IMU noise added, the error depends on the grip reached: 20\,\% at 63\,\% utilisation and 0.4\,\% at the peak. Below the absolute 0.40 level of $|F_y|/F_z$ the gate suppresses the fit, so the failure is visible rather than silent. On CARLA runs of the earlier vehicle the gate rejected the first buffer of each run and returned a friction within 11\,\% of the static plant.
+
+\section{Offline replay of the identification loop}
+\label{sec:appC-replay}
+
+The relaxation factor of Eq.~\eqref{eq:ch4-relax} was chosen by replaying the identification stage offline on five recorded \SI{30}{\second} buffers and scoring the axle force against the plant's telemetry, at six iterations throughout (Table~\ref{tab:appC-beta}).
+
+\begin{table}[htbp]
+\caption[Relaxation sweep by offline replay]{Relaxation sweep: five recorded buffers, six iterations, offline replay. $\beta = 1$ is the inherited undamped update and $\beta = 0$ the pinned prior, which identifies nothing.}
+\label{tab:appC-beta}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+$\beta$ & 0.00 & 0.05 & 0.10 & 0.15 & 0.20 & 0.25 & 0.30 & 0.50 & 1.00\\
+\midrule
+Front $F_y$ RMSE (N) & 92.5 & 68.3 & 48.6 & 33.9 & 28.0 & 31.2 & 36.4 & 55.6 & 70.4\\
+Rear $F_y$ RMSE (N) & 71.8 & 49.0 & 31.3 & 19.8 & 19.4 & 26.0 & 30.2 & 38.4 & 62.3\\
+Front $BCD$ (rad$^{-1}$) & 7.82 & 8.82 & 9.66 & 10.36 & 10.88 & 11.32 & 11.65 & 12.75 & 12.42\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The undamped update degrades with every iteration, from 38.9 and \SI{26.3}{\newton} after one iteration to 70.4 and \SI{62.3}{\newton} after six. Freezing the coefficients at the prior is the worst setting. The minimum is at $\beta = 0.2$, with 28.0 and \SI{19.4}{\newton}.
+
+The same replays rank the other settings. Pinning the peak factor removes most of the remaining error: on five buffers of a run at friction 1.05, letting the fit move $D$ gave a mean $|D - \mu|$ of 0.585 and a front-stiffness spread of \SI{32.9}{\kilo\newton\per\radian}; pinning the axles whose friction estimate was released reduced these to 0.191 and \SI{32.3}{\kilo\newton\per\radian}, and also holding the axles without a released estimate reduced them to 0.084 and \SI{18.5}{\kilo\newton\per\radian}. Normalising the physics-informed loss is necessary but not sufficient on its own: without the damping it made the force error slightly worse (77.1 and \SI{76.2}{\newton}), because an objective that now fits the data gives the undamped loop a sharper trajectory to amplify. At matched settings and a single iteration, the S4D residual gave a 21\,\% lower force error than the baseline MLP (35.3 against \SI{44.7}{\newton}). With the normalisation and the damping both in place, the physics-informed loss and the plain one-step loss were indistinguishable, at \SI{23.7}{\newton} each.

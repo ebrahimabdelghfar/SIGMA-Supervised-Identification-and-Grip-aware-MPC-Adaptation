@@ -1,0 +1,55 @@
+% Appendix A
+
+\chapter{Simulator--ROS 2 Interface}
+\label{AppendixA}
+\lhead{Appendix A. \emph{Simulator--ROS 2 Interface}}
+
+This appendix lists the ROS~2 interfaces that the identification and control stacks use. Table~\ref{tab:appA-topics} gives the bridge's topics and services, and Table~\ref{tab:appA-internal} the interfaces between the identifier, the manager and the controllers. Bridge topics are in the \texttt{/sim} namespace unless they are written with a leading slash.
+
+\begin{table}[htbp]
+\caption[Bridge interface used by the stack]{Bridge interface used by the identification and control stacks and by their validation.}
+\label{tab:appA-topics}
+\centering
+\small
+\begin{tabular}{@{}p{3.6cm}p{4.3cm}p{5.4cm}@{}}
+\toprule
+Topic or service & Type & Role\\
+\midrule
+\texttt{/odom} & \texttt{nav\_msgs/Odometry} & pose and body-frame twist $v_x$, $v_y$, $r$\\
+\texttt{feedback/steering\_angle} & \texttt{std\_msgs/Float32} (deg) & achieved road-wheel angle $\delta$\\
+\texttt{feedback/imu} & \texttt{sensor\_msgs/Imu} & $a_x$, $a_y$ for the friction estimate\\
+\texttt{feedback/speed} & \texttt{std\_msgs/Float32} & forward speed echo\\
+\texttt{feedback/tire\_forces} & \texttt{sim\_manager\_msgs/TireForces} & per-wheel $\alpha$, $F_z$, $F_y$, $F_x$, $\mu$, wheel speed; ground truth, validation only\\
+\texttt{feedback/vehicle\_physics} & \texttt{std\_msgs/String} (JSON) & applied physics parameters, including $k_y$, $k_x$ and the road factor\\
+\texttt{feedback/motors} & \texttt{std\_msgs/String} (JSON) & per-wheel speed, torque and brake\\
+\texttt{/drive} & \texttt{ackermann\_msgs/\allowbreak AckermannDriveStamped} & steering and speed command in\\
+\texttt{/sim/control/set\_tire\_friction} & \texttt{sim\_manager\_msgs/SetTireFriction} & runtime friction override (service)\\
+\texttt{/clock} & \texttt{rosgraph\_msgs/Clock} & simulation time base\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption[Interfaces between identification and control]{Interfaces between identification and control. Both services carry the eight coefficients $[B_f, C_f, D_f, E_f, B_r, C_r, D_r, E_r]$ and return a Boolean acknowledgement.}
+\label{tab:appA-internal}
+\centering
+\small
+\begin{tabular}{@{}p{3.5cm}p{2.0cm}p{3.4cm}p{4.3cm}@{}}
+\toprule
+Name & Kind & Direction & Content\\
+\midrule
+\texttt{sysid/update\_params} & service & identifier $\to$ manager & coefficient set; acknowledged when stored\\
+\texttt{mpc/update\_params} & service & manager $\to$ MPC & coefficient set; acknowledged when applied\\
+\texttt{sysid/friction} & topic, latched & identifier $\to$ MPC & $\hat\mu$, $\sigma_\mu$, validity flag\\
+\texttt{/mpc/status} & topic & MPC $\to$ manager & solver status and solve time\\
+\texttt{pp\_state}, \texttt{pp\_health} & topics & PP $\to$ manager & readiness and odometry freshness\\
+\texttt{Start\_Working\_pp}, \texttt{Start\_Working\_mpc} & topics & manager $\to$ trackers & enable flags\\
+\texttt{/drive} & topic & manager $\to$ bridge & steering angle and speed command\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The manager runs a \SI{50}{\hertz} timer on a multi-threaded executor, with the identifier-facing service and the MPC-facing client in separate reentrant callback groups, so that a slow service call cannot block the control tick. The MPC runs at \SI{20}{\hertz}; its parameter service is served on a reentrant group, and the tire model it updates is protected by a mutex.
+
+\section*{Conventions}
+All identification quantities are expressed in the body frame, with $x$ forward and $y$ to the left, yaw rate and steering positive counter-clockwise, and slip angle and lateral force positive to the left, so that a positive $\alpha$ produces a positive $F_y$ \cite{saej670,pacejka2012book}. CARLA inherits Unreal Engine's left-handed world frame, while every ROS~2 topic follows REP-103 \cite{rep103}. The bridge therefore converts each channel separately. The slip angle of the wheel telemetry is the one channel that needs no sign change, because the frame flip and CARLA's own sign convention cancel. This was verified against a slip angle rebuilt from the chassis state in a steady \SI{4}{\meter\per\second} turn: the two agreed in sign and to within 2\,\% front and 15\,\% rear in magnitude.

@@ -1,0 +1,36 @@
+% Full binding wrap: back cover, spine and front cover. Build: pdflatex cover_wrap.tex
+% Set \spine to the binder's measured spine width before printing.
+\documentclass{article}
+\newlength{\spine}
+\setlength{\spine}{20mm}
+\usepackage{calc}
+\usepackage[paperwidth=420mm+\spine, paperheight=297mm, margin=0mm]{geometry}
+\input{cover_style.tex}
+\pagestyle{empty}
+\begin{document}
+\noindent
+\begin{tikzpicture}[remember picture, overlay, shift={(current page.south west)}]
+  % Back cover
+  \panel{(0,0)}{(210mm,297mm)}
+  \begin{scope}[shift={(105mm,165mm)}, scale=60mm/1cm,
+                racestyle/.style={goldlight, opacity=0.22, line width=1.2pt, line join=round}]
+    \input{raceline_outline.tex}
+  \end{scope}
+  \node[gold, font=\bfseries\fontsize{30}{30}\selectfont] at (105mm,165mm) {\spaced[120]{SIGMA}};
+  \ornament{(105mm,95mm)}{30mm}
+  \node[goldlight, align=center, font=\sanslight\fontsize{9}{13}\selectfont] at (105mm,80mm)
+    {Faculty of Engineering, Ain Shams University\\Mechatronics Engineering Department\\Cairo, Egypt};
+  \node at (105mm,40mm) {\includegraphics[height=8mm]{arl_gold.png}};
+  % Spine: seal at the top, then name, title, degree and year read from top to bottom
+  \shade[left color=olivedark, right color=olivedark, middle color=olive] (210mm,0) rectangle (210mm+\spine,297mm);
+  \draw[gold, line width=0.5pt] (210mm,0) -- (210mm,297mm);
+  \draw[gold, line width=0.5pt] (210mm+\spine,0) -- (210mm+\spine,297mm);
+  \node at (210mm+0.5\spine,280mm) {\includegraphics[width=0.72\spine]{asu_seal_gold.png}};
+  \node[gold, rotate=-90, font=\fontsize{10}{12}\selectfont] at (210mm+0.5\spine,148mm)
+    {\spaced[60]{\thesisauthor}\qquad\textbullet\qquad
+     \textbf{SIGMA}: Supervised Identification and Grip-aware MPC Adaptation\qquad\textbullet\qquad
+     M.Sc.\qquad\textbullet\qquad\thesisyear};
+  % Front cover
+  \frontcover{210mm+\spine}
+\end{tikzpicture}
+\end{document}
