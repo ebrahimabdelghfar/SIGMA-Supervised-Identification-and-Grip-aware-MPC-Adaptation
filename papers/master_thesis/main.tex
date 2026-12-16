@@ -66,6 +66,7 @@
 \DeclareRobustCommand{\milli}{m}
 \DeclareRobustCommand{\per}{/}
 \DeclareRobustCommand{\squared}{\ensuremath{^{2}}}
+\DeclareRobustCommand{\cubed}{\ensuremath{^{3}}}
 \providecommand{\degree}{\ensuremath{^{\circ}}}
 \DeclareRobustCommand{\si}[1]{\begingroup
   \siu@prevfalse
@@ -84,6 +85,7 @@
   \renewcommand{\milli}{\siu@pre{m}}%
   \renewcommand{\per}{\siu@div{/}}%
   \renewcommand{\squared}{\ensuremath{^{2}}}%
+  \renewcommand{\cubed}{\ensuremath{^{3}}}%
   #1\endgroup}
 \DeclareRobustCommand{\num}[1]{#1}
 \DeclareRobustCommand{\numrange}[2]{#1\text{--}#2}
@@ -96,8 +98,6 @@
 % Arm names used in the benchmark figures and tables.
 \newcommand{\sigmaarm}{\texttt{SIGMA}}
 \newcommand{\bridge}{\textsc{Carla\_ASU\_Bridge}}
-\newcommand{\phip}{\Phi_{p}}
-\newcommand{\sysid}{\textsc{On-Track-SysID}}
 \newcommand{\basearm}{\texttt{Baseline-\allowbreak NN-\allowbreak MSE}}
 
 \begin{document}
@@ -148,72 +148,116 @@
 \lhead{\emph{List of Abbreviations}}
 \listofsymbols{ll}
 {
-\textbf{ABS} & Anti-lock Braking System \\
+\textbf{ADS-DV} & Autonomous Driving System Dedicated Vehicle \\
 \textbf{API} & Application Programming Interface \\
 \textbf{CARLA} & Car Learning to Act (open-source driving simulator) \\
-\textbf{CoG} & Centre of Gravity \\
 \textbf{CSV} & Comma-Separated Values \\
 \textbf{DDS} & Data Distribution Service \\
-\textbf{FSM} & Finite-State Machine \\
+\textbf{GPS} & Global Positioning System \\
 \textbf{GPU} & Graphics Processing Unit \\
+\textbf{HPIPM} & High-Performance Interior-Point Method (QP solver) \\
+\textbf{IMechE} & Institution of Mechanical Engineers \\
 \textbf{IMU} & Inertial Measurement Unit \\
 \textbf{ITAE} & Integral of Time-weighted Absolute Error \\
+\textbf{JSON} & JavaScript Object Notation \\
+\textbf{LiDAR} & Light Detection and Ranging \\
 \textbf{LTV} & Linear Time-Varying \\
 \textbf{MLP} & Multi-Layer Perceptron \\
 \textbf{MPC} & Model Predictive Control \\
 \textbf{MSE} & Mean Squared Error \\
-\textbf{NMPC} & Nonlinear Model Predictive Control \\
 \textbf{NN} & Neural Network \\
-\textbf{OCP} & Optimal Control Problem \\
+\textbf{OSQP} & Operator Splitting Quadratic Program (solver) \\
+\textbf{PID} & Proportional--Integral--Derivative (controller) \\
 \textbf{PP} & Pure Pursuit \\
 \textbf{QP} & Quadratic Program \\
+\textbf{REP} & ROS Enhancement Proposal \\
 \textbf{RK4} & Fourth-order Runge--Kutta \\
 \textbf{RMS} & Root Mean Square \\
 \textbf{RMSE} & Root-Mean-Square Error \\
 \textbf{ROS~2} & Robot Operating System 2 \\
-\textbf{RTI} & Real-Time Iteration \\
-\textbf{RWD} & Rear-Wheel Drive \\
-\textbf{S4D} & Diagonal Structured State-Space Sequence model \\
+\textbf{S4}, \textbf{S4D}, \textbf{S5} & Structured State-Space Sequence model and variants \\
+\textbf{SAE} & Society of Automotive Engineers \\
 \textbf{SIGMA} & Supervised Identification and Grip-aware MPC Adaptation \\
-\textbf{SQP} & Sequential Quadratic Programming \\
-\textbf{SysID} & System Identification \\
+\textbf{YAML} & YAML Ain't Markup Language \\
 }
 
 \clearpage
 \lhead{\emph{List of Symbols}}
 \listofnomenclature{lll}
 {
-$a$ & longitudinal acceleration & m\,s$^{-2}$ \\
+$a$ & net longitudinal acceleration (MPC input) & m\,s$^{-2}$ \\
+$a_c$ & rate-limited grip ceiling & m\,s$^{-2}$ \\
+$a_g$ & grip budget, $u\,a_c$ & m\,s$^{-2}$ \\
+$a_{\mathrm{ax}}$ & lateral acceleration the binding axle can carry & m\,s$^{-2}$ \\
+$a_{\mathrm{lat}}$ & lateral acceleration cap of the reference & m\,s$^{-2}$ \\
+$a_P$ & grip ceiling implied by the identified set & m\,s$^{-2}$ \\
+$a^\star$ & grip ceiling after the fast-friction cap & m\,s$^{-2}$ \\
 $a_y$ & lateral acceleration & m\,s$^{-2}$ \\
 $B, C, D, E$ & Pacejka Magic Formula coefficients & -- \\
 $C_{\alpha}$ & axle cornering stiffness & N\,rad$^{-1}$ \\
+$C_{\mathrm{lat}}$ & initial slope of the plant's PhysX tire curve & N\,rad$^{-1}$ \\
+$c_d$ & drag force coefficient & N\,s$^{2}$\,m$^{-2}$ \\
 $e_y$ & lateral (cross-track) error & m \\
 $e_\psi$ & heading error & rad \\
 $F_x, F_y, F_z$ & longitudinal, lateral and normal tire force & N \\
 $g$ & gravitational acceleration & m\,s$^{-2}$ \\
+$G_{1..6}$ & arming conditions of the controller manager & -- \\
+$h$ & centre-of-gravity height & m \\
 $I_z$ & yaw moment of inertia & kg\,m$^{2}$ \\
+$K$ & normalised slip argument of the PhysX tire curve & -- \\
+$k_\sigma$ & gain of the uncertainty tightening & -- \\
+$k_y, k_x$ & PhysX lateral stiffness and load sensitivity & -- \\
 $\kappa$ & path curvature & m$^{-1}$ \\
 $l_f, l_r$ & distance from the CoG to the front and rear axle & m \\
 $L$ & wheelbase & m \\
 $m$ & vehicle mass & kg \\
 $N$ & MPC prediction horizon & -- \\
+$N_{\mathrm{it}}$ & identification iterations per cycle & -- \\
+$q$ & measured force minus its linear extrapolation & -- \\
 $r$ & yaw rate & rad\,s$^{-1}$ \\
-$T_s$ & controller sample period & s \\
+$r_\mu$ & fast-friction cap ratio & -- \\
+$S$ & sensitivity matrix of the tire force to the log-coefficients & N \\
+$s_c$ & safety factor on the critical speed & -- \\
+$S_1$ & smoothing function of the PhysX tire curve & -- \\
+$T_s$ & model sample period & s \\
+$u, u_0, u_s$ & grip utilisation: final, configured, derated & -- \\
+$v_{\mathrm{crit}}$ & critical speed of an oversteering set & m\,s$^{-1}$ \\
 $v_x, v_y$ & longitudinal and lateral velocity in the body frame & m\,s$^{-1}$ \\
 & & \\
 $\alpha$ & tire slip angle & rad \\
 $\beta$ & vehicle sideslip angle & rad \\
+$\chi$ & binding-axle factor & -- \\
 $\delta$ & road-wheel steering angle & rad \\
+$\delta_{\mathrm{sweep}}$ & amplitude of the synthetic steering sweep & rad \\
+$\eta_r$ & realised friction usage of the rear axle & -- \\
+$\gamma$ & step-average weight of the steering-lag model & -- \\
+$\lambda$ & blend fraction of the handover & -- \\
+$\lambda_e$ & extrapolation factor of the sweep bound & -- \\
+$\lambda_p$ & weight of the prior in the coefficient fit & -- \\
+$\lambda_s, \lambda_m, \lambda_g$ & weights of the physics-informed loss terms & -- \\
+$\lambda_{\max}$ & bound on the fastest lateral mode & s$^{-1}$ \\
 $\mu$ & tire--road friction coefficient & -- \\
+$\mu_{\mathrm{reach}}$ & largest friction the synthetic rollout can demand & -- \\
+$\nu$ & relaxation factor of the identification loop & -- \\
+$\xi$ & normalised slip argument of the brush model & -- \\
+$\rho_h$ & robust (soft-$\ell_1$) loss of the coefficient fit & -- \\
+$\rho_{\mathrm{ref}}$ & use of the available friction by the reference & -- \\
+$\rho_\uparrow$ & rise-rate limit of the grip ceiling & m\,s$^{-3}$ \\
+$\sigma_\mu$ & standard deviation of the fast friction estimate & -- \\
+$\tau$ & drivetrain lag of the plant's speed loop & s \\
+$\tau_\delta$ & steering actuator time constant & s \\
+$\vartheta$ & discrete pole of the steering-lag model & -- \\
+$\Phi_p$ & vector of the eight Pacejka coefficients & -- \\
 $\psi$ & yaw angle & rad \\
-$\sigma$ & standard deviation of the fast friction estimate & -- \\
-$\tau$ & first-order time constant & s \\
 }
+
+\vspace{1em}
+\noindent\textbf{Symbols with more than one use.} $a_{\mathrm{dec}}$ denotes a deceleration limit in three places: the manager's slew limit on the commanded speed (Table~\ref{tab:ch5-acm}), the grip budget's deceleration limit (Eq.~\eqref{eq:ch5-limits}), and the per-stage bound of the QP derived from it (Eq.~\eqref{eq:ch5-ocp}). The subscript $\mathrm{ss}$ on $\beta$ and $v_y$ marks a steady-state value.
 
 \clearpage
 \listPublications{p{0.95\textwidth}}{
-E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Excitation-Aware On-Track System Identification at Full Scale: A Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026. \\[1em]
-E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Supervised Integration of On-Track Tire Identification with a Grip-Aware Model Predictive Path-Tracking Controller: A Full-Scale Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026. \\
+E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Excitation-Aware On-Track System Identification at Full Scale: A Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026 \cite{abdelghfar2026ident}. \\[1em]
+E.~Abdelghfar, M.~Abdelaziz, M.~Elshalakani, S.~Said, ``Supervised Integration of On-Track Tire Identification with a Grip-Aware Model Predictive Path-Tracking Controller: A Full-Scale Simulation Study,'' \textit{International Journal of Dynamics and Control}, under review, 2026 \cite{abdelghfar2026control}. \\
 }
 
 \mainmatter

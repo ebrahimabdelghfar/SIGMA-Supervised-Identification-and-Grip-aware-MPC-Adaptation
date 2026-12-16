@@ -5,7 +5,8 @@
 \lhead{Appendix B. \emph{Reproducibility and Parameters}}
 
 \section{Software}
-The work uses two repositories. The simulator and bridge are in the Formula AI Simulator repository \cite{carlaasubridge}. The SIGMA stack (identifier, manager, MPC, pure pursuit, benchmark nodes and scenario runner) is in the thesis repository, organised as ROS~2 packages under \texttt{src/}. Table~\ref{tab:appB-sw} lists the main software versions.
+\label{sec:appB-sw}
+The work uses two repositories. The simulator and bridge are in the Formula AI Simulator repository \cite{carlaasubridge}. The SIGMA stack (identifier, manager, MPC, pure pursuit, benchmark nodes and scenario runner) is in the thesis repository, organised as ROS~2 packages under \texttt{src/}. The thesis repository is available at \url{https://github.com/ebrahimabdelghfar/SIGMA-Supervised-Identification-and-Grip-aware-MPC-Adaptation}. Table~\ref{tab:appB-sw} lists the main software versions.
 
 \begin{table}[htbp]
 \caption[Software versions]{Software versions.}
@@ -20,7 +21,7 @@ Operating system & Ubuntu 22.04\\
 Middleware & ROS~2 Humble, CycloneDDS\\
 Simulator & CARLA 0.9.16 (custom build), Unreal Engine 4.26\\
 QP solvers & acados 0.5.5 with HPIPM; OSQP\\
-Identification & Python 3.10, PyTorch, SciPy\\
+Identification & Python 3.10.20, PyTorch 2.12.1, SciPy 1.15.3, NumPy 1.26.4\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -36,10 +37,12 @@ The results of Chapter~\ref{Chapter7} are produced by the following steps, from 
 \item Build the cross-scenario figures:\\
 \texttt{make compare\_benchmark\_scenarios ONLY="<names>" OUT=<directory>}.
 \end{enumerate}
-Each scenario writes its outputs to \texttt{graphs/identification/<name>} and \texttt{graphs/control/<name>}: one PNG figure per metric with the CSV file behind it, the raw controller and tire-force logs, the commanded friction, and the logs of every node.
+Each scenario writes its outputs to \texttt{graphs/identification/<name>} and \texttt{graphs/control/<name>}: one PNG figure per metric with the CSV file behind it, the raw controller and tire-force logs, the commanded friction, and the logs of every node. The revision runs of Chapter~\ref{Chapter7} were defined in \texttt{src/benchmark\_runner/scenarios\_revision.yaml} and \texttt{scenarios\_revision2.yaml} and also record a ROS~2 bag per run. The thesis's own tables and analyses are regenerated from these outputs by the scripts in \texttt{papers/master\_thesis/tools/}: \texttt{thesis\_numbers.py} and \texttt{revision\_numbers.py} for the closed-loop and identification figures, \texttt{bag\_analysis.py} for the plant-side measures, and \texttt{identifiability.py} for Table~\ref{tab:ch4-fim}.
+
+\paragraph{Data availability.} The per-run outputs described above, for every run reported in Chapter~\ref{Chapter7}, are kept in the thesis repository under \texttt{graphs/} and are available from the author on request.
 
 \section{Controller parameters}
-Table~\ref{tab:appB-mpc} lists the MPC parameters used in all evaluation runs. The manager's parameters are in Table~\ref{tab:ch5-acm}.
+Table~\ref{tab:appB-mpc} lists the MPC parameters used in all evaluation runs, and Table~\ref{tab:appB-pp} those of the pure-pursuit tracker. The manager's parameters are in Table~\ref{tab:ch5-acm}.
 
 \begin{table}[htbp]
 \caption[MPC parameters]{MPC parameters used in the evaluation.}
@@ -50,7 +53,7 @@ Table~\ref{tab:appB-mpc} lists the MPC parameters used in all evaluation runs. T
 \toprule
 Parameter & Value & Note\\
 \midrule
-Control rate & \SI{20}{\hertz} & one QP per period\\
+Control rate & \SI{20}{\hertz} & controller's clock; \SI{10}{\hertz} of plant time\\
 Horizon & $N = 20$, $\Delta t \in [0.05, 0.07]$\,\si{\second} & Eq.~\eqref{eq:ch5-horizon}\\
 $Q = Q_N$ & $\operatorname{diag}(20, 5, 25, 10, 100)$ & $[e_y, e_\psi, v_x, v_y, r]$\\
 $R$, $R_\Delta$ & $\operatorname{diag}(10, 1)$, $\operatorname{diag}(2500, 50)$ & $[\delta, a]$\\
@@ -59,14 +62,32 @@ $v_{\max}$ & \SI{27.77}{\meter\per\second} & plant cap\\
 $a_{\mathrm{acc}}^{\max}$, $a_{\mathrm{dec}}^{\max}$, $a_{\mathrm{lat}}^{\max}$ & 5.71, 3.71, \SI{6.5}{\meter\per\second\squared} & operator caps\\
 Utilisation $u_0$, floor $u_{\min}$ & 0.75, 0.20 & Eqs.~\eqref{eq:ch5-shape}, \eqref{eq:ch5-sigma}\\
 Tightening gain $k_\sigma$ & 1.0 & Eq.~\eqref{eq:ch5-sigma}\\
-Ceiling rise rate $\rho_\uparrow$ & \SI{0.5}{\meter\per\second\squared} per second & Eq.~\eqref{eq:ch5-rate}\\
+Ceiling rise rate $\rho_\uparrow$ & \SI{0.5}{\meter\per\second\cubed} & Eq.~\eqref{eq:ch5-rate}\\
 Critical-speed safety $s_c$, floor & 0.9, \SI{3.0}{\meter\per\second} & Eq.~\eqref{eq:ch5-vcap}\\
 Fast-friction window $T_\mu$ & \SI{5}{\second} & Eq.~\eqref{eq:ch5-fastcap}\\
-Drag coefficient $c_d$ & \SI{0.5}{\newton\per(\meter\per\second)^2} & Eq.~\eqref{eq:ch5-reargrip}\\
-Drivetrain lag $\tau$ & \SI{2.77}{\second} initial, estimated online & Eq.~\eqref{eq:ch5-vcmd}\\
+Drag coefficient $c_d$ & \SI{0.5}{\newton\second\squared\per\meter\squared} & Eq.~\eqref{eq:ch5-reargrip}\\
+Drivetrain lag $\tau$ & \SI{2.77}{\second} initial, estimated online & controller's clock, Eq.~\eqref{eq:ch5-vcmd}\\
 Steering lag $\tau_\delta$ & 0 (disabled) & Section~\ref{sec:ch5-lag}\\
 Startup tire, both axles & $[10, 1.9, 1.5, 0.97]$ & used until a set is admitted\\
 Solver & acados, partial-condensing HPIPM & tolerances $10^{-4}$, warm start\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption[Pure-pursuit parameters]{Pure-pursuit parameters used in all runs.}
+\label{tab:appB-pp}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Value & Note\\
+\midrule
+Look-ahead distance & \SI{5.5}{\meter} & fixed (adaptive look-ahead off)\\
+Wheelbase & \SI{1.533}{\meter} & vehicle geometry\\
+Reference speed & \SI{11.0}{\meter\per\second} & fixed\\
+Speed loop & $k_p = 1.0$, $k_i = k_d = 0$ & proportional\\
+Stale-data timeout & \SI{0.5}{\second} & reports unhealthy beyond it\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -84,20 +105,27 @@ Table~\ref{tab:appB-sysid} lists the identifier settings of the SIGMA configurat
 Parameter & Value & Note\\
 \midrule
 Buffer length & \SI{30}{\second} & re-identification every \SI{30}{\second} in the run state\\
-Model sample period $T_s$ & \SI{0.035}{\second} & RK4\\
-Iterations per cycle $N_{\mathrm{it}}$ & 6 & relaxation $\beta = 0.2$\\
+Model sample period $T_s$ & \SI{0.035}{\second} & RK4; identifier's clock\\
+Iterations per cycle $N_{\mathrm{it}}$ & 6 & relaxation $\nu = 0.2$\\
 Residual & S4D, 1 layer, 4 channels, state 4 & window 20 samples, slip-angle inputs\\
 Training & Adam, $5\times10^{-4}$, 200 epochs, full batch & on the GPU\\
 Loss weights $\lambda_s$, $\lambda_m$, $\lambda_g$ & 0.1, 0.05, $10^{-4}$ & Eq.~\eqref{eq:ch4-pinn}\\
 Rollout speed floor & \SI{15}{\meter\per\second} & Section~\ref{sec:ch4-excitation}\\
 Sweep & $1.5\,P_{99}(|\delta|)$, clipped to $[0.05, 0.54]$\,\si{\radian} & Eq.~\eqref{eq:ch4-sweep}\\
-Prior weight $\lambda$ & 0.05 & Eq.~\eqref{eq:ch4-fit}\\
-Coefficient box & $[4, 1.2, 0.4, -3]$ to $[20, 2.2, 2.0, 1]$ & per axle\\
-Pacejka solver & differential evolution & SciPy\\
+Prior weight $\lambda_p$ & 0.05 & Eq.~\eqref{eq:ch4-fit}\\
+Coefficient box & Eq.~\eqref{eq:ch4-box} & per axle\\
+Pacejka solver & differential evolution & SciPy; seed not fixed\\
 Tire prior, front & $[7.076, 1.346, 1.009, -2.000]$ & measured at friction 1.05\\
 Tire prior, rear & $[7.873, 1.383, 1.002, -1.024]$ & measured at friction 1.05\\
 Brush-fit gate & $|F_y|/F_z \ge 0.40$, utilisation $\ge 0.40$, $\sigma_\mu/\mu \le 0.15$ & Section~\ref{sec:ch4-brush}\\
-Fast estimate & 1 Hz, \SI{6}{\second} window & Section~\ref{sec:ch4-fast}\\
+Fast estimate & \SI{1}{\hertz}, \SI{6}{\second} window & Section~\ref{sec:ch4-fast}\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Notes on reproduction}
+The identifier samples the vehicle state at \SI{50}{\hertz} on its own clock, which is \SI{25}{\hertz} of plant time (Section~\ref{sec:ch3-carla}), and integrates its nominal model with the step $T_s = \SI{0.035}{\second}$. The tire coefficients do not depend on it, because the forces of Eq.~\eqref{eq:ch4-ss} are recovered from the steady state of the synthetic rollout, which is integrated at $T_s$ consistently; the residual network is trained on the one-step error of the nominal map at that period and absorbs any difference between the nominal step and the samples' spacing.
+
+No random seed was fixed for the differential-evolution fit or for the residual network's training, in any arm. Repeated runs of one configuration therefore differ in their data, their training and their fit, and Chapter~\ref{Chapter7} treats the spread between repeats as the run-to-run variation of the system; a difference between arms is attributed to the ablated term only when it exceeds that spread. For an exact repetition of one identification, \texttt{pacejka\_solver.seed} in the identifier's parameter file seeds the fit.
+
+The SIGMA stack is in the thesis repository at the URL of Section~\ref{sec:appB-sw}, and the simulator is cited as \cite{carlaasubridge}. The commits used for the reported runs are \TODO{commit or tag of the thesis repository} and \TODO{commit or tag of the simulator repository}.

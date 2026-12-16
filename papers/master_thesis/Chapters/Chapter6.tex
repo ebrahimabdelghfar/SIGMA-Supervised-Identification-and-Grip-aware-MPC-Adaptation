@@ -4,16 +4,16 @@
 \label{Chapter6}
 \lhead{Chapter 6. \emph{Experimental Methodology}}
 
-This chapter defines the experiments whose results Chapter~\ref{Chapter7} reports: the configurations compared, the protocol of a run, the metrics, and the computing platform. All runs use the simulator, vehicle, track and scenario runner of Chapter~\ref{Chapter3}, the identifier of Chapter~\ref{Chapter4} and the controller of Chapter~\ref{Chapter5}, in the versions that include the rear-wheel-drive fixes of Section~\ref{sec:ch5-rwd}, with the steering-lag model disabled and a steering-rate penalty of 2500. That combination of the two settings had not been run before the evaluation: the development runs that motivated disabling the lag model (runs 6 and 7 of Table~\ref{tab:ch5-devruns}) used a penalty of 1000.
+This chapter defines the experiments whose results Chapter~\ref{Chapter7} reports: the research questions, the configurations compared, the protocol of a run, the metrics, and the computing platform. All runs use the simulator, vehicle, track and scenario runner of Chapter~\ref{Chapter3}, the identifier of Chapter~\ref{Chapter4} and the controller of Chapter~\ref{Chapter5}, in the versions that include the rear-wheel-drive fixes of Section~\ref{sec:ch5-rwd}, with the steering-lag model disabled and a steering-rate penalty of 2500. Section~\ref{sec:ch6-configs} adds runs at the development value of 1000, so that the effect of that setting is measured rather than assumed.
 
 \section{Research questions}
 \label{sec:ch6-rq}
 
-The experiments answer four questions.
+The experiments answer four questions, which Chapter~\ref{Chapter1} introduces and Chapter~\ref{Chapter8} answers in turn.
 \begin{description}
-\item[RQ1] Does the corrected identifier recover the plant's tire on the full-scale vehicle, on a static surface and on a surface whose grip decays under the moving car, where the inherited configuration does not?
-\item[RQ2] Does the supervisor hand the car to the MPC only on an admitted model, and do the handovers and fall-backs behave as designed?
-\item[RQ3] Does the grip budget keep the reference within the plant's friction as the surface decays, and what does it cost in lap time and tracking accuracy?
+\item[RQ1] Does the corrected identifier recover the plant's tire on the full-scale vehicle, on a static surface and on a surface whose grip decays under the moving car, where the inherited configuration does not, and which of the inherited configuration's two failure mechanisms appears at full scale?
+\item[RQ2] Does the supervisor hand the car to the MPC only on an admitted model, and do the handover and the fall-back behave as designed?
+\item[RQ3] Does the grip budget keep the reference, and the car, within the plant's friction as the surface decays, and what does it cost in lap time and tracking accuracy?
 \item[RQ4] Which terms of the grip budget carry the result?
 \end{description}
 
@@ -21,17 +21,26 @@ The experiments answer four questions.
 \label{sec:ch6-configs}
 
 \subsection{Identifier comparison}
-Two identifier configurations are compared (Table~\ref{tab:ch4-configs}). \sigmaarm{} is the integrated stack of this thesis. \basearm{} runs the identifier in the configuration inherited from the original method \cite{ontrack2025}: a multilayer-perceptron residual with a one-step squared-error loss, Euler integration, a fixed-amplitude rollout at the measured speed, an unregularised trust-region fit, no measured peak factor and no relaxation. It publishes no fast friction estimate, so the grip budget runs on the identified $D$ alone. Both configurations use the same manager, the same MPC with the same parameters, the same raceline and the same friction schedules. The comparison therefore asks what the same controller does when the model it is given comes from each identifier; it is not a comparison of control laws.
+Three identifier configurations are compared (Table~\ref{tab:ch4-configs}). \sigmaarm{} is the integrated stack of this thesis. \basearm{} runs the identifier in the configuration inherited from the original method \cite{ontrack2025}: a multilayer-perceptron residual with a one-step squared-error loss, Euler integration, a fixed-amplitude rollout at the measured speed, an unregularised trust-region fit, no measured peak factor and no relaxation. \textsc{Baseline-clip} is the same with the original implementation's rollout speed, $\mathrm{clip}(\overline{v_x}, 2, 4)$, so that the excitation failure of Section~\ref{sec:ch4-excitation} can be observed in closed loop. The baselines publish no fast friction estimate, so the grip budget runs on the identified $D$ alone. All configurations use the same manager, the same MPC with the same parameters, the same raceline and the same friction schedules, so the comparison asks what one controller does when its model comes from each identifier.
 
 Each configuration runs on two surfaces:
 \begin{itemize}
 \item a \textbf{constant} surface of effective friction 0.70, which is deliberately not the friction of 1.05 on which the identifier's tire prior was measured, so that an identifier unable to move off its prior is visible;
-\item a \textbf{decaying} surface, Eq.~\eqref{eq:ch3-decay}, on which the effective friction falls from 0.70 to 0.35 over \SI{500}{\second} and then stays at 0.35.
+\item a \textbf{decaying} surface, Eq.~\eqref{eq:ch3-decay}, on which the effective friction falls from 0.70 to 0.35 over \SI{1000}{\second} and then stays at 0.35.
 \end{itemize}
-In the figures the four runs are labelled \texttt{SIGMA}, \texttt{Baseline-NN-MSE}, \texttt{SIGMA-decay-mu} and \texttt{Baseline-NN-MSE-decay-mu}.
+\textsc{Baseline-clip} runs on the constant surface only, where the plant's friction is known and fixed, which is enough to show its failure mechanism.
+
+\subsection{Arms that isolate the identifier from the controller}
+The SIGMA and baseline configurations differ in the identifier and, through the fast friction estimate, in one term of the controller's input. Three further arms separate these effects.
+\begin{itemize}
+\item \textsc{Baseline-fast-mu}: the inherited identifier with SIGMA's fast friction estimate enabled, decaying surface. It differs from SIGMA only in the identifier.
+\item \textsc{Oracle}: the identifier is replaced by a node that hands the controller the plant's own tire. At every update it reads the plant's effective friction, sets $D$ to it (within the box of Eq.~\eqref{eq:ch4-box}), shapes $B$, $C$ and $E$ to the PhysX curve of Eq.~\eqref{eq:ch3-physx} at that friction, and scales $B$ so that each axle's stiffness equals the plant's measured axle stiffness (Section~\ref{sec:ch3-tire}); it publishes the true friction on the fast channel with zero spread. It runs on both surfaces and bounds what this controller can achieve when identification is perfect.
+\item \textsc{SIGMA-}$\nu$\textsc{0}: SIGMA with the relaxation factor set to zero, so that the rollout fit leaves the prior's $B$, $C$ and $E$ unchanged and only the brush estimate moves the peak factor, decaying surface. It measures what the rollout, the residual network and the relaxed fit add to a brush-model friction estimate feeding the same controller.
+\end{itemize}
+A first version of the oracle gave both axles the identical per-wheel closed form at the rest load. It is reported in Chapter~\ref{Chapter7} as a sensitivity result, because the measured axle stiffnesses differ from the closed form in a way that matters to the controller.
 
 \subsection{Controller ablation}
-Each term of the grip budget can be switched off by a scenario parameter that overrides the MPC configuration. Seven runs on the decaying surface, all with the SIGMA identifier, form the ablation:
+Each term of the grip budget can be switched off by a scenario parameter that overrides the MPC configuration. Seven arms on the decaying surface, all with the SIGMA identifier, form the ablation:
 \begin{enumerate}
 \item \texttt{MPC-full}: the full budget, a repeat of the integrated configuration;
 \item \texttt{MPC-no-fast-mu}: the fast friction estimate removed (the MPC listens on a topic nobody publishes), which also removes the uncertainty tightening of Eq.~\eqref{eq:ch5-sigma};
@@ -42,8 +51,12 @@ Each term of the grip budget can be switched off by a scenario parameter that ov
 \item \texttt{MPC-no-grip-budget}: no grip budget at all; the identified tire enters the prediction model, but the reference is cut only by the operator caps.
 \end{enumerate}
 
-\subsection{Repeated runs}
-Each arm above was run once. The integrated configuration on the decaying surface was run five times in total, counting the full-budget arm; Chapter~\ref{Chapter7} reports the runs that completed and states the outcome of the others.
+\subsection{Supervisor test}
+\label{sec:ch6-stall}
+The fall-back path is exercised by one run of the integrated configuration on the decaying surface in which the MPC process is frozen (\texttt{SIGMA-stall}). Once the run is past \SI{500}{\second} of simulated time (effective friction about 0.52), the first time the car comes within \SI{15}{\meter} of the marginal corner of Section~\ref{sec:ch5-rwd} the MPC node is stopped with \texttt{SIGSTOP} for three seconds of wall-clock time and then resumed. To the manager this is an MPC that stops answering at speed, on a low-friction surface, on the approach to the corner with the least margin: the case Section~\ref{sec:ch5-acm} designs the fall-back for.
+
+\subsection{Repeated runs and the steering-rate penalty}
+The integrated configuration on the decaying surface was run eight times in total, counting the full-budget ablation arm, and every ablation arm twice. Two further runs of the integrated configuration use the development value of the steering-rate penalty, $R_\Delta[\delta] = 1000$. Chapter~\ref{Chapter7} reports every run, with its outcome, and quotes the tracking and $\rho_{\mathrm{ref}}$ statistics both over the runs that completed and over all runs up to their departure. The runs are not seeded: the identification depends on the data each run collects and on the stochastic training and differential-evolution fit, so repeated runs sample the system's run-to-run variation rather than a single deterministic trajectory.
 
 \section{Run protocol}
 \label{sec:ch6-protocol}
@@ -53,12 +66,13 @@ Every run follows the same sequence, driven by the scenario runner of Section~\r
 \item The bridge's lifecycle is cycled, which respawns the vehicle at the start point with the configured friction restored.
 \item The identification and control stacks start. Pure pursuit drives the out-lap from the spawn point to the start line and continues while the identifier fills its first buffer; the manager hands over to the MPC once the MPC has admitted a set and the arming conditions hold.
 \item The friction schedule starts with the first command, and the car drives three timed laps.
-\item After the third timed lap the runner holds the friction at its last value and shuts the stacks down. During this run-out, about \SI{110}{\second} on the decaying surface, the car keeps driving under MPC. Whole-run statistics include the run-out, and a departure during it counts as a departure.
+\item After the third timed lap the runner holds the friction at its last value and shuts the stacks down. During this run-out, about \SI{220}{\second} on the decaying surface, the car keeps driving under MPC. Whole-run statistics include the run-out, and a departure during it counts as a departure.
 \end{enumerate}
-A run fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second}, or if the car makes no lap progress for \SI{1200}{\second}. The second rule is what ends a run in which the car leaves the track and comes to rest off it without a hard collision.
+A run fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second}, or if the car has not completed its laps within \SI{1200}{\second} of wall-clock time (\SI{900}{\second} for the last three runs, whose completed laps all ended well within it). The second rule is what ends a run in which the car leaves the track and comes to rest off it without a hard collision. The revision runs also record the vehicle's state, the wheel telemetry, the IMU, the drive commands and the fast friction estimate in a ROS~2 bag for the plant-side measures below.
 
 \subsection{Clocks}
-Two clocks appear in the logs. The identification side stamps its data with simulation time. The control-side benchmark, the lap times and the friction schedule use the wall clock. In these runs the simulation advanced about twice as fast as the wall clock. Every time and rate in this thesis is quoted on the wall clock unless it is labelled otherwise.
+\label{sec:ch6-clocks}
+The simulator ran at twice real time (Section~\ref{sec:ch3-carla}), and every logged lap confirms the ratio, $2.000 \pm 0.002$. All durations in Chapters~\ref{Chapter6} to~\ref{Chapter8} are therefore given in simulated time, which is the time the vehicle experiences: lap times, times of departure, the friction schedule and the identification cadence. Computation times, such as the MPC's solve time, are given on the wall clock, against the controller's \SI{50}{\milli\second} wall-clock period. In the plant's time the MPC updated at \SI{10}{\hertz}; this is half its design rate and applies equally to every compared configuration.
 
 \section{Metrics}
 \label{sec:ch6-metrics}
@@ -66,9 +80,9 @@ Two clocks appear in the logs. The identification side stamps its data with simu
 \subsection{Identification}
 The identified model is scored three ways, in increasing strength, and always on the model the controller accepted.
 \begin{itemize}
-\item \textbf{Axle force.} The identified Magic Formula is evaluated at each measured slip angle and load and compared, per axle, with the lateral force reported by \texttt{feedback/tire\_forces}. The figures are the RMSE and the coefficient of determination $R^2$. Because the plant's tire curve is known in closed form (Section~\ref{sec:ch3-tire}), the identified curve is also compared with it, which separates the error of the fit from the error of representing a PhysX tire by a Magic Formula.
+\item \textbf{Axle force.} The identified Magic Formula is evaluated at each measured slip angle and load and compared, per axle, with the lateral force reported by \texttt{feedback/tire\_forces}. The figures are the RMSE and the coefficient of determination $R^2$. The $R^2$ of a lateral force against slip angle is dominated by the linear part of the curve, so it scores the stiffness more than the peak.
 \item \textbf{One-step prediction.} The RMSE of the one-step prediction of $v_y$ and $r$ by the identified single-track model, on samples above \SI{1}{\meter\per\second}.
-\item \textbf{Peak friction.} The identified peak factor and the fast estimate are compared with the plant's effective friction over time.
+\item \textbf{Peak friction and stiffness.} The identified peak factor and the fast estimate are compared with the plant's effective friction over time, as the RMSE of $D - \mu$ over the benchmark's samples, and the identified stiffness $BCD$ of each axle is compared with the plant's measured axle slope. These two scores test the quantities the controller consumes, and they are the stronger test.
 \end{itemize}
 
 \subsection{Tracking and control}
@@ -77,20 +91,22 @@ An independent benchmark node logs the errors of Eq.~\eqref{eq:ch5-err} at \SI{5
 \item the RMS, the median, the 95th percentile and the maximum of the lateral error $|e_y|$, and the RMS heading error;
 \item the integral of the time-weighted absolute lateral error (ITAE);
 \item the RMS and maximum rate of the published steering command in \texttt{RUNNING\_MPC}, as a measure of control smoothness;
-\item the handover transient, the steering discontinuity and the dwell time of each switch;
-\item the computational cost, the time spent in QP assembly and solution per control period;
-\item the lap times, the number of completed laps, and collisions or departures.
+\item the handover transient: the steering discontinuity, and the duration of the speed blend;
+\item the computational cost per control period, as the MPC's assembly-plus-solve time on the wall clock;
+\item the lap times, the number of completed laps, and collisions or departures. A departure is the first sample under the MPC with $|e_y| > \SI{1}{\meter}$; statistics up to the departure are reported separately from whole-run statistics.
 \end{itemize}
 
-\subsection{Grip budget}
-The grip budget is reconstructed from the MPC's log at every re-cut of the reference: the identified ceiling, the fast-friction cap, the utilisation after shape derating and tightening, the binding-axle factor and the resulting lateral cap. The reference's use of the available friction, $\rho_{\mathrm{ref}}$ of Eq.~\eqref{eq:ch5-rho}, is evaluated against the plant's effective friction with the reference held between re-cuts. A value of $\rho_{\mathrm{ref}}$ above one means the reference asked somewhere for more lateral acceleration than the surface could give.
+\subsection{Grip budget and realised grip use}
+The grip budget is reconstructed from the MPC's log at every re-cut of the reference: the identified ceiling, the fast-friction cap, the utilisation after shape derating and tightening, the binding-axle factor and the resulting lateral cap. The reference's use of the available friction, $\rho_{\mathrm{ref}}$ of Eq.~\eqref{eq:ch5-rho}, is evaluated against the plant's effective friction with the reference held between re-cuts, over the MPC phase. A value above one means the reference asked somewhere for more lateral acceleration than the surface could give.
+
+$\rho_{\mathrm{ref}}$ measures what the car was asked to do. What it did is measured by the realised grip use: the ground-truth lateral force of each axle over the plant's friction times that axle's static load, $|F_{y,i}|/(\mu F_{z,i})$, and the same for the vehicle, $|F_{y,f} + F_{y,r}|/(\mu m g)$, both reported as percentiles over the run up to any departure. Values above one at isolated samples are possible, because a transient load can raise a wheel's normal load above its static value. For the revision runs the rear axle's combined use $\eta_r$ of Eq.~\eqref{eq:ch5-usage} is also computed from the recorded bag.
 
 \section{Computing platform and power budget}
 \label{sec:ch6-compute}
 
 All runs were made on one laptop: an Intel Core i7-9750H processor (six cores, twelve threads), 32\,GB of memory and an NVIDIA GeForce RTX 2080 Max-Q graphics card, running Ubuntu~22.04 and ROS~2 Humble. The CARLA server, the bridge, the identifier (whose network trains on the GPU), the controller and the benchmark nodes all ran on the same machine.
 
-The machine's power supply set a practical limit on the experiments. At full load the laptop draws about \SI{230}{\watt}, while its charger supplies \SI{180}{\watt}. Under sustained load the charger disconnected, and the resulting throttling was the likely cause of the simulator freezes described in Section~\ref{sec:ch5-rwd}, in which CARLA stopped for over a second and the manager halted the car on stale odometry. The freezes stopped after the charger was replaced, but the evaluation was run under a deliberate power budget:
+The machine's power supply set a practical limit on the experiments. At full load the laptop draws about \SI{230}{\watt}, while its charger supplies \SI{180}{\watt}. Under sustained load the charger disconnected, and the resulting throttling was the likely cause of the simulator freezes described in Section~\ref{sec:ch5-rwd}, in which CARLA stopped for over a second and the manager halted the car on stale odometry. The freezes stopped after the charger was replaced, and the evaluation was run under a deliberate power budget:
 \begin{itemize}
 \item The CARLA server ran off-screen, and once the map was loaded the world was switched to no-rendering mode. Physics, odometry, the IMU and the wheel telemetry are unaffected, since none of them is rendered. This cut the GPU's power draw from about \SI{78}{\watt} to \SI{16}{\watt}.
 \item The bridge's camera-based monitoring window was disabled, since it renders a camera on the server every tick.
@@ -101,10 +117,29 @@ Over the evaluation sweep the GPU drew \SI{21}{\watt} on average and at most \SI
 \section{Threats to validity}
 \label{sec:ch6-threats}
 
-Four limits of this design affect how the results may be read.
+The limits of this design fall into three groups: what the evidence base supports, what the models inside the system represent, and what the plant does not represent. Chapter~\ref{Chapter8} repeats the largest of them in its conclusions.
+
+\subsection{Limits of the evidence}
 \begin{itemize}
-\item \textbf{Single runs.} Each ablation arm was run once. A single run shows that a behaviour can occur, not how often. The online identification differs between runs, because each depends on the data the car happened to collect, so two runs of the same configuration are not identical.
+\item \textbf{Few runs per arm.} The integrated configuration was run eight times on the decaying surface and each ablation arm twice. Eight runs give a completion rate with a wide interval, and two runs per ablation arm show whether a behaviour occurs, not how often. Differences between arms smaller than the spread between repeats of one arm are not attributed to the ablated term.
+\item \textbf{Statistics conditioned on completion.} Tracking and $\rho_{\mathrm{ref}}$ statistics over the runs that completed describe the configuration when it completes; Chapter~\ref{Chapter7} gives the same statistics over all runs up to their departures, and the outcome of every run.
+\item \textbf{One forced fall-back.} The fall-back is exercised by one injected MPC freeze at one place on the track. It shows the mechanism working at a demanding point, not its reliability over all points.
+\item \textbf{No friction-adaptive comparator from the literature.} The control layer is evaluated against its own ablation, against the same controller fed by the inherited identifier, and against an oracle. No friction-adaptive controller from the literature was implemented, for the reasons set out in Section~\ref{sec:ch2-comparable}; the oracle arm bounds what a better tire model could add to this controller.
+\end{itemize}
+
+\subsection{Limits of the models inside the system}
+\begin{itemize}
+\item \textbf{Static loads in the prediction model.} The MPC predicts with static axle loads, consistent with the identification model, and carries the longitudinal transfer only in the grip budget's binding-axle factor (Section~\ref{sec:ch5-mpc}). Transient load events are left to feedback.
+\item \textbf{The drivetrain lag is compensated outside the optimiser.} The speed loop's lag, about \SI{5.5}{\second} of plant time, enters through the inverse-lag command of Eq.~\eqref{eq:ch5-vcmd} and not through the prediction model or the reference's braking passes. The entry speed at the slowest corner depends on how well that compensation works.
+\item \textbf{A pure-slip tire law.} The identifier fits a pure-slip Magic Formula per axle on a car whose rear tires carry the drive force, and the prediction model represents combined slip by the rear derating of Eq.~\eqref{eq:ch5-reargrip}. On this plant both approximations are close (Sections~\ref{sec:ch3-tire} and~\ref{sec:ch5-rear}); a real tire may differ more.
+\item \textbf{The friction box excludes the schedule's floor.} The identifier's box constrains $D \ge 0.4$ (Eq.~\eqref{eq:ch4-box}) while the decaying schedule floors at an effective friction of 0.35, so over the last part of every decaying run the plant's peak lies outside the box and the identified $D$ can at best equal the bound. The fast-friction cap carries the true value in that region.
+\end{itemize}
+
+\subsection{Limits of the plant and the instrumentation}
+\begin{itemize}
 \item \textbf{Simulation.} The plant is a PhysX vehicle with a saturating tire law. Its tire has no falling branch past the peak, and it is free of the noise, temperature effects and sensor errors of a real car. Controller sensitivity to simulation fidelity is largest near the limits \cite{simfidelity2026}, which is where these experiments operate.
+\item \textbf{Simulation faster than real time.} The plant ran at twice real time while the control stack ran on the wall clock, so in the plant's time the controller ran at half its design rate (Section~\ref{sec:ch6-clocks}). The condition is harder than the design condition and is the same for every arm.
+\item \textbf{Perfect pose.} The controller's initial state is the simulator's own odometry, so the vehicle's pose and body-frame twist are exact and noise-free. The reported lateral errors are errors against a perfectly known pose, and a real vehicle adds its localisation error to them.
 \item \textbf{One track and one schedule.} All runs use one raceline and one decay rate. The decay is slow compared with real surface changes such as a wet patch.
-\item \textbf{Known geometry.} Mass, inertia and geometry come from the simulator's configuration. On a real car they would themselves be uncertain.
+\item \textbf{Known geometry.} Mass, inertia and geometry come from the simulator's configuration. On a real car they would themselves be uncertain, and the centre-of-gravity height is estimated rather than measured even here (Section~\ref{sec:ch3-cog}).
 \end{itemize}

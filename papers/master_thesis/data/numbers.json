@@ -1,0 +1,7172 @@
+{
+ "Baseline-NN-MSE": {
+  "run_end_s": 438.3775,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.68,
+    "RUNNING_PP"
+   ],
+   [
+    51.12,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    52.14,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2422,
+   "rms_ey": 0.4714924097878257,
+   "med": 0.007555,
+   "p95": 0.06256,
+   "max": 2.7056,
+   "rms_eh": 0.04003820944865874,
+   "max_eh": 0.31344,
+   "vx_mean": 10.561055037159372,
+   "vx_max": 11.0407
+  },
+  "RUNNING_MPC": {
+   "n": 19313,
+   "rms_ey": 0.0655206576919734,
+   "med": 0.02178,
+   "p95": 0.14418399999999998,
+   "max": 0.31146,
+   "rms_eh": 0.01686148829036224,
+   "max_eh": 0.06786,
+   "vx_mean": 22.13492447056387,
+   "vx_max": 27.7779
+  },
+  "solve": {
+   "mean": 0.7992521151555947,
+   "med": 0.743,
+   "p95": 1.195,
+   "p99": 1.3996720000000045,
+   "max": 6.419,
+   "n": 19313
+  },
+  "mpc_ey_rms_100s": [
+   0.105,
+   0.049,
+   0.043,
+   0.04
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.07340921349261793,
+  "steer_rate_max": 2.298499999998824,
+  "steer_rms": 0.015077919428246019,
+  "steer_abs_max": 0.09159,
+  "itae_mpc_sim": 9896.215203356003,
+  "dwell_s": {
+   "RUNNING_PP": [
+    48.44
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    386.24
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   151.41504192352295,
+   133.20110988616943,
+   132.7216534614563
+  ],
+  "handover": {
+   "jump": 0.0007179179228842258,
+   "v0": 10.99985122680664,
+   "v1": 25.9018497467041,
+   "n": 51,
+   "dur": 0.9998483657836914
+  },
+  "recuts": 11,
+  "ceiling_over_plant": [
+   2.857,
+   2.857
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   0.0,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.51,
+   0.75
+  ],
+  "shape_set": [
+   0.51,
+   0.61,
+   0.62,
+   0.68,
+   0.69,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   19.62
+  ],
+  "lateral_cap_min": 6.5,
+  "refpeak_first_last": [
+   4.98,
+   4.98
+  ],
+  "sources": {
+   "D only": 10
+  },
+  "first_identified_recut_t": 51.12,
+  "acm_accepted": 5,
+  "acm_rejected": 4,
+  "mpc_updated": 5,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15350",
+    "16311",
+    "understeering",
+    ""
+   ],
+   [
+    "20644",
+    "19441",
+    "understeering",
+    ""
+   ],
+   [
+    "19180",
+    "17091",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "19298",
+    "17627",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "20980",
+    "19353",
+    "OVERSTEERING",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.0655206576919734,
+   "max_rho": 0.72520751419834,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 6.5,
+   "steer_rate_rms": 0.07340921349261793,
+   "vx_mean": 22.13492447056387,
+   "third_lap_end_s": 426.8974
+  }
+ },
+ "Baseline-NN-MSE-decay-mu": {
+  "run_end_s": 1208.9417,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    4.85,
+    "RUNNING_PP"
+   ],
+   [
+    52.51,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    53.53,
+    "RUNNING_MPC"
+   ],
+   [
+    238.45,
+    "SWITCHING_TO_PP"
+   ],
+   [
+    239.47,
+    "RUNNING_PP"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 50859,
+   "rms_ey": 5.157553071998719,
+   "med": 6.1768,
+   "p95": 6.33218,
+   "max": 20.07225,
+   "rms_eh": 1.689301491735103,
+   "max_eh": 3.13915,
+   "vx_mean": 1.189693444621404,
+   "vx_max": 11.0485
+  },
+  "RUNNING_MPC": {
+   "n": 9246,
+   "rms_ey": 5.133990552685663,
+   "med": 0.20521,
+   "p95": 14.35717,
+   "max": 21.02349,
+   "rms_eh": 1.3567861246255515,
+   "max_eh": 3.14118,
+   "vx_mean": 12.977644083928187,
+   "vx_max": 27.78
+  },
+  "solve": {
+   "mean": 1.016239703655635,
+   "med": 0.8792,
+   "p95": 1.7412,
+   "p99": 2.4498,
+   "max": 3.3679,
+   "n": 9246
+  },
+  "mpc_ey_rms_100s": [
+   0.651,
+   7.544
+  ],
+  "first_ey_gt_1m_mpc": 152.3306,
+  "frac_mpc_ey_gt_1m": 0.4334847501622323,
+  "steer_rate_rms": 0.5732231975434497,
+  "steer_rate_max": 2.717391304349962,
+  "steer_rms": 0.15749248199032845,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 310876.65970505215,
+  "dwell_s": {
+   "RUNNING_PP": [
+    47.66,
+    969.47
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    184.92
+   ],
+   "SWITCHING_TO_PP": [
+    1.02
+   ]
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   1060.2323360443115
+  ],
+  "handover": {
+   "jump": 0.18286598473787308,
+   "v0": 10.99854564666748,
+   "v1": 20.312217712402344,
+   "n": 102,
+   "dur": 1.0002925395965576
+  },
+  "recuts": 931,
+  "ceiling_over_plant": [
+   1.331,
+   3.556
+  ],
+  "cap_over_plant_max": 1.17,
+  "refpeak_over_plant_max": 0.897,
+  "refpeak_over_plant_argmax": [
+   191.3,
+   0.8967300986001988
+  ],
+  "util_range": [
+   0.26,
+   0.75
+  ],
+  "shape_set": [
+   0.26,
+   0.48,
+   0.69,
+   0.75
+  ],
+  "axle_set": [
+   0.57,
+   0.79,
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   19.62,
+   18.62,
+   6.97
+  ],
+  "lateral_cap_min": 1.03,
+  "refpeak_first_last": [
+   4.98,
+   1.03
+  ],
+  "sources": {
+   "D only": 930
+  },
+  "first_identified_recut_t": 52.46,
+  "plant_mu_at_departure": 0.5933685799999999,
+  "acm_accepted": 25,
+  "acm_rejected": 2,
+  "mpc_updated": 4,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14801",
+    "15223",
+    "understeering",
+    ""
+   ],
+   [
+    "21282",
+    "19420",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "16969",
+    "10331",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "13771",
+    "8544",
+    "OVERSTEERING",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.11669084572411718,
+   "max_rho": 0.8555105886013951,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.8555310763823019,
+   "min_lateral_cap": 1.03,
+   "steer_rate_rms": 0.0933567069525471,
+   "vx_mean": 22.39076710526316,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-full": {
+  "run_end_s": 1212.5166,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.89,
+    "RUNNING_PP"
+   ],
+   [
+    67.53,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    68.53,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3232,
+   "rms_ey": 0.4055800392732989,
+   "med": 0.006314999999999999,
+   "p95": 0.027842999999999937,
+   "max": 2.7056,
+   "rms_eh": 0.03461494401325591,
+   "max_eh": 0.32018,
+   "vx_mean": 10.675590532178218,
+   "vx_max": 11.0368
+  },
+  "RUNNING_MPC": {
+   "n": 57200,
+   "rms_ey": 5.365462269929507,
+   "med": 6.4452549999999995,
+   "p95": 6.48432,
+   "max": 10.74013,
+   "rms_eh": 2.5607718019513253,
+   "max_eh": 3.14159,
+   "vx_mean": 5.676161499999999,
+   "vx_max": 27.7777
+  },
+  "solve": {
+   "mean": 1.2310772972027972,
+   "med": 1.1557499999999998,
+   "p95": 2.0505,
+   "p99": 2.4567,
+   "max": 11.4374,
+   "n": 57200
+  },
+  "mpc_ey_rms_100s": [
+   0.079,
+   0.035,
+   0.033,
+   4.293,
+   6.436,
+   6.443,
+   6.453
+  ],
+  "first_ey_gt_1m_mpc": 417.6582,
+  "frac_mpc_ey_gt_1m": 0.6946503496503497,
+  "steer_rate_rms": 0.0940117692628198,
+  "steer_rate_max": 3.0170000000006003,
+  "steer_rms": 0.23278966095563053,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 15318849.887736654,
+  "dwell_s": {
+   "RUNNING_PP": [
+    64.64
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    1143.99
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   172.46433925628662,
+   155.20444750785828
+  ],
+  "handover": {
+   "jump": 0.00016842587501741946,
+   "v0": 10.99980354309082,
+   "v1": 20.0142879486084,
+   "n": 50,
+   "dur": 0.9802572727203369
+  },
+  "recuts": 97,
+  "ceiling_over_plant": [
+   0.944,
+   1.541
+  ],
+  "cap_over_plant_max": 0.965,
+  "refpeak_over_plant_max": 0.865,
+  "refpeak_over_plant_argmax": [
+   505.9,
+   0.8650065530799477
+  ],
+  "util_range": [
+   0.58,
+   0.75
+  ],
+  "shape_set": [
+   0.62,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.63,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.95,
+   6.03,
+   5.84,
+   5.67,
+   4.91,
+   4.78,
+   4.75,
+   4.62,
+   4.42,
+   4.27,
+   4.12,
+   3.97,
+   3.92
+  ],
+  "lateral_cap_min": 2.46,
+  "refpeak_first_last": [
+   4.98,
+   2.46
+  ],
+  "sources": {
+   "fast mu live": 60,
+   "fast mu held": 34,
+   "D only": 2
+  },
+  "first_identified_recut_t": 67.55,
+  "plant_mu_at_departure": 0.40763925999999995,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12808",
+    "13628",
+    "understeering",
+    ""
+   ],
+   [
+    "16117",
+    "15882",
+    "understeering",
+    ""
+   ],
+   [
+    "16920",
+    "16732",
+    "understeering",
+    ""
+   ],
+   [
+    "16801",
+    "16622",
+    "understeering",
+    ""
+   ],
+   [
+    "15831",
+    "15824",
+    "understeering",
+    ""
+   ],
+   [
+    "14879",
+    "15068",
+    "understeering",
+    ""
+   ],
+   [
+    "15111",
+    "17040",
+    "understeering",
+    ""
+   ],
+   [
+    "17082",
+    "17199",
+    "understeering",
+    ""
+   ],
+   [
+    "17496",
+    "18430",
+    "understeering",
+    ""
+   ],
+   [
+    "18363",
+    "17769",
+    "understeering",
+    ""
+   ],
+   [
+    "18423",
+    "16921",
+    "OVERSTEERING",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05436375767456737,
+   "max_rho": 0.7869925694415427,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7426966028198111,
+   "min_lateral_cap": 2.46,
+   "steer_rate_rms": 0.11667885452101517,
+   "vx_mean": 18.576807475939503,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-axle": {
+  "run_end_s": 498.2523,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.04,
+    "RUNNING_PP"
+   ],
+   [
+    66.28,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    67.3,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3162,
+   "rms_ey": 0.3322526662604706,
+   "med": 0.006445,
+   "p95": 0.022680999999999858,
+   "max": 2.779,
+   "rms_eh": 0.035038727667527254,
+   "max_eh": 0.34485,
+   "vx_mean": 10.78276457938014,
+   "vx_max": 11.0384
+  },
+  "RUNNING_MPC": {
+   "n": 21549,
+   "rms_ey": 0.053315480995640124,
+   "med": 0.01618,
+   "p95": 0.08585399999999972,
+   "max": 0.70862,
+   "rms_eh": 0.01520109862435747,
+   "max_eh": 0.21648,
+   "vx_mean": 19.328321453431712,
+   "vx_max": 27.7786
+  },
+  "solve": {
+   "mean": 0.95193781613996,
+   "med": 0.865,
+   "p95": 1.4444,
+   "p99": 1.8086,
+   "max": 11.4541,
+   "n": 21549
+  },
+  "mpc_ey_rms_100s": [
+   0.036,
+   0.042,
+   0.041,
+   0.086,
+   0.024
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.0716791460419492,
+  "steer_rate_max": 1.971500000001793,
+  "steer_rms": 0.01540542671790257,
+  "steer_abs_max": 0.09892,
+  "itae_mpc_sim": 11038.066567826016,
+  "dwell_s": {
+   "RUNNING_PP": [
+    63.24
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    430.96
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   173.69836163520813,
+   144.13820934295654,
+   158.59814834594727
+  ],
+  "handover": {
+   "jump": 6.243506504688412e-05,
+   "v0": 11.000920295715332,
+   "v1": 17.54353141784668,
+   "n": 51,
+   "dur": 0.9999480247497559
+  },
+  "recuts": 108,
+  "ceiling_over_plant": [
+   0.983,
+   1.539
+  ],
+  "cap_over_plant_max": 1.014,
+  "refpeak_over_plant_max": 0.904,
+  "refpeak_over_plant_argmax": [
+   259.1,
+   0.9041560474374521
+  ],
+  "util_range": [
+   0.42,
+   0.75
+  ],
+  "shape_set": [
+   0.45,
+   0.75
+  ],
+  "axle_set": [
+   1.0
+  ],
+  "fastratio_range": [
+   0.65,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.18,
+   6.61,
+   6.35,
+   5.5,
+   5.1,
+   4.53
+  ],
+  "lateral_cap_min": 2.72,
+  "refpeak_first_last": [
+   4.98,
+   2.72
+  ],
+  "sources": {
+   "fast mu live": 93,
+   "fast mu held": 12,
+   "D only": 2
+  },
+  "first_identified_recut_t": 66.24,
+  "acm_accepted": 7,
+  "acm_rejected": 0,
+  "mpc_updated": 7,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15672",
+    "15388",
+    "understeering",
+    ""
+   ],
+   [
+    "16249",
+    "16119",
+    "understeering",
+    ""
+   ],
+   [
+    "16433",
+    "16158",
+    "understeering",
+    ""
+   ],
+   [
+    "16257",
+    "16606",
+    "understeering",
+    ""
+   ],
+   [
+    "16168",
+    "15911",
+    "understeering",
+    ""
+   ],
+   [
+    "17506",
+    "17765",
+    "understeering",
+    ""
+   ],
+   [
+    "17935",
+    "16746",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.053315480995640124,
+   "max_rho": 0.9316670294914188,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.72,
+   "steer_rate_rms": 0.0716791460419492,
+   "vx_mean": 19.328321453431712,
+   "third_lap_end_s": 485.6525
+  }
+ },
+ "abl-no-axle-r2": {
+  "run_end_s": 1210.5098,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.24,
+    "RUNNING_PP"
+   ],
+   [
+    64.32,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    65.34,
+    "RUNNING_MPC"
+   ],
+   [
+    1030.87,
+    "SWITCHING_TO_PP"
+   ],
+   [
+    1031.89,
+    "RUNNING_PP"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 11986,
+   "rms_ey": 5.794975173292663,
+   "med": 6.70995,
+   "p95": 6.71086,
+   "max": 6.71101,
+   "rms_eh": 2.688462344683517,
+   "max_eh": 3.11493,
+   "vx_mean": 2.7502433088603375,
+   "vx_max": 11.0405
+  },
+  "RUNNING_MPC": {
+   "n": 48276,
+   "rms_ey": 5.450752429239892,
+   "med": 6.70444,
+   "p95": 6.71139,
+   "max": 6.71189,
+   "rms_eh": 2.5424409632629246,
+   "max_eh": 3.14153,
+   "vx_mean": 6.735816123953931,
+   "vx_max": 27.7843
+  },
+  "solve": {
+   "mean": 1.1343873125362498,
+   "med": 1.0936499999999998,
+   "p95": 1.7692,
+   "p99": 2.1306,
+   "max": 12.5397,
+   "n": 48276
+  },
+  "mpc_ey_rms_100s": [
+   0.053,
+   0.046,
+   0.032,
+   5.69,
+   6.704,
+   6.705,
+   6.708
+  ],
+  "first_ey_gt_1m_mpc": 392.826,
+  "frac_mpc_ey_gt_1m": 0.6608252547849863,
+  "steer_rate_rms": 0.07677243539977491,
+  "steer_rate_max": 3.276767676767083,
+  "steer_rms": 0.22724389670443304,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 11072324.585406326,
+  "dwell_s": {
+   "RUNNING_PP": [
+    61.08,
+    178.62
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    965.52
+   ],
+   "SWITCHING_TO_PP": [
+    1.02
+   ]
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   162.9208700656891,
+   148.10092735290527
+  ],
+  "handover": {
+   "jump": 0.6982000172138214,
+   "v0": 11.001062393188477,
+   "v1": 21.702972412109375,
+   "n": 102,
+   "dur": 0.9999043941497803
+  },
+  "recuts": 1276,
+  "ceiling_over_plant": [
+   1.021,
+   1.536
+  ],
+  "cap_over_plant_max": 1.09,
+  "refpeak_over_plant_max": 1.09,
+  "refpeak_over_plant_argmax": [
+   493.8,
+   1.0903122970339165
+  ],
+  "util_range": [
+   0.67,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   1.0
+  ],
+  "fastratio_range": [
+   0.69,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.06,
+   6.1,
+   6.03,
+   5.55,
+   5.35,
+   5.15,
+   4.9,
+   4.89,
+   4.6,
+   3.92
+  ],
+  "lateral_cap_min": 2.89,
+  "refpeak_first_last": [
+   4.98,
+   2.89
+  ],
+  "sources": {
+   "fast mu live": 82,
+   "fast mu held": 1191,
+   "D only": 2
+  },
+  "first_identified_recut_t": 64.3,
+  "plant_mu_at_departure": 0.4250218,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 17,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15144",
+    "15297",
+    "understeering",
+    ""
+   ],
+   [
+    "16200",
+    "15671",
+    "understeering",
+    ""
+   ],
+   [
+    "16801",
+    "17423",
+    "understeering",
+    ""
+   ],
+   [
+    "15856",
+    "16025",
+    "understeering",
+    ""
+   ],
+   [
+    "16069",
+    "15648",
+    "understeering",
+    ""
+   ],
+   [
+    "18637",
+    "18366",
+    "understeering",
+    ""
+   ],
+   [
+    "14939",
+    "14499",
+    "understeering",
+    ""
+   ],
+   [
+    "13670",
+    "15818",
+    "understeering",
+    ""
+   ],
+   [
+    "15159",
+    "13958",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "14811",
+    "13573",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "18033",
+    "17035",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05021443613771643,
+   "max_rho": 0.8922211237279613,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7914686665692641,
+   "min_lateral_cap": 2.89,
+   "steer_rate_rms": 0.12055356772803018,
+   "vx_mean": 19.875949645779894,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-ellipse": {
+  "run_end_s": 505.1255,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    4.95,
+    "RUNNING_PP"
+   ],
+   [
+    76.79,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    77.81,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3592,
+   "rms_ey": 0.38694954954135313,
+   "med": 0.00528,
+   "p95": 0.02586799999999992,
+   "max": 2.7056,
+   "rms_eh": 0.03274463998071429,
+   "max_eh": 0.31522,
+   "vx_mean": 10.704316787305121,
+   "vx_max": 11.0344
+  },
+  "RUNNING_MPC": {
+   "n": 21367,
+   "rms_ey": 0.05691483238630253,
+   "med": 0.01677,
+   "p95": 0.11348,
+   "max": 0.55436,
+   "rms_eh": 0.01409486643784827,
+   "max_eh": 0.14349,
+   "vx_mean": 19.402290419806246,
+   "vx_max": 27.7782
+  },
+  "solve": {
+   "mean": 1.0137507230776432,
+   "med": 0.9178,
+   "p95": 1.5415,
+   "p99": 2.1232340000000014,
+   "max": 10.8673,
+   "n": 21367
+  },
+  "mpc_ey_rms_100s": [
+   0.053,
+   0.044,
+   0.042,
+   0.084,
+   0.034
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.0798980869859511,
+  "steer_rate_max": 3.175634517766454,
+  "steer_rms": 0.015440745727876574,
+  "steer_abs_max": 0.10274,
+  "itae_mpc_sim": 12199.234330547057,
+  "dwell_s": {
+   "RUNNING_PP": [
+    71.84
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    427.31
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   170.61851000785828,
+   151.0377585887909,
+   156.8785161972046
+  ],
+  "handover": {
+   "jump": 0.0004652462957892567,
+   "v0": 10.999178886413574,
+   "v1": 22.273839950561523,
+   "n": 51,
+   "dur": 1.0001287460327148
+  },
+  "recuts": 93,
+  "ceiling_over_plant": [
+   1.014,
+   1.557
+  ],
+  "cap_over_plant_max": 0.975,
+  "refpeak_over_plant_max": 0.785,
+  "refpeak_over_plant_argmax": [
+   76.7,
+   0.785488036858176
+  ],
+  "util_range": [
+   0.67,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.66,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.92,
+   6.02,
+   5.82,
+   5.13,
+   5.11,
+   4.38
+  ],
+  "lateral_cap_min": 2.43,
+  "refpeak_first_last": [
+   4.98,
+   2.43
+  ],
+  "sources": {
+   "fast mu live": 78,
+   "fast mu held": 12,
+   "D only": 2
+  },
+  "first_identified_recut_t": 76.74,
+  "acm_accepted": 7,
+  "acm_rejected": 0,
+  "mpc_updated": 7,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15769",
+    "15724",
+    "understeering",
+    ""
+   ],
+   [
+    "16125",
+    "15517",
+    "understeering",
+    ""
+   ],
+   [
+    "15595",
+    "15640",
+    "understeering",
+    ""
+   ],
+   [
+    "16215",
+    "15938",
+    "understeering",
+    ""
+   ],
+   [
+    "17445",
+    "18740",
+    "understeering",
+    ""
+   ],
+   [
+    "16473",
+    "17531",
+    "understeering",
+    ""
+   ],
+   [
+    "17485",
+    "16541",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05691483238630253,
+   "max_rho": 0.7923082591253147,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.43,
+   "steer_rate_rms": 0.0798980869859511,
+   "vx_mean": 19.402290419806246,
+   "third_lap_end_s": 490.366
+  }
+ },
+ "abl-no-ellipse-r2": {
+  "run_end_s": 1210.0052,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.64,
+    "RUNNING_PP"
+   ],
+   [
+    66.34,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    67.36,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3185,
+   "rms_ey": 0.41152769647542997,
+   "med": 0.0065,
+   "p95": 0.030613999999999378,
+   "max": 2.7056,
+   "rms_eh": 0.034753916892518125,
+   "max_eh": 0.31452,
+   "vx_mean": 10.665459780219782,
+   "vx_max": 11.0317
+  },
+  "RUNNING_MPC": {
+   "n": 57133,
+   "rms_ey": 4.499363901693718,
+   "med": 3.91528,
+   "p95": 8.702461999999999,
+   "max": 22.8981,
+   "rms_eh": 1.146150536178483,
+   "max_eh": 3.13966,
+   "vx_mean": 5.698953564489874,
+   "vx_max": 27.7751
+  },
+  "solve": {
+   "mean": 1.1219450475206973,
+   "med": 1.0709,
+   "p95": 1.7664,
+   "p99": 2.128412,
+   "max": 12.5658,
+   "n": 57133
+  },
+  "mpc_ey_rms_100s": [
+   0.058,
+   0.048,
+   0.049,
+   8.826,
+   7.4,
+   3.913,
+   3.915
+  ],
+  "first_ey_gt_1m_mpc": 383.5214,
+  "frac_mpc_ey_gt_1m": 0.6960950764006791,
+  "steer_rate_rms": 0.2670779595925515,
+  "steer_rate_max": 2.8735632183892883,
+  "steer_rms": 0.23131276645343896,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 10211421.888166372,
+  "dwell_s": {
+   "RUNNING_PP": [
+    63.7
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1142.64
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   173.4210557937622,
+   148.4004225730896
+  ],
+  "handover": {
+   "jump": 0.00017027526337187737,
+   "v0": 11.000015258789062,
+   "v1": 17.79419708251953,
+   "n": 51,
+   "dur": 0.9998881816864014
+  },
+  "recuts": 178,
+  "ceiling_over_plant": [
+   1.005,
+   1.539
+  ],
+  "cap_over_plant_max": 0.964,
+  "refpeak_over_plant_max": 0.937,
+  "refpeak_over_plant_argmax": [
+   490.4,
+   0.9373717942444054
+  ],
+  "util_range": [
+   0.4,
+   0.75
+  ],
+  "shape_set": [
+   0.47,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.69,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.3,
+   6.3,
+   6.14,
+   5.68,
+   5.54,
+   5.37,
+   5.16,
+   5.02,
+   4.8,
+   4.73,
+   4.66,
+   4.58,
+   4.47,
+   4.35,
+   4.26,
+   4.21,
+   4.19
+  ],
+  "lateral_cap_min": 2.28,
+  "refpeak_first_last": [
+   4.98,
+   2.59
+  ],
+  "sources": {
+   "fast mu live": 138,
+   "fast mu held": 37,
+   "D only": 2
+  },
+  "first_identified_recut_t": 66.34,
+  "plant_mu_at_departure": 0.43153501999999994,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 19,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "13405",
+    "14235",
+    "understeering",
+    ""
+   ],
+   [
+    "15862",
+    "15832",
+    "understeering",
+    ""
+   ],
+   [
+    "16564",
+    "16382",
+    "understeering",
+    ""
+   ],
+   [
+    "16423",
+    "16508",
+    "understeering",
+    ""
+   ],
+   [
+    "15693",
+    "15757",
+    "understeering",
+    ""
+   ],
+   [
+    "15422",
+    "14773",
+    "understeering",
+    ""
+   ],
+   [
+    "13441",
+    "14633",
+    "understeering",
+    ""
+   ],
+   [
+    "13672",
+    "14304",
+    "understeering",
+    ""
+   ],
+   [
+    "14813",
+    "18097",
+    "understeering",
+    ""
+   ],
+   [
+    "13001",
+    "14381",
+    "understeering",
+    ""
+   ],
+   [
+    "13330",
+    "14262",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.06142792180409319,
+   "max_rho": 0.7243892895556892,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6944840527715375,
+   "min_lateral_cap": 2.28,
+   "steer_rate_rms": 0.07502297143913342,
+   "vx_mean": 19.270770217611336,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-fastmu": {
+  "run_end_s": 1210.1014,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.43,
+    "RUNNING_PP"
+   ],
+   [
+    69.93,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    70.95,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3375,
+   "rms_ey": 0.3977726594210614,
+   "med": 0.00572,
+   "p95": 0.02546,
+   "max": 2.7056,
+   "rms_eh": 0.033826215420281046,
+   "max_eh": 0.31761,
+   "vx_mean": 10.689201244444444,
+   "vx_max": 11.0402
+  },
+  "RUNNING_MPC": {
+   "n": 56958,
+   "rms_ey": 26.97244422610517,
+   "med": 31.89546,
+   "p95": 31.89705,
+   "max": 32.17173,
+   "rms_eh": 1.340492901544835,
+   "max_eh": 3.14018,
+   "vx_mean": 5.343535368166018,
+   "vx_max": 27.7759
+  },
+  "solve": {
+   "mean": 1.6003429070543205,
+   "med": 1.4863,
+   "p95": 2.7575,
+   "p99": 3.3143,
+   "max": 18.165,
+   "n": 56958
+  },
+  "mpc_ey_rms_100s": [
+   0.057,
+   0.043,
+   0.038,
+   27.708,
+   31.897,
+   31.897,
+   31.896
+  ],
+  "first_ey_gt_1m_mpc": 378.1638,
+  "frac_mpc_ey_gt_1m": 0.7301344850591664,
+  "steer_rate_rms": 0.10473861046173728,
+  "steer_rate_max": 3.3195979899485955,
+  "steer_rms": 0.23834346373636917,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 76192116.70974317,
+  "dwell_s": {
+   "RUNNING_PP": [
+    67.5
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1139.15
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   170.27721071243286,
+   148.73753666877747
+  ],
+  "handover": {
+   "jump": 0.0001232732756761834,
+   "v0": 10.999814987182617,
+   "v1": 17.985393524169922,
+   "n": 51,
+   "dur": 0.9994049072265625
+  },
+  "recuts": 41,
+  "ceiling_over_plant": [
+   1.089,
+   1.561
+  ],
+  "cap_over_plant_max": 0.982,
+  "refpeak_over_plant_max": 0.982,
+  "refpeak_over_plant_argmax": [
+   532.0,
+   0.981505752147954
+  ],
+  "util_range": [
+   0.48,
+   0.75
+  ],
+  "shape_set": [
+   0.48,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.71,
+   5.99,
+   5.82,
+   5.52,
+   5.36,
+   5.31,
+   4.91,
+   4.67,
+   4.53,
+   4.01,
+   3.92
+  ],
+  "lateral_cap_min": 2.47,
+  "refpeak_first_last": [
+   4.98,
+   2.85
+  ],
+  "sources": {
+   "D only": 40
+  },
+  "first_identified_recut_t": 69.91,
+  "plant_mu_at_departure": 0.43528534,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14980",
+    "15139",
+    "understeering",
+    ""
+   ],
+   [
+    "16245",
+    "15897",
+    "understeering",
+    ""
+   ],
+   [
+    "17107",
+    "16655",
+    "understeering",
+    ""
+   ],
+   [
+    "16318",
+    "16250",
+    "understeering",
+    ""
+   ],
+   [
+    "15820",
+    "15904",
+    "understeering",
+    ""
+   ],
+   [
+    "17448",
+    "16339",
+    "understeering",
+    ""
+   ],
+   [
+    "14391",
+    "16313",
+    "understeering",
+    ""
+   ],
+   [
+    "14706",
+    "16186",
+    "understeering",
+    ""
+   ],
+   [
+    "16351",
+    "17408",
+    "understeering",
+    ""
+   ],
+   [
+    "13506",
+    "16646",
+    "understeering",
+    ""
+   ],
+   [
+    "13620",
+    "16344",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.054666928929349046,
+   "max_rho": 0.7936795515233962,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.782174077528659,
+   "min_lateral_cap": 2.47,
+   "steer_rate_rms": 0.09330073294804721,
+   "vx_mean": 19.654660640583298,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-fastmu-r2": {
+  "run_end_s": 491.645,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.52,
+    "RUNNING_PP"
+   ],
+   [
+    71.78,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    72.8,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3413,
+   "rms_ey": 0.3196569557548639,
+   "med": 0.00567,
+   "p95": 0.01716399999999985,
+   "max": 2.9873,
+   "rms_eh": 0.03645741167983819,
+   "max_eh": 0.38528,
+   "vx_mean": 10.835683621447409,
+   "vx_max": 11.0501
+  },
+  "RUNNING_MPC": {
+   "n": 20943,
+   "rms_ey": 0.07425553058365701,
+   "med": 0.01981,
+   "p95": 0.16438499999999945,
+   "max": 0.7266,
+   "rms_eh": 0.015054377347607758,
+   "max_eh": 0.15215,
+   "vx_mean": 19.809283120851838,
+   "vx_max": 27.7734
+  },
+  "solve": {
+   "mean": 0.9923207038151173,
+   "med": 0.9177,
+   "p95": 1.4851599999999991,
+   "p99": 1.8062,
+   "max": 7.3728,
+   "n": 20943
+  },
+  "mpc_ey_rms_100s": [
+   0.11,
+   0.042,
+   0.054,
+   0.078,
+   0.029
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.10139369125815076,
+  "steer_rate_max": 3.3388888888882833,
+  "steer_rms": 0.015635708511819064,
+  "steer_abs_max": 0.10532,
+  "itae_mpc_sim": 12566.21765283557,
+  "dwell_s": {
+   "RUNNING_PP": [
+    68.26
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    418.84
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   166.12051391601562,
+   147.00144505500793,
+   155.47982573509216
+  ],
+  "handover": {
+   "jump": 0.0006631670112255961,
+   "v0": 11.00008487701416,
+   "v1": 20.457136154174805,
+   "n": 51,
+   "dur": 0.9995315074920654
+  },
+  "recuts": 15,
+  "ceiling_over_plant": [
+   1.122,
+   1.548
+  ],
+  "cap_over_plant_max": 0.97,
+  "refpeak_over_plant_max": 0.783,
+  "refpeak_over_plant_argmax": [
+   398.9,
+   0.7825629689173585
+  ],
+  "util_range": [
+   0.63,
+   0.75
+  ],
+  "shape_set": [
+   0.63,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.94,
+   6.15,
+   6.02,
+   5.54,
+   5.14,
+   4.37
+  ],
+  "lateral_cap_min": 2.75,
+  "refpeak_first_last": [
+   4.98,
+   2.75
+  ],
+  "sources": {
+   "D only": 14
+  },
+  "first_identified_recut_t": 71.78,
+  "acm_accepted": 7,
+  "acm_rejected": 0,
+  "mpc_updated": 7,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12857",
+    "13613",
+    "understeering",
+    ""
+   ],
+   [
+    "16084",
+    "15624",
+    "understeering",
+    ""
+   ],
+   [
+    "16404",
+    "16451",
+    "understeering",
+    ""
+   ],
+   [
+    "16217",
+    "16194",
+    "understeering",
+    ""
+   ],
+   [
+    "16336",
+    "16374",
+    "understeering",
+    ""
+   ],
+   [
+    "15429",
+    "18261",
+    "understeering",
+    ""
+   ],
+   [
+    "17262",
+    "16538",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.07425553058365701,
+   "max_rho": 0.8777198738205257,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.75,
+   "steer_rate_rms": 0.10139369125815076,
+   "vx_mean": 19.809283120851838,
+   "third_lap_end_s": 478.0451
+  }
+ },
+ "abl-no-grip-budget": {
+  "run_end_s": 1211.7292,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.38,
+    "RUNNING_PP"
+   ],
+   [
+    72.04,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    73.06,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3433,
+   "rms_ey": 0.318843925482194,
+   "med": 0.00572,
+   "p95": 0.022669999999999853,
+   "max": 2.78605,
+   "rms_eh": 0.03288437683666692,
+   "max_eh": 0.32722,
+   "vx_mean": 10.803066035537434,
+   "vx_max": 11.0239
+  },
+  "RUNNING_MPC": {
+   "n": 56934,
+   "rms_ey": 41.79002903140832,
+   "med": 51.62209,
+   "p95": 51.68895,
+   "max": 54.56919,
+   "rms_eh": 1.3586951464332415,
+   "max_eh": 3.14156,
+   "vx_mean": 1.0470366599922716,
+   "vx_max": 26.554
+  },
+  "solve": {
+   "mean": 1.7193312221168369,
+   "med": 1.557,
+   "p95": 2.693274999999999,
+   "p99": 3.2397,
+   "max": 20.434,
+   "n": 56934
+  },
+  "mpc_ey_rms_100s": [
+   10.552,
+   13.206,
+   15.829,
+   25.3,
+   41.067,
+   51.446,
+   51.632
+  ],
+  "first_ey_gt_1m_mpc": 85.8168,
+  "frac_mpc_ey_gt_1m": 0.9842624793620683,
+  "steer_rate_rms": 0.3967673344621867,
+  "steer_rate_max": 4.854368932038428,
+  "steer_rms": 0.27126203606091737,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 121552828.24118371,
+  "dwell_s": {
+   "RUNNING_PP": [
+    68.66
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1138.67
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [],
+  "handover": {
+   "jump": 0.000333031450281851,
+   "v0": 10.999815940856934,
+   "v1": 27.770000457763672,
+   "n": 51,
+   "dur": 0.9998748302459717
+  },
+  "recuts": 3916,
+  "plant_mu_at_departure": 0.63992824,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12651",
+    "13448",
+    "understeering",
+    ""
+   ],
+   [
+    "13402",
+    "14256",
+    "understeering",
+    ""
+   ],
+   [
+    "17190",
+    "16833",
+    "understeering",
+    ""
+   ],
+   [
+    "13695",
+    "19040",
+    "understeering",
+    ""
+   ],
+   [
+    "13407",
+    "18936",
+    "understeering",
+    ""
+   ],
+   [
+    "13356",
+    "21807",
+    "understeering",
+    ""
+   ],
+   [
+    "18074",
+    "13207",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "19799",
+    "11973",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "16740",
+    "13247",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "17786",
+    "17531",
+    "understeering",
+    ""
+   ],
+   [
+    "18550",
+    "14040",
+    "OVERSTEERING",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.22992721883928,
+   "max_rho": 0.7932673978007074,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7932846656975756,
+   "min_lateral_cap": 6.5,
+   "steer_rate_rms": 0.3710248032490478,
+   "vx_mean": 18.967605642633227,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-grip-budget-r2": {
+  "run_end_s": 1209.2782,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.29,
+    "RUNNING_PP"
+   ],
+   [
+    72.23,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    73.23,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3447,
+   "rms_ey": 0.3925384470938883,
+   "med": 0.00569,
+   "p95": 0.028272999999999982,
+   "max": 2.7056,
+   "rms_eh": 0.03346986040277866,
+   "max_eh": 0.31445,
+   "vx_mean": 10.694958369596751,
+   "vx_max": 11.0306
+  },
+  "RUNNING_MPC": {
+   "n": 56803,
+   "rms_ey": 34.26636690956711,
+   "med": 37.00802,
+   "p95": 37.01635,
+   "max": 37.88678,
+   "rms_eh": 1.670382577714649,
+   "max_eh": 3.14119,
+   "vx_mean": 0.6931735806207417,
+   "vx_max": 26.6551
+  },
+  "solve": {
+   "mean": 1.4767899846839074,
+   "med": 1.3384,
+   "p95": 2.342879999999999,
+   "p99": 2.7797,
+   "max": 12.379,
+   "n": 56803
+  },
+  "mpc_ey_rms_100s": [
+   13.186,
+   23.027,
+   34.4,
+   37.016,
+   37.015,
+   37.013,
+   37.011
+  ],
+  "first_ey_gt_1m_mpc": 89.1932,
+  "frac_mpc_ey_gt_1m": 0.9834691829656884,
+  "steer_rate_rms": 0.2627621922821252,
+  "steer_rate_max": 3.2051282051298364,
+  "steer_rms": 0.27466756430231604,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 93976488.772178,
+  "dwell_s": {
+   "RUNNING_PP": [
+    68.94
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    1136.04
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [],
+  "handover": {
+   "jump": 0.0006765627476852387,
+   "v0": 11.000173568725586,
+   "v1": 27.10162925720215,
+   "n": 50,
+   "dur": 0.979945182800293
+  },
+  "recuts": 119,
+  "plant_mu_at_departure": 0.63756476,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 19,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14353",
+    "15168",
+    "understeering",
+    ""
+   ],
+   [
+    "13393",
+    "14431",
+    "understeering",
+    ""
+   ],
+   [
+    "14320",
+    "14381",
+    "understeering",
+    ""
+   ],
+   [
+    "12855",
+    "19334",
+    "understeering",
+    ""
+   ],
+   [
+    "12933",
+    "20596",
+    "understeering",
+    ""
+   ],
+   [
+    "12804",
+    "21067",
+    "understeering",
+    ""
+   ],
+   [
+    "11559",
+    "18892",
+    "understeering",
+    ""
+   ],
+   [
+    "12444",
+    "24050",
+    "understeering",
+    ""
+   ],
+   [
+    "12273",
+    "20058",
+    "understeering",
+    ""
+   ],
+   [
+    "10611",
+    "25215",
+    "understeering",
+    ""
+   ],
+   [
+    "10471",
+    "24523",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.30245491481912745,
+   "max_rho": 0.7962080099302534,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7962254060886896,
+   "min_lateral_cap": 6.5,
+   "steer_rate_rms": 0.40756136083196814,
+   "vx_mean": 18.232452005012536,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-shape": {
+  "run_end_s": 1210.0545,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    5.45,
+    "RUNNING_PP"
+   ],
+   [
+    68.59,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    69.61,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3157,
+   "rms_ey": 0.333504978109598,
+   "med": 0.0062,
+   "p95": 0.019513999999999896,
+   "max": 2.7667,
+   "rms_eh": 0.03531070488991428,
+   "max_eh": 0.33868,
+   "vx_mean": 10.777387963256258,
+   "vx_max": 11.0481
+  },
+  "RUNNING_MPC": {
+   "n": 57024,
+   "rms_ey": 5.204644888856872,
+   "med": 6.266105,
+   "p95": 6.29623,
+   "max": 8.77049,
+   "rms_eh": 2.5718121144901427,
+   "max_eh": 3.13971,
+   "vx_mean": 5.700154745370371,
+   "vx_max": 27.7762
+  },
+  "solve": {
+   "mean": 1.0933489074775533,
+   "med": 1.0421,
+   "p95": 1.734,
+   "p99": 2.0559,
+   "max": 15.5414,
+   "n": 57024
+  },
+  "mpc_ey_rms_100s": [
+   0.057,
+   0.034,
+   0.031,
+   4.146,
+   6.26,
+   6.265,
+   6.27
+  ],
+  "first_ey_gt_1m_mpc": 418.6013,
+  "frac_mpc_ey_gt_1m": 0.693199354657688,
+  "steer_rate_rms": 0.09882671647800527,
+  "steer_rate_max": 3.113000000002831,
+  "steer_rms": 0.23243390509129333,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 14763753.099346265,
+  "dwell_s": {
+   "RUNNING_PP": [
+    63.14
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1140.45
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   170.7779130935669,
+   155.95878648757935
+  ],
+  "handover": {
+   "jump": 0.0008479714742861688,
+   "v0": 11.000551223754883,
+   "v1": 22.22698974609375,
+   "n": 51,
+   "dur": 0.9999115467071533
+  },
+  "recuts": 95,
+  "ceiling_over_plant": [
+   0.935,
+   1.543
+  ],
+  "cap_over_plant_max": 0.966,
+  "refpeak_over_plant_max": 0.824,
+  "refpeak_over_plant_argmax": [
+   490.8,
+   0.8237063908322796
+  ],
+  "util_range": [
+   0.67,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.63,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.71,
+   6.25,
+   5.48,
+   4.77,
+   4.75,
+   4.62,
+   4.44,
+   4.28,
+   4.17,
+   4.08,
+   3.98,
+   3.92
+  ],
+  "lateral_cap_min": 2.4,
+  "refpeak_first_last": [
+   4.98,
+   2.45
+  ],
+  "sources": {
+   "fast mu live": 56,
+   "fast mu held": 36,
+   "D only": 2
+  },
+  "first_identified_recut_t": 68.57,
+  "plant_mu_at_departure": 0.40697908999999993,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 19,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14602",
+    "14991",
+    "understeering",
+    ""
+   ],
+   [
+    "16321",
+    "15772",
+    "understeering",
+    ""
+   ],
+   [
+    "16966",
+    "16782",
+    "understeering",
+    ""
+   ],
+   [
+    "16707",
+    "16600",
+    "understeering",
+    ""
+   ],
+   [
+    "15809",
+    "15496",
+    "understeering",
+    ""
+   ],
+   [
+    "14538",
+    "15206",
+    "understeering",
+    ""
+   ],
+   [
+    "15982",
+    "16890",
+    "understeering",
+    ""
+   ],
+   [
+    "15990",
+    "18783",
+    "understeering",
+    ""
+   ],
+   [
+    "16157",
+    "19966",
+    "understeering",
+    ""
+   ],
+   [
+    "15859",
+    "19787",
+    "understeering",
+    ""
+   ],
+   [
+    "14877",
+    "18888",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.04709735595143368,
+   "max_rho": 0.7887367065997719,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7439013478013864,
+   "min_lateral_cap": 2.4,
+   "steer_rate_rms": 0.09540512652458259,
+   "vx_mean": 18.548646716332374,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-shape-r2": {
+  "run_end_s": 525.5993,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.78,
+    "RUNNING_PP"
+   ],
+   [
+    62.96,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    63.96,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3009,
+   "rms_ey": 0.4231862515727632,
+   "med": 0.00718,
+   "p95": 0.03550799999999995,
+   "max": 2.7056,
+   "rms_eh": 0.03602016410936985,
+   "max_eh": 0.31629,
+   "vx_mean": 10.64798348288468,
+   "vx_max": 11.0394
+  },
+  "RUNNING_MPC": {
+   "n": 23083,
+   "rms_ey": 0.7006938197315624,
+   "med": 0.0166,
+   "p95": 0.11898799999999995,
+   "max": 11.05493,
+   "rms_eh": 0.2632296423279813,
+   "max_eh": 3.13872,
+   "vx_mean": 18.02721514534506,
+   "vx_max": 27.7806
+  },
+  "solve": {
+   "mean": 0.8773262617510721,
+   "med": 0.7977,
+   "p95": 1.2732899999999998,
+   "p99": 1.6714020000000012,
+   "max": 10.4921,
+   "n": 23083
+  },
+  "mpc_ey_rms_100s": [
+   0.06,
+   0.033,
+   0.036,
+   1.503,
+   0.04
+  ],
+  "first_ey_gt_1m_mpc": 409.4787,
+  "frac_mpc_ey_gt_1m": 0.016462331586015684,
+  "steer_rate_rms": 0.1507008408584813,
+  "steer_rate_max": 3.0959390862943734,
+  "steer_rms": 0.040778342583872994,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 59602.13509977717,
+  "dwell_s": {
+   "RUNNING_PP": [
+    60.18
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    461.64
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   166.2610363960266,
+   155.38075494766235,
+   183.90086436271667
+  ],
+  "handover": {
+   "jump": 2.4431326892226934e-05,
+   "v0": 10.999813079833984,
+   "v1": 21.92433738708496,
+   "n": 50,
+   "dur": 0.9797890186309814
+  },
+  "recuts": 77,
+  "ceiling_over_plant": [
+   0.79,
+   1.534
+  ],
+  "cap_over_plant_max": 0.96,
+  "refpeak_over_plant_max": 0.774,
+  "refpeak_over_plant_argmax": [
+   62.9,
+   0.7739010998582088
+  ],
+  "util_range": [
+   0.56,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.64,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.94,
+   6.39,
+   5.53,
+   4.96,
+   4.75,
+   4.34
+  ],
+  "lateral_cap_min": 1.92,
+  "refpeak_first_last": [
+   4.98,
+   2.58
+  ],
+  "sources": {
+   "fast mu live": 60,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 62.92,
+  "plant_mu_at_departure": 0.41336491000000003,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14853",
+    "15479",
+    "understeering",
+    ""
+   ],
+   [
+    "16259",
+    "15706",
+    "understeering",
+    ""
+   ],
+   [
+    "16759",
+    "16572",
+    "understeering",
+    ""
+   ],
+   [
+    "16648",
+    "16476",
+    "understeering",
+    ""
+   ],
+   [
+    "15215",
+    "15696",
+    "understeering",
+    ""
+   ],
+   [
+    "14987",
+    "15956",
+    "understeering",
+    ""
+   ],
+   [
+    "15870",
+    "15186",
+    "understeering",
+    ""
+   ],
+   [
+    "16805",
+    "16047",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.04827593559198805,
+   "max_rho": 0.7847181873742403,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7274772248914199,
+   "min_lateral_cap": 1.92,
+   "steer_rate_rms": 0.11214874133938843,
+   "vx_mean": 18.940934348228755,
+   "third_lap_end_s": 515.1792
+  }
+ },
+ "abl-no-sigma": {
+  "run_end_s": 1209.4332,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    4.78,
+    "RUNNING_PP"
+   ],
+   [
+    65.46,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    66.48,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3034,
+   "rms_ey": 0.4156976452088329,
+   "med": 0.007495,
+   "p95": 0.03252,
+   "max": 2.7056,
+   "rms_eh": 0.035961818052118996,
+   "max_eh": 0.32094,
+   "vx_mean": 10.658259492419248,
+   "vx_max": 11.0486
+  },
+  "RUNNING_MPC": {
+   "n": 57149,
+   "rms_ey": 26.759431994268656,
+   "med": 31.65194,
+   "p95": 31.6541,
+   "max": 31.67681,
+   "rms_eh": 1.2989113555245806,
+   "max_eh": 3.13484,
+   "vx_mean": 5.384149208210119,
+   "vx_max": 27.7803
+  },
+  "solve": {
+   "mean": 1.3490379026754624,
+   "med": 1.2919,
+   "p95": 2.3283,
+   "p99": 2.7956719999999966,
+   "max": 16.7711,
+   "n": 57149
+  },
+  "mpc_ey_rms_100s": [
+   0.068,
+   0.038,
+   0.035,
+   27.214,
+   31.654,
+   31.654,
+   31.653
+  ],
+  "first_ey_gt_1m_mpc": 380.6993,
+  "frac_mpc_ey_gt_1m": 0.7248595775954085,
+  "steer_rate_rms": 0.09283774983471882,
+  "steer_rate_max": 2.6435000000024043,
+  "steer_rms": 0.2379654851535683,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 76079071.3496501,
+  "dwell_s": {
+   "RUNNING_PP": [
+    60.68
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1142.95
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   164.40176367759705,
+   150.839763879776
+  ],
+  "handover": {
+   "jump": 4.012678255094215e-05,
+   "v0": 11.000916481018066,
+   "v1": 21.708349227905273,
+   "n": 51,
+   "dur": 0.9998548030853271
+  },
+  "recuts": 130,
+  "ceiling_over_plant": [
+   1.022,
+   1.587
+  ],
+  "cap_over_plant_max": 0.999,
+  "refpeak_over_plant_max": 0.999,
+  "refpeak_over_plant_argmax": [
+   553.9,
+   0.998980632008155
+  ],
+  "util_range": [
+   0.72,
+   0.75
+  ],
+  "shape_set": [
+   0.72,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.66,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.79,
+   6.32,
+   6.01,
+   5.65,
+   5.51,
+   5.5,
+   5.45,
+   5.4,
+   5.37,
+   5.31,
+   5.19,
+   5.09,
+   5.05,
+   4.91,
+   4.76,
+   4.65,
+   4.59,
+   4.49
+  ],
+  "lateral_cap_min": 2.83,
+  "refpeak_first_last": [
+   4.98,
+   2.83
+  ],
+  "sources": {
+   "fast mu live": 89,
+   "fast mu held": 38,
+   "D only": 2
+  },
+  "first_identified_recut_t": 65.44,
+  "plant_mu_at_departure": 0.43351048999999997,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 19,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14472",
+    "15827",
+    "understeering",
+    ""
+   ],
+   [
+    "16242",
+    "15787",
+    "understeering",
+    ""
+   ],
+   [
+    "16867",
+    "16598",
+    "understeering",
+    ""
+   ],
+   [
+    "16789",
+    "16690",
+    "understeering",
+    ""
+   ],
+   [
+    "15828",
+    "16331",
+    "understeering",
+    ""
+   ],
+   [
+    "15286",
+    "14993",
+    "understeering",
+    ""
+   ],
+   [
+    "13619",
+    "15153",
+    "understeering",
+    ""
+   ],
+   [
+    "13668",
+    "15326",
+    "understeering",
+    ""
+   ],
+   [
+    "13732",
+    "15281",
+    "understeering",
+    ""
+   ],
+   [
+    "12671",
+    "12645",
+    "understeering",
+    ""
+   ],
+   [
+    "11923",
+    "12893",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.07907918852010484,
+   "max_rho": 0.7868991483937744,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7524564339617663,
+   "min_lateral_cap": 2.83,
+   "steer_rate_rms": 0.09947354012308114,
+   "vx_mean": 19.468576678760105,
+   "third_lap_end_s": null
+  }
+ },
+ "abl-no-sigma-r2": {
+  "run_end_s": 504.0946,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.05,
+    "RUNNING_PP"
+   ],
+   [
+    69.77,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    70.79,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3336,
+   "rms_ey": 0.38723199140719855,
+   "med": 0.00617,
+   "p95": 0.025339999999999998,
+   "max": 2.70563,
+   "rms_eh": 0.03447705065261003,
+   "max_eh": 0.32301,
+   "vx_mean": 10.69898132494005,
+   "vx_max": 11.0442
+  },
+  "RUNNING_MPC": {
+   "n": 21666,
+   "rms_ey": 0.05275326455161756,
+   "med": 0.01779,
+   "p95": 0.1106575,
+   "max": 0.66862,
+   "rms_eh": 0.013310584063181396,
+   "max_eh": 0.14871,
+   "vx_mean": 19.092567368226717,
+   "vx_max": 27.7779
+  },
+  "solve": {
+   "mean": 0.8329542370534478,
+   "med": 0.7737,
+   "p95": 1.2196,
+   "p99": 1.4384,
+   "max": 9.7735,
+   "n": 21666
+  },
+  "mpc_ey_rms_100s": [
+   0.069,
+   0.037,
+   0.032,
+   0.067,
+   0.036
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.08282265110569127,
+  "steer_rate_max": 2.708415841585707,
+  "steer_rms": 0.01565622011084821,
+  "steer_abs_max": 0.09138,
+  "itae_mpc_sim": 10697.254695364692,
+  "dwell_s": {
+   "RUNNING_PP": [
+    66.72
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    433.3
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   168.52120113372803,
+   152.16058588027954,
+   162.4408507347107
+  ],
+  "handover": {
+   "jump": 0.0006068228394724429,
+   "v0": 11.000130653381348,
+   "v1": 22.269771575927734,
+   "n": 51,
+   "dur": 0.9998281002044678
+  },
+  "recuts": 90,
+  "ceiling_over_plant": [
+   1.0,
+   1.545
+  ],
+  "cap_over_plant_max": 0.967,
+  "refpeak_over_plant_max": 0.781,
+  "refpeak_over_plant_argmax": [
+   427.7,
+   0.781176824485977
+  ],
+  "util_range": [
+   0.75,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.67,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.88,
+   6.26,
+   6.07,
+   5.34,
+   4.95,
+   4.88,
+   4.18
+  ],
+  "lateral_cap_min": 2.63,
+  "refpeak_first_last": [
+   4.98,
+   2.63
+  ],
+  "sources": {
+   "fast mu live": 72,
+   "fast mu held": 15,
+   "D only": 2
+  },
+  "first_identified_recut_t": 69.74,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14947",
+    "16035",
+    "understeering",
+    ""
+   ],
+   [
+    "16170",
+    "15631",
+    "understeering",
+    ""
+   ],
+   [
+    "16993",
+    "16805",
+    "understeering",
+    ""
+   ],
+   [
+    "16682",
+    "16712",
+    "understeering",
+    ""
+   ],
+   [
+    "15838",
+    "15174",
+    "understeering",
+    ""
+   ],
+   [
+    "15768",
+    "15023",
+    "understeering",
+    ""
+   ],
+   [
+    "14932",
+    "16783",
+    "understeering",
+    ""
+   ],
+   [
+    "17421",
+    "17048",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05275326455161756,
+   "max_rho": 0.8224387123411971,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.63,
+   "steer_rate_rms": 0.08282265110569127,
+   "vx_mean": 19.092567368226717,
+   "third_lap_end_s": 492.9545
+  }
+ },
+ "bl-clip": {
+  "run_end_s": 492.9408,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.42,
+    "RUNNING_PP"
+   ],
+   [
+    53.84,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    54.84,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2521,
+   "rms_ey": 0.45970677832941204,
+   "med": 0.00831,
+   "p95": 0.051,
+   "max": 2.7056,
+   "rms_eh": 0.03978430089793367,
+   "max_eh": 0.32292,
+   "vx_mean": 10.583202261007537,
+   "vx_max": 11.0482
+  },
+  "RUNNING_MPC": {
+   "n": 21906,
+   "rms_ey": 0.1033403857328915,
+   "med": 0.03076,
+   "p95": 0.26289,
+   "max": 0.57009,
+   "rms_eh": 0.012821564068334412,
+   "max_eh": 0.07706,
+   "vx_mean": 19.24148052588332,
+   "vx_max": 27.7744
+  },
+  "solve": {
+   "mean": 0.9300671779421162,
+   "med": 0.8433,
+   "p95": 1.4087,
+   "p99": 1.6981,
+   "max": 20.7268,
+   "n": 21906
+  },
+  "mpc_ey_rms_100s": [
+   0.175,
+   0.078,
+   0.053,
+   0.082,
+   0.043
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.09925497175058604,
+  "steer_rate_max": 3.4045454545448366,
+  "steer_rms": 0.015716100690005265,
+  "steer_abs_max": 0.09043,
+  "itae_mpc_sim": 17703.49818605053,
+  "dwell_s": {
+   "RUNNING_PP": [
+    50.42
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    438.1
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   165.7603199481964,
+   150.3004412651062,
+   155.7002158164978
+  ],
+  "handover": {
+   "jump": 0.0016842009499669075,
+   "v0": 10.999884605407715,
+   "v1": 17.767656326293945,
+   "n": 50,
+   "dur": 0.9807901382446289
+  },
+  "recuts": 30,
+  "ceiling_over_plant": [
+   1.07,
+   1.42
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.2,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.26,
+   0.75
+  ],
+  "shape_set": [
+   0.26,
+   0.28,
+   0.56,
+   0.75
+  ],
+  "axle_set": [
+   0.67,
+   0.69,
+   0.7,
+   0.71,
+   0.81,
+   0.82,
+   0.83,
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.75,
+   9.37,
+   8.89,
+   8.77,
+   8.46,
+   8.28,
+   8.07,
+   7.5,
+   7.35
+  ],
+  "lateral_cap_min": 1.54,
+  "refpeak_first_last": [
+   4.98,
+   2.0
+  ],
+  "sources": {
+   "D only": 29
+  },
+  "first_identified_recut_t": 53.8,
+  "acm_accepted": 9,
+  "acm_rejected": 0,
+  "mpc_updated": 9,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "10303",
+    "16860",
+    "understeering",
+    ""
+   ],
+   [
+    "16529",
+    "16203",
+    "understeering",
+    ""
+   ],
+   [
+    "15473",
+    "17272",
+    "understeering",
+    ""
+   ],
+   [
+    "15440",
+    "15091",
+    "understeering",
+    ""
+   ],
+   [
+    "16378",
+    "16711",
+    "understeering",
+    ""
+   ],
+   [
+    "15300",
+    "17651",
+    "understeering",
+    ""
+   ],
+   [
+    "15954",
+    "16804",
+    "understeering",
+    ""
+   ],
+   [
+    "16210",
+    "15856",
+    "understeering",
+    ""
+   ],
+   [
+    "15379",
+    "17479",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.1033403857328915,
+   "max_rho": 0.6655016746759866,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 1.54,
+   "steer_rate_rms": 0.09925497175058604,
+   "vx_mean": 19.24148052588332,
+   "third_lap_end_s": 482.0208
+  }
+ },
+ "bl-fastmu-decay-mu": {
+  "run_end_s": 695.125,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.74,
+    "RUNNING_PP"
+   ],
+   [
+    53.7,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    54.7,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2548,
+   "rms_ey": 0.45755247479957095,
+   "med": 0.00827,
+   "p95": 0.05644,
+   "max": 2.7056,
+   "rms_eh": 0.039606106392070795,
+   "max_eh": 0.32706,
+   "vx_mean": 10.587607221350078,
+   "vx_max": 11.0497
+  },
+  "RUNNING_MPC": {
+   "n": 32022,
+   "rms_ey": 0.02190396550683778,
+   "med": 0.00668,
+   "p95": 0.03344,
+   "max": 0.35091,
+   "rms_eh": 0.007954483350958488,
+   "max_eh": 0.07854,
+   "vx_mean": 13.121582093560678,
+   "vx_max": 27.7742
+  },
+  "solve": {
+   "mean": 0.8633229592155393,
+   "med": 0.7816,
+   "p95": 1.3041,
+   "p99": 1.5281640000000014,
+   "max": 8.0668,
+   "n": 32022
+  },
+  "mpc_ey_rms_100s": [
+   0.032,
+   0.036,
+   0.012,
+   0.014,
+   0.01,
+   0.015,
+   0.015
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.02652211452280087,
+  "steer_rate_max": 1.4886138613869897,
+  "steer_rms": 0.014913590066497681,
+  "steer_abs_max": 0.08892,
+  "itae_mpc_sim": 7787.861342827497,
+  "dwell_s": {
+   "RUNNING_PP": [
+    50.96
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    640.42
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   180.34057188034058,
+   219.7409372329712,
+   274.7411320209503
+  ],
+  "handover": {
+   "jump": 0.0019010510295629501,
+   "v0": 11.000601768493652,
+   "v1": 25.27097511291504,
+   "n": 50,
+   "dur": 0.9799506664276123
+  },
+  "recuts": 29,
+  "ceiling_over_plant": [
+   0.91,
+   3.019
+  ],
+  "cap_over_plant_max": 1.0,
+  "refpeak_over_plant_max": 0.766,
+  "refpeak_over_plant_argmax": [
+   53.6,
+   0.7663125241006943
+  ],
+  "util_range": [
+   0.2,
+   0.75
+  ],
+  "shape_set": [
+   0.26,
+   0.5,
+   0.51,
+   0.52,
+   0.62,
+   0.63,
+   0.75
+  ],
+  "axle_set": [
+   0.84,
+   0.86,
+   0.87,
+   0.93,
+   0.96
+  ],
+  "fastratio_range": [
+   0.28,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   19.62,
+   19.05,
+   18.89,
+   17.7,
+   17.22,
+   10.54
+  ],
+  "lateral_cap_min": 0.91,
+  "refpeak_first_last": [
+   4.98,
+   1.84
+  ],
+  "sources": {
+   "fast mu live": 11,
+   "fast mu held": 15,
+   "D only": 2
+  },
+  "first_identified_recut_t": 53.64,
+  "acm_accepted": 8,
+  "acm_rejected": 6,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "16418",
+    "14879",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "18370",
+    "15726",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "18284",
+    "17277",
+    "understeering",
+    ""
+   ],
+   [
+    "18193",
+    "15889",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "19930",
+    "17887",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "18043",
+    "17084",
+    "understeering",
+    ""
+   ],
+   [
+    "18243",
+    "17684",
+    "understeering",
+    ""
+   ],
+   [
+    "13816",
+    "12705",
+    "OVERSTEERING",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.02190396550683778,
+   "max_rho": 0.7811221094885964,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 0.91,
+   "steer_rate_rms": 0.02652211452280087,
+   "vx_mean": 13.121582093560678,
+   "third_lap_end_s": 684.4449
+  }
+ },
+ "oracle": {
+  "run_end_s": 451.4643,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.66,
+    "RUNNING_PP"
+   ],
+   [
+    44.9,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    45.92,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2112,
+   "rms_ey": 0.500525105427595,
+   "med": 0.00686,
+   "p95": 0.34495599999998916,
+   "max": 2.7056,
+   "rms_eh": 0.042249246824020065,
+   "max_eh": 0.31257,
+   "vx_mean": 10.50305577651515,
+   "vx_max": 11.0293
+  },
+  "RUNNING_MPC": {
+   "n": 20278,
+   "rms_ey": 0.048585888323624184,
+   "med": 0.020225,
+   "p95": 0.11406149999999997,
+   "max": 0.22273,
+   "rms_eh": 0.013187952985214604,
+   "max_eh": 0.0878,
+   "vx_mean": 20.59601655488707,
+   "vx_max": 27.7751
+  },
+  "solve": {
+   "mean": 0.8429054640497089,
+   "med": 0.7933,
+   "p95": 1.191349999999998,
+   "p99": 1.402815,
+   "max": 4.6236,
+   "n": 20278
+  },
+  "mpc_ey_rms_100s": [
+   0.051,
+   0.049,
+   0.046,
+   0.049,
+   0.02
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.10302994400709832,
+  "steer_rate_max": 3.378061224487871,
+  "steer_rms": 0.01618667392906542,
+  "steer_abs_max": 0.09166,
+  "itae_mpc_sim": 10500.074822702882,
+  "dwell_s": {
+   "RUNNING_PP": [
+    42.24
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    405.54
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   156.12087035179138,
+   142.70073652267456,
+   142.68058800697327
+  ],
+  "handover": {
+   "jump": 0.035195810720324516,
+   "v0": 11.000317573547363,
+   "v1": 8.786760330200195,
+   "n": 51,
+   "dur": 0.9999322891235352
+  },
+  "recuts": 29,
+  "ceiling_over_plant": [
+   1.0,
+   1.0
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.9,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.75,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   6.87
+  ],
+  "lateral_cap_min": 4.32,
+  "refpeak_first_last": [
+   4.98,
+   4.32
+  ],
+  "sources": {
+   "D only": 28
+  },
+  "first_identified_recut_t": 44.84,
+  "acm_accepted": 14,
+  "acm_rejected": 0,
+  "mpc_updated": 14,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.048585888323624184,
+   "max_rho": 0.6290956749672346,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 4.32,
+   "steer_rate_rms": 0.10302994400709832,
+   "vx_mean": 20.59601655488707,
+   "third_lap_end_s": 451.0241
+  }
+ },
+ "oracle-decay-mu": {
+  "run_end_s": 1198.0506,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.93,
+    "RUNNING_PP"
+   ],
+   [
+    44.79,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    45.79,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2093,
+   "rms_ey": 0.5002141799555181,
+   "med": 0.00712,
+   "p95": 0.3373719999999959,
+   "max": 2.7056,
+   "rms_eh": 0.04326912105183307,
+   "max_eh": 0.32381,
+   "vx_mean": 10.504958528428093,
+   "vx_max": 11.0545
+  },
+  "RUNNING_MPC": {
+   "n": 57614,
+   "rms_ey": 6.20985488236935,
+   "med": 6.31646,
+   "p95": 6.33198,
+   "max": 15.22409,
+   "rms_eh": 3.011450178470175,
+   "max_eh": 3.13986,
+   "vx_mean": 0.8021905682646578,
+   "vx_max": 27.7729
+  },
+  "solve": {
+   "mean": 1.1642222098795434,
+   "med": 1.0746,
+   "p95": 1.7807049999999995,
+   "p99": 2.1046,
+   "max": 11.3423,
+   "n": 57614
+  },
+  "mpc_ey_rms_100s": [
+   4.928,
+   6.311,
+   6.311,
+   6.312,
+   6.313,
+   6.316,
+   6.318
+  ],
+  "first_ey_gt_1m_mpc": 90.7272,
+  "frac_mpc_ey_gt_1m": 0.9601832887839761,
+  "steer_rate_rms": 0.10248269919128215,
+  "steer_rate_max": 3.3732323232317114,
+  "steer_rms": 0.27327873257864965,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 16758731.426664546,
+  "dwell_s": {
+   "RUNNING_PP": [
+    41.86
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    1152.26
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [],
+  "handover": {
+   "jump": 0.028420371934771538,
+   "v0": 11.000371932983398,
+   "v1": 8.952162742614746,
+   "n": 50,
+   "dur": 0.979895830154419
+  },
+  "recuts": 79,
+  "ceiling_over_plant": [
+   0.749,
+   1.142
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.6,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.26,
+   0.75
+  ],
+  "shape_set": [
+   0.26,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   6.56,
+   6.35,
+   4.61,
+   4.45,
+   4.3,
+   4.15,
+   3.99,
+   3.92
+  ],
+  "lateral_cap_min": 0.85,
+  "refpeak_first_last": [
+   4.98,
+   0.85
+  ],
+  "sources": {
+   "D only": 78
+  },
+  "first_identified_recut_t": 44.72,
+  "plant_mu_at_departure": 0.6364909599999999,
+  "acm_accepted": 39,
+  "acm_rejected": 0,
+  "mpc_updated": 39,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "17281",
+    "16038",
+    "understeering",
+    ""
+   ],
+   [
+    "17317",
+    "16071",
+    "understeering",
+    ""
+   ],
+   [
+    "17653",
+    "16383",
+    "understeering",
+    ""
+   ],
+   [
+    "17686",
+    "16414",
+    "understeering",
+    ""
+   ],
+   [
+    "17719",
+    "16444",
+    "understeering",
+    ""
+   ],
+   [
+    "17753",
+    "16476",
+    "understeering",
+    ""
+   ],
+   [
+    "17787",
+    "16507",
+    "understeering",
+    ""
+   ],
+   [
+    "16917",
+    "15700",
+    "understeering",
+    ""
+   ],
+   [
+    "15902",
+    "14758",
+    "understeering",
+    ""
+   ],
+   [
+    "14150",
+    "13132",
+    "understeering",
+    ""
+   ],
+   [
+    "13005",
+    "12069",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.06583910264141374,
+   "max_rho": 0.6483838843713667,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.639015876590262,
+   "min_lateral_cap": 0.85,
+   "steer_rate_rms": 0.22074901737068234,
+   "vx_mean": 19.965473742768133,
+   "third_lap_end_s": null
+  }
+ },
+ "oracle-decay-mu-v2": {
+  "run_end_s": 898.7038,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.32,
+    "RUNNING_PP"
+   ],
+   [
+    44.82,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    45.84,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2075,
+   "rms_ey": 0.40593284511870764,
+   "med": 0.0068,
+   "p95": 0.022020999999999975,
+   "max": 2.89502,
+   "rms_eh": 0.04377405613825592,
+   "max_eh": 0.35557,
+   "vx_mean": 10.71479291566265,
+   "vx_max": 11.0297
+  },
+  "RUNNING_MPC": {
+   "n": 42644,
+   "rms_ey": 5.447955538669772,
+   "med": 5.56067,
+   "p95": 5.73057,
+   "max": 5.90466,
+   "rms_eh": 1.3521405154046906,
+   "max_eh": 3.12725,
+   "vx_mean": 1.0798025419754245,
+   "vx_max": 27.776
+  },
+  "solve": {
+   "mean": 1.1330236586624145,
+   "med": 1.0615,
+   "p95": 1.7071799999999988,
+   "p99": 1.9797689999999994,
+   "max": 3.3428,
+   "n": 42644
+  },
+  "mpc_ey_rms_100s": [
+   4.058,
+   5.729,
+   5.701,
+   5.595,
+   5.561,
+   5.561,
+   5.561
+  ],
+  "first_ey_gt_1m_mpc": 90.7203,
+  "frac_mpc_ey_gt_1m": 0.945689897758184,
+  "steer_rate_rms": 0.10258745999050592,
+  "steer_rate_max": 3.373999999998274,
+  "steer_rms": 0.2714144384806047,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 8093892.807766993,
+  "dwell_s": {
+   "RUNNING_PP": [
+    41.5
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    852.86
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [],
+  "handover": {
+   "jump": 0.013305619359016418,
+   "v0": 10.999115943908691,
+   "v1": 9.084640502929688,
+   "n": 51,
+   "dur": 0.9999911785125732
+  },
+  "recuts": 62,
+  "ceiling_over_plant": [
+   0.749,
+   1.142
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.5,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.75,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   6.56,
+   6.35,
+   6.15,
+   5.32,
+   5.12,
+   4.91,
+   4.7,
+   4.5,
+   4.45,
+   4.3,
+   4.29,
+   4.15,
+   4.09,
+   3.92
+  ],
+  "lateral_cap_min": 2.47,
+  "refpeak_first_last": [
+   4.98,
+   2.47
+  ],
+  "sources": {
+   "D only": 61
+  },
+  "first_identified_recut_t": 44.82,
+  "plant_mu_at_departure": 0.63649579,
+  "acm_accepted": 29,
+  "acm_rejected": 0,
+  "mpc_updated": 29,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.06267574579929086,
+   "max_rho": 0.6484771614174031,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6390110274667761,
+   "min_lateral_cap": 2.47,
+   "steer_rate_rms": 0.1891183266101557,
+   "vx_mean": 20.118155659536544,
+   "third_lap_end_s": null
+  }
+ },
+ "oracle-decay-mu-v2-r2": {
+  "run_end_s": 898.7036,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.9,
+    "RUNNING_PP"
+   ],
+   [
+    44.78,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    45.8,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2094,
+   "rms_ey": 0.418667561343939,
+   "med": 0.00714,
+   "p95": 0.024540999999999938,
+   "max": 2.74407,
+   "rms_eh": 0.041903646686027134,
+   "max_eh": 0.32135,
+   "vx_mean": 10.645719961795606,
+   "vx_max": 11.0273
+  },
+  "RUNNING_MPC": {
+   "n": 42646,
+   "rms_ey": 1.4250617914999912,
+   "med": 1.0793,
+   "p95": 1.07936,
+   "max": 14.41957,
+   "rms_eh": 1.1329892707692502,
+   "max_eh": 3.13673,
+   "vx_mean": 7.482814981475403,
+   "vx_max": 27.7774
+  },
+  "solve": {
+   "mean": 1.0187725859400645,
+   "med": 1.0492,
+   "p95": 1.6412,
+   "p99": 1.7756,
+   "max": 5.0869,
+   "n": 42646
+  },
+  "mpc_ey_rms_100s": [
+   0.043,
+   0.037,
+   0.028,
+   3.47,
+   1.079,
+   1.079,
+   1.079
+  ],
+  "first_ey_gt_1m_mpc": 382.2615,
+  "frac_mpc_ey_gt_1m": 0.6030811799465366,
+  "steer_rate_rms": 0.13275722242110527,
+  "steer_rate_max": 2.8600000000026014,
+  "steer_rms": 0.21718268386069042,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 1490712.5393983491,
+  "dwell_s": {
+   "RUNNING_PP": [
+    41.88
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    852.9
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   160.22069883346558,
+   156.68071627616882
+  ],
+  "handover": {
+   "jump": 0.013095967471599579,
+   "v0": 10.998188018798828,
+   "v1": 9.608488082885742,
+   "n": 51,
+   "dur": 0.9996452331542969
+  },
+  "recuts": 59,
+  "ceiling_over_plant": [
+   0.999,
+   1.142
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.3,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.75,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   1.0,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   6.56,
+   6.35,
+   6.15,
+   5.94,
+   5.73,
+   5.53,
+   5.32,
+   5.12,
+   4.91,
+   4.7,
+   4.5,
+   4.29,
+   4.09,
+   3.92
+  ],
+  "lateral_cap_min": 2.47,
+  "refpeak_first_last": [
+   4.98,
+   2.47
+  ],
+  "sources": {
+   "D only": 58
+  },
+  "first_identified_recut_t": 44.78,
+  "plant_mu_at_departure": 0.43241694999999997,
+  "acm_accepted": 29,
+  "acm_rejected": 0,
+  "mpc_updated": 29,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ],
+   [
+    "18281",
+    "17279",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.06162816766250859,
+   "max_rho": 0.6591339412129493,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6364906782635722,
+   "min_lateral_cap": 2.47,
+   "steer_rate_rms": 0.10895196332463,
+   "vx_mean": 18.781313285383103,
+   "third_lap_end_s": null
+  }
+ },
+ "ours": {
+  "run_end_s": 474.6147,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.26,
+    "RUNNING_PP"
+   ],
+   [
+    63.3,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    64.32,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3002,
+   "rms_ey": 0.42396885388582073,
+   "med": 0.007025,
+   "p95": 0.03547949999999982,
+   "max": 2.7056,
+   "rms_eh": 0.03604568419751739,
+   "max_eh": 0.31374,
+   "vx_mean": 10.645195869420387,
+   "vx_max": 11.0316
+  },
+  "RUNNING_MPC": {
+   "n": 20516,
+   "rms_ey": 0.05232028934183391,
+   "med": 0.01798,
+   "p95": 0.12791,
+   "max": 0.2591,
+   "rms_eh": 0.01273609406856046,
+   "max_eh": 0.06593,
+   "vx_mean": 20.493235304152858,
+   "vx_max": 27.7752
+  },
+  "solve": {
+   "mean": 0.8697932491713785,
+   "med": 0.7866,
+   "p95": 1.3082,
+   "p99": 1.5550249999999992,
+   "max": 9.6255,
+   "n": 20516
+  },
+  "mpc_ey_rms_100s": [
+   0.085,
+   0.038,
+   0.03,
+   0.037,
+   0.052
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.07274067330104442,
+  "steer_rate_max": 2.759405940595637,
+  "steer_rms": 0.015533962031747806,
+  "steer_abs_max": 0.09083,
+  "itae_mpc_sim": 8956.922115136602,
+  "dwell_s": {
+   "RUNNING_PP": [
+    60.04
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    410.29
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   161.7601249217987,
+   143.51831769943237,
+   147.07543540000916
+  ],
+  "handover": {
+   "jump": 6.015015242155641e-05,
+   "v0": 10.999485969543457,
+   "v1": 21.589107513427734,
+   "n": 51,
+   "dur": 1.000596284866333
+  },
+  "recuts": 103,
+  "ceiling_over_plant": [
+   0.949,
+   1.437
+  ],
+  "cap_over_plant_max": 0.947,
+  "refpeak_over_plant_max": 0.725,
+  "refpeak_over_plant_argmax": [
+   -0.6,
+   0.72520751419834
+  ],
+  "util_range": [
+   0.62,
+   0.75
+  ],
+  "shape_set": [
+   0.7,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.72,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.83,
+   7.61,
+   7.43,
+   7.25,
+   7.08
+  ],
+  "lateral_cap_min": 3.53,
+  "refpeak_first_last": [
+   4.98,
+   4.1
+  ],
+  "sources": {
+   "fast mu live": 84,
+   "fast mu held": 16,
+   "D only": 2
+  },
+  "first_identified_recut_t": 63.32,
+  "acm_accepted": 7,
+  "acm_rejected": 0,
+  "mpc_updated": 7,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14055",
+    "15437",
+    "understeering",
+    ""
+   ],
+   [
+    "16281",
+    "15793",
+    "understeering",
+    ""
+   ],
+   [
+    "16871",
+    "16486",
+    "understeering",
+    ""
+   ],
+   [
+    "17045",
+    "17050",
+    "understeering",
+    ""
+   ],
+   [
+    "16547",
+    "16373",
+    "understeering",
+    ""
+   ],
+   [
+    "16823",
+    "16754",
+    "understeering",
+    ""
+   ],
+   [
+    "16151",
+    "16068",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05232028934183391,
+   "max_rho": 0.72520751419834,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 3.53,
+   "steer_rate_rms": 0.07274067330104442,
+   "vx_mean": 20.493235304152858,
+   "third_lap_end_s": 462.4947
+  }
+ },
+ "ours-decay-mu": {
+  "run_end_s": 509.3353,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.9,
+    "RUNNING_PP"
+   ],
+   [
+    62.02,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    63.04,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2956,
+   "rms_ey": 0.4265661544152621,
+   "med": 0.00719,
+   "p95": 0.0371225,
+   "max": 2.7056,
+   "rms_eh": 0.03638637920352374,
+   "max_eh": 0.32083,
+   "vx_mean": 10.642452672530448,
+   "vx_max": 11.0358
+  },
+  "RUNNING_MPC": {
+   "n": 22316,
+   "rms_ey": 0.05080690403075508,
+   "med": 0.01611,
+   "p95": 0.11574,
+   "max": 0.3752,
+   "rms_eh": 0.012424986624886454,
+   "max_eh": 0.08346,
+   "vx_mean": 18.661123467467288,
+   "vx_max": 27.7764
+  },
+  "solve": {
+   "mean": 0.8344897114178168,
+   "med": 0.7553,
+   "p95": 1.2267,
+   "p99": 1.478404999999998,
+   "max": 9.4719,
+   "n": 22316
+  },
+  "mpc_ey_rms_100s": [
+   0.069,
+   0.036,
+   0.037,
+   0.054,
+   0.051
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.08471722798724733,
+  "steer_rate_max": 3.055555555559387,
+  "steer_rms": 0.015587234200364992,
+  "steer_abs_max": 0.08848,
+  "itae_mpc_sim": 11369.633220620373,
+  "dwell_s": {
+   "RUNNING_PP": [
+    59.12
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    446.3
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   166.3399622440338,
+   155.09859681129456,
+   168.01749467849731
+  ],
+  "handover": {
+   "jump": 0.00023606116883456707,
+   "v0": 10.99831771850586,
+   "v1": 22.134016036987305,
+   "n": 51,
+   "dur": 1.0001509189605713
+  },
+  "recuts": 101,
+  "ceiling_over_plant": [
+   0.936,
+   1.532
+  ],
+  "cap_over_plant_max": 0.959,
+  "refpeak_over_plant_max": 0.773,
+  "refpeak_over_plant_argmax": [
+   62.0,
+   0.7731605595905483
+  ],
+  "util_range": [
+   0.64,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.66,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.77,
+   6.21,
+   5.75,
+   5.63,
+   5.14,
+   4.82,
+   4.39
+  ],
+  "lateral_cap_min": 2.15,
+  "refpeak_first_last": [
+   4.98,
+   2.15
+  ],
+  "sources": {
+   "fast mu live": 84,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 62.02,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14288",
+    "15502",
+    "understeering",
+    ""
+   ],
+   [
+    "16343",
+    "15789",
+    "understeering",
+    ""
+   ],
+   [
+    "16759",
+    "16645",
+    "understeering",
+    ""
+   ],
+   [
+    "16704",
+    "16096",
+    "understeering",
+    ""
+   ],
+   [
+    "15964",
+    "15739",
+    "understeering",
+    ""
+   ],
+   [
+    "15081",
+    "14725",
+    "understeering",
+    ""
+   ],
+   [
+    "15008",
+    "17253",
+    "understeering",
+    ""
+   ],
+   [
+    "17010",
+    "16614",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05080690403075508,
+   "max_rho": 0.7839740523691187,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.15,
+   "steer_rate_rms": 0.08471722798724733,
+   "vx_mean": 18.661123467467288,
+   "third_lap_end_s": 499.2156
+  }
+ },
+ "ours-decay-mu-r2": {
+  "run_end_s": 1213.1215,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.41,
+    "RUNNING_PP"
+   ],
+   [
+    79.05,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    80.07,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3781,
+   "rms_ey": 0.304103200060724,
+   "med": 0.00488,
+   "p95": 0.01934,
+   "max": 2.53791,
+   "rms_eh": 0.030677532114666426,
+   "max_eh": 0.30184,
+   "vx_mean": 10.796488204178791,
+   "vx_max": 11.0372
+  },
+  "RUNNING_MPC": {
+   "n": 56654,
+   "rms_ey": 11.176193836182025,
+   "med": 6.5859000000000005,
+   "p95": 19.714455499999993,
+   "max": 38.68969,
+   "rms_eh": 1.3436116402126073,
+   "max_eh": 3.14158,
+   "vx_mean": 6.106445424859674,
+   "vx_max": 27.7759
+  },
+  "solve": {
+   "mean": 1.143414219649098,
+   "med": 1.0495,
+   "p95": 1.9987,
+   "p99": 2.6058870000000027,
+   "max": 12.8095,
+   "n": 56654
+  },
+  "mpc_ey_rms_100s": [
+   0.07,
+   0.042,
+   0.033,
+   15.905,
+   9.933,
+   10.629,
+   13.764
+  ],
+  "first_ey_gt_1m_mpc": 398.3495,
+  "frac_mpc_ey_gt_1m": 0.6837822572104353,
+  "steer_rate_rms": 0.46514217545603986,
+  "steer_rate_max": 4.9751243781060985,
+  "steer_rms": 0.2222726527076253,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 27734603.582078576,
+  "dwell_s": {
+   "RUNNING_PP": [
+    75.64
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1133.05
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   179.21849846839905,
+   153.15849566459656
+  ],
+  "handover": {
+   "jump": 0.00042336874321335927,
+   "v0": 10.9998779296875,
+   "v1": 19.913909912109375,
+   "n": 51,
+   "dur": 0.999903678894043
+  },
+  "recuts": 294,
+  "ceiling_over_plant": [
+   1.04,
+   1.561
+  ],
+  "cap_over_plant_max": 0.977,
+  "refpeak_over_plant_max": 0.926,
+  "refpeak_over_plant_argmax": [
+   500.9,
+   0.926168632590651
+  ],
+  "util_range": [
+   0.5,
+   0.75
+  ],
+  "shape_set": [
+   0.59,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.67,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.57,
+   6.37,
+   6.02,
+   5.59,
+   5.23,
+   5.17,
+   5.06,
+   4.92,
+   4.89,
+   4.88,
+   4.86,
+   4.83,
+   4.82,
+   4.81,
+   4.77,
+   4.76
+  ],
+  "lateral_cap_min": 2.55,
+  "refpeak_first_last": [
+   4.98,
+   2.96
+  ],
+  "sources": {
+   "fast mu live": 250,
+   "fast mu held": 41,
+   "D only": 2
+  },
+  "first_identified_recut_t": 79.01,
+  "plant_mu_at_departure": 0.42115535,
+  "acm_accepted": 19,
+  "acm_rejected": 0,
+  "mpc_updated": 19,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "13623",
+    "14415",
+    "understeering",
+    ""
+   ],
+   [
+    "16161",
+    "15755",
+    "understeering",
+    ""
+   ],
+   [
+    "16442",
+    "16366",
+    "understeering",
+    ""
+   ],
+   [
+    "16864",
+    "16717",
+    "understeering",
+    ""
+   ],
+   [
+    "15959",
+    "15732",
+    "understeering",
+    ""
+   ],
+   [
+    "15675",
+    "15270",
+    "understeering",
+    ""
+   ],
+   [
+    "13548",
+    "15189",
+    "understeering",
+    ""
+   ],
+   [
+    "13620",
+    "14362",
+    "understeering",
+    ""
+   ],
+   [
+    "15214",
+    "19571",
+    "understeering",
+    ""
+   ],
+   [
+    "15025",
+    "16161",
+    "understeering",
+    ""
+   ],
+   [
+    "17472",
+    "17323",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.06242711267502127,
+   "max_rho": 0.7671062600331064,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6849756074383262,
+   "min_lateral_cap": 2.55,
+   "steer_rate_rms": 0.07828209545692855,
+   "vx_mean": 18.707137369611665,
+   "third_lap_end_s": null
+  }
+ },
+ "ours-decay-mu-r3": {
+  "run_end_s": 1209.7188,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.45,
+    "RUNNING_PP"
+   ],
+   [
+    67.39,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    68.39,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3197,
+   "rms_ey": 0.3427594509886024,
+   "med": 0.00635,
+   "p95": 0.020495999999999966,
+   "max": 2.73294,
+   "rms_eh": 0.034942949571293284,
+   "max_eh": 0.33367,
+   "vx_mean": 10.756053800437911,
+   "vx_max": 11.043
+  },
+  "RUNNING_MPC": {
+   "n": 57068,
+   "rms_ey": 5.325148954390013,
+   "med": 6.41644,
+   "p95": 6.41874,
+   "max": 8.33459,
+   "rms_eh": 2.5802706863707985,
+   "max_eh": 3.13267,
+   "vx_mean": 5.639097262914418,
+   "vx_max": 27.7782
+  },
+  "solve": {
+   "mean": 1.0519815535851966,
+   "med": 1.0133,
+   "p95": 1.6465,
+   "p99": 1.9774,
+   "max": 11.2696,
+   "n": 57068
+  },
+  "mpc_ey_rms_100s": [
+   0.084,
+   1.284,
+   0.081,
+   4.086,
+   6.418,
+   6.418,
+   6.419
+  ],
+  "first_ey_gt_1m_mpc": 251.7883,
+  "frac_mpc_ey_gt_1m": 0.6951005817621083,
+  "steer_rate_rms": 0.12763973977930665,
+  "steer_rate_max": 4.950495049507783,
+  "steer_rms": 0.23278655029181078,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 15101915.717073023,
+  "dwell_s": {
+   "RUNNING_PP": [
+    63.94
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    1141.33
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   170.93831777572632,
+   172.059011220932
+  ],
+  "handover": {
+   "jump": 8.158001583069563e-05,
+   "v0": 10.999565124511719,
+   "v1": 20.040884017944336,
+   "n": 50,
+   "dur": 0.9802849292755127
+  },
+  "recuts": 103,
+  "ceiling_over_plant": [
+   1.022,
+   1.541
+  ],
+  "cap_over_plant_max": 0.965,
+  "refpeak_over_plant_max": 0.869,
+  "refpeak_over_plant_argmax": [
+   485.3,
+   0.8685331972963354
+  ],
+  "util_range": [
+   0.6,
+   0.75
+  ],
+  "shape_set": [
+   0.63,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.73,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.03,
+   6.56,
+   6.34,
+   5.83,
+   5.12,
+   5.0,
+   4.75,
+   4.74,
+   4.73,
+   4.7,
+   4.65,
+   4.64,
+   4.62,
+   4.61,
+   4.55,
+   4.42,
+   4.41,
+   4.36
+  ],
+  "lateral_cap_min": 2.68,
+  "refpeak_first_last": [
+   4.98,
+   2.91
+  ],
+  "sources": {
+   "fast mu live": 54,
+   "fast mu held": 46,
+   "D only": 2
+  },
+  "first_identified_recut_t": 67.35,
+  "plant_mu_at_departure": 0.52374819,
+  "acm_accepted": 20,
+  "acm_rejected": 0,
+  "mpc_updated": 20,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12758",
+    "13553",
+    "understeering",
+    ""
+   ],
+   [
+    "16199",
+    "15824",
+    "understeering",
+    ""
+   ],
+   [
+    "16999",
+    "16788",
+    "understeering",
+    ""
+   ],
+   [
+    "16767",
+    "16276",
+    "understeering",
+    ""
+   ],
+   [
+    "11351",
+    "13868",
+    "understeering",
+    ""
+   ],
+   [
+    "15967",
+    "15333",
+    "understeering",
+    ""
+   ],
+   [
+    "17346",
+    "18236",
+    "understeering",
+    ""
+   ],
+   [
+    "14940",
+    "14782",
+    "understeering",
+    ""
+   ],
+   [
+    "15292",
+    "14464",
+    "understeering",
+    ""
+   ],
+   [
+    "15280",
+    "15036",
+    "understeering",
+    ""
+   ],
+   [
+    "15746",
+    "14735",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.07033022317777436,
+   "max_rho": 0.7875243986130289,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6792566274146448,
+   "min_lateral_cap": 2.68,
+   "steer_rate_rms": 0.12675641160031464,
+   "vx_mean": 19.461255834242095,
+   "third_lap_end_s": null
+  }
+ },
+ "ours-decay-mu-r4": {
+  "run_end_s": 517.6747,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.16,
+    "RUNNING_PP"
+   ],
+   [
+    66.98,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    68.0,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3191,
+   "rms_ey": 0.33045203352811175,
+   "med": 0.0065,
+   "p95": 0.019535,
+   "max": 2.79327,
+   "rms_eh": 0.03588320394317099,
+   "max_eh": 0.34948,
+   "vx_mean": 10.787510592290818,
+   "vx_max": 11.0482
+  },
+  "RUNNING_MPC": {
+   "n": 22485,
+   "rms_ey": 0.040631030110669424,
+   "med": 0.01497,
+   "p95": 0.08536599999999998,
+   "max": 0.46153,
+   "rms_eh": 0.01176800990190642,
+   "max_eh": 0.08781,
+   "vx_mean": 18.44487369357349,
+   "vx_max": 27.7821
+  },
+  "solve": {
+   "mean": 0.8331141383144319,
+   "med": 0.7544,
+   "p95": 1.2186599999999999,
+   "p99": 1.5125,
+   "max": 12.6285,
+   "n": 22485
+  },
+  "mpc_ey_rms_100s": [
+   0.052,
+   0.03,
+   0.031,
+   0.046,
+   0.039
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.06250841428417435,
+  "steer_rate_max": 2.8115577889457546,
+  "steer_rms": 0.015607339518747513,
+  "steer_abs_max": 0.09135,
+  "itae_mpc_sim": 9411.70177948124,
+  "dwell_s": {
+   "RUNNING_PP": [
+    63.82
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    449.68
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   169.51825881004333,
+   157.93845176696777,
+   169.51809525489807
+  ],
+  "handover": {
+   "jump": 0.00017628112982492894,
+   "v0": 10.999310493469238,
+   "v1": 22.55707359313965,
+   "n": 51,
+   "dur": 1.000079870223999
+  },
+  "recuts": 81,
+  "ceiling_over_plant": [
+   0.92,
+   1.54
+  ],
+  "cap_over_plant_max": 0.965,
+  "refpeak_over_plant_max": 0.777,
+  "refpeak_over_plant_argmax": [
+   67.0,
+   0.7772555090339275
+  ],
+  "util_range": [
+   0.64,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.7,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.97,
+   5.87,
+   5.4,
+   4.8,
+   4.78,
+   4.28
+  ],
+  "lateral_cap_min": 2.26,
+  "refpeak_first_last": [
+   4.98,
+   2.26
+  ],
+  "sources": {
+   "fast mu live": 64,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 66.96,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15359",
+    "15636",
+    "understeering",
+    ""
+   ],
+   [
+    "16201",
+    "15666",
+    "understeering",
+    ""
+   ],
+   [
+    "17042",
+    "16371",
+    "understeering",
+    ""
+   ],
+   [
+    "16856",
+    "16370",
+    "understeering",
+    ""
+   ],
+   [
+    "16280",
+    "15589",
+    "understeering",
+    ""
+   ],
+   [
+    "16143",
+    "14952",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "16370",
+    "17554",
+    "understeering",
+    ""
+   ],
+   [
+    "16830",
+    "16732",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.040631030110669424,
+   "max_rho": 0.7869681446130569,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.26,
+   "steer_rate_rms": 0.06250841428417435,
+   "vx_mean": 18.44487369357349,
+   "third_lap_end_s": 506.2946
+  }
+ },
+ "ours-decay-mu-r5": {
+  "run_end_s": 1211.4596,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.94,
+    "RUNNING_PP"
+   ],
+   [
+    68.58,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    69.6,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3282,
+   "rms_ey": 0.4013874519995227,
+   "med": 0.0064150000000000006,
+   "p95": 0.03548199999999997,
+   "max": 2.7056,
+   "rms_eh": 0.03501902545147414,
+   "max_eh": 0.32823,
+   "vx_mean": 10.682073065204145,
+   "vx_max": 11.048
+  },
+  "RUNNING_MPC": {
+   "n": 57094,
+   "rms_ey": 23.70815576889255,
+   "med": 26.26753,
+   "p95": 26.318043499999998,
+   "max": 26.32371,
+   "rms_eh": 1.3572523028955812,
+   "max_eh": 3.12867,
+   "vx_mean": 3.1787124076085056,
+   "vx_max": 27.7741
+  },
+  "solve": {
+   "mean": 1.3217739289592603,
+   "med": 1.2319,
+   "p95": 2.0671,
+   "p99": 2.4559,
+   "max": 18.8097,
+   "n": 57094
+  },
+  "mpc_ey_rms_100s": [
+   0.088,
+   1.824,
+   24.487,
+   26.248,
+   26.256,
+   26.266,
+   26.275
+  ],
+  "first_ey_gt_1m_mpc": 252.2558,
+  "frac_mpc_ey_gt_1m": 0.8380565383402809,
+  "steer_rate_rms": 0.13343995558546182,
+  "steer_rate_max": 3.102020202024092,
+  "steer_rms": 0.2550867166427536,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 66276310.08400599,
+  "dwell_s": {
+   "RUNNING_PP": [
+    65.64
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    1141.86
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   171.45964074134827
+  ],
+  "handover": {
+   "jump": 0.00021892826771363616,
+   "v0": 11.000225067138672,
+   "v1": 20.417877197265625,
+   "n": 51,
+   "dur": 0.9996411800384521
+  },
+  "recuts": 97,
+  "ceiling_over_plant": [
+   1.016,
+   1.855
+  ],
+  "cap_over_plant_max": 1.15,
+  "refpeak_over_plant_max": 1.15,
+  "refpeak_over_plant_argmax": [
+   503.2,
+   1.1504295907965634
+  ],
+  "util_range": [
+   0.57,
+   0.75
+  ],
+  "shape_set": [
+   0.63,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.69,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.16,
+   6.79,
+   6.67,
+   6.61,
+   6.47,
+   6.37,
+   6.27,
+   6.18,
+   6.03,
+   5.91,
+   5.87,
+   5.8,
+   5.68,
+   5.63,
+   5.6,
+   5.44,
+   5.28
+  ],
+  "lateral_cap_min": 3.27,
+  "refpeak_first_last": [
+   4.98,
+   3.27
+  ],
+  "sources": {
+   "fast mu live": 58,
+   "fast mu held": 36,
+   "D only": 2
+  },
+  "first_identified_recut_t": 68.6,
+  "plant_mu_at_departure": 0.5234209400000001,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12802",
+    "13591",
+    "understeering",
+    ""
+   ],
+   [
+    "16105",
+    "15685",
+    "understeering",
+    ""
+   ],
+   [
+    "16874",
+    "16384",
+    "understeering",
+    ""
+   ],
+   [
+    "16396",
+    "16433",
+    "understeering",
+    ""
+   ],
+   [
+    "13615",
+    "14694",
+    "understeering",
+    ""
+   ],
+   [
+    "13734",
+    "14611",
+    "understeering",
+    ""
+   ],
+   [
+    "13814",
+    "14606",
+    "understeering",
+    ""
+   ],
+   [
+    "13917",
+    "14803",
+    "understeering",
+    ""
+   ],
+   [
+    "14003",
+    "14968",
+    "understeering",
+    ""
+   ],
+   [
+    "14108",
+    "15326",
+    "understeering",
+    ""
+   ],
+   [
+    "14427",
+    "15364",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.07256807704750412,
+   "max_rho": 0.7877516042433649,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.666048731659473,
+   "min_lateral_cap": 3.27,
+   "steer_rate_rms": 0.11790741784336038,
+   "vx_mean": 19.401427154275705,
+   "third_lap_end_s": null
+  }
+ },
+ "ours-decay-mu-r6": {
+  "run_end_s": 508.0674,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.72,
+    "RUNNING_PP"
+   ],
+   [
+    68.39,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    69.41,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3283,
+   "rms_ey": 0.40859719727835664,
+   "med": 0.00636,
+   "p95": 0.02896,
+   "max": 2.7056,
+   "rms_eh": 0.034656582974030806,
+   "max_eh": 0.31801,
+   "vx_mean": 10.673165763021625,
+   "vx_max": 11.0353
+  },
+  "RUNNING_MPC": {
+   "n": 21934,
+   "rms_ey": 0.05226313905615427,
+   "med": 0.01678,
+   "p95": 0.12012,
+   "max": 0.40824,
+   "rms_eh": 0.01241381981370365,
+   "max_eh": 0.06612,
+   "vx_mean": 18.922461137959335,
+   "vx_max": 27.7773
+  },
+  "solve": {
+   "mean": 0.9647068842892312,
+   "med": 0.88945,
+   "p95": 1.4509,
+   "p99": 1.7309,
+   "max": 9.3499,
+   "n": 21934
+  },
+  "mpc_ey_rms_100s": [
+   0.074,
+   0.038,
+   0.033,
+   0.059,
+   0.038
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.08244383234540228,
+  "steer_rate_max": 2.552499999998694,
+  "steer_rms": 0.015564348728729482,
+  "steer_abs_max": 0.11524,
+  "itae_mpc_sim": 10590.780787004485,
+  "dwell_s": {
+   "RUNNING_PP": [
+    65.66
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    438.66
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   169.30097079277039,
+   152.42074012756348,
+   163.56103801727295
+  ],
+  "handover": {
+   "jump": 0.0003234106370655354,
+   "v0": 11.000604629516602,
+   "v1": 22.609886169433594,
+   "n": 51,
+   "dur": 0.9998898506164551
+  },
+  "recuts": 83,
+  "ceiling_over_plant": [
+   0.954,
+   1.543
+  ],
+  "cap_over_plant_max": 0.966,
+  "refpeak_over_plant_max": 0.809,
+  "refpeak_over_plant_argmax": [
+   398.5,
+   0.808674126853104
+  ],
+  "util_range": [
+   0.66,
+   0.75
+  ],
+  "shape_set": [
+   0.74,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.68,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.8,
+   5.91,
+   5.89,
+   5.56,
+   4.53
+  ],
+  "lateral_cap_min": 1.99,
+  "refpeak_first_last": [
+   4.98,
+   1.99
+  ],
+  "sources": {
+   "fast mu live": 67,
+   "fast mu held": 13,
+   "D only": 2
+  },
+  "first_identified_recut_t": 68.36,
+  "acm_accepted": 7,
+  "acm_rejected": 0,
+  "mpc_updated": 7,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14492",
+    "15691",
+    "understeering",
+    ""
+   ],
+   [
+    "16318",
+    "15786",
+    "understeering",
+    ""
+   ],
+   [
+    "16845",
+    "17126",
+    "understeering",
+    ""
+   ],
+   [
+    "16172",
+    "16380",
+    "understeering",
+    ""
+   ],
+   [
+    "16246",
+    "15669",
+    "understeering",
+    ""
+   ],
+   [
+    "16332",
+    "15670",
+    "understeering",
+    ""
+   ],
+   [
+    "15004",
+    "14407",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05226313905615427,
+   "max_rho": 0.8233843283543706,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 1.99,
+   "steer_rate_rms": 0.08244383234540228,
+   "vx_mean": 18.922461137959335,
+   "third_lap_end_s": 494.9075
+  }
+ },
+ "ours-decay-mu-r7": {
+  "run_end_s": 519.7432,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.32,
+    "RUNNING_PP"
+   ],
+   [
+    64.18,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    65.2,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3043,
+   "rms_ey": 0.338189157154967,
+   "med": 0.00706,
+   "p95": 0.020171000000000036,
+   "max": 2.96443,
+   "rms_eh": 0.038734565046133894,
+   "max_eh": 0.39106,
+   "vx_mean": 10.812687282287218,
+   "vx_max": 11.0529
+  },
+  "RUNNING_MPC": {
+   "n": 22728,
+   "rms_ey": 0.04433323279961236,
+   "med": 0.01511,
+   "p95": 0.07805,
+   "max": 0.54876,
+   "rms_eh": 0.011776771626129213,
+   "max_eh": 0.10763,
+   "vx_mean": 18.271167075853572,
+   "vx_max": 27.7756
+  },
+  "solve": {
+   "mean": 0.8396103396691307,
+   "med": 0.7664,
+   "p95": 1.2121,
+   "p99": 1.4154,
+   "max": 13.1617,
+   "n": 22728
+  },
+  "mpc_ey_rms_100s": [
+   0.042,
+   0.039,
+   0.031,
+   0.044,
+   0.071
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.07210733915901392,
+  "steer_rate_max": 2.4348258706485675,
+  "steer_rms": 0.015667201895294282,
+  "steer_abs_max": 0.10372,
+  "itae_mpc_sim": 10485.428015619931,
+  "dwell_s": {
+   "RUNNING_PP": [
+    60.86
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    454.54
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   174.0208489894867,
+   156.0822446346283,
+   169.71896409988403
+  ],
+  "handover": {
+   "jump": 0.00019732461078092456,
+   "v0": 11.000056266784668,
+   "v1": 18.269947052001953,
+   "n": 51,
+   "dur": 0.999640941619873
+  },
+  "recuts": 78,
+  "ceiling_over_plant": [
+   1.007,
+   1.536
+  ],
+  "cap_over_plant_max": 0.962,
+  "refpeak_over_plant_max": 0.775,
+  "refpeak_over_plant_argmax": [
+   64.2,
+   0.7749592605878053
+  ],
+  "util_range": [
+   0.47,
+   0.75
+  ],
+  "shape_set": [
+   0.5,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.7,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.35,
+   6.7,
+   5.76,
+   5.33,
+   5.21,
+   4.88,
+   4.37
+  ],
+  "lateral_cap_min": 2.02,
+  "refpeak_first_last": [
+   4.98,
+   2.04
+  ],
+  "sources": {
+   "fast mu live": 61,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 64.2,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14451",
+    "14712",
+    "understeering",
+    ""
+   ],
+   [
+    "16283",
+    "16123",
+    "understeering",
+    ""
+   ],
+   [
+    "16328",
+    "16234",
+    "understeering",
+    ""
+   ],
+   [
+    "16839",
+    "16870",
+    "understeering",
+    ""
+   ],
+   [
+    "15629",
+    "15717",
+    "understeering",
+    ""
+   ],
+   [
+    "15924",
+    "15057",
+    "understeering",
+    ""
+   ],
+   [
+    "17542",
+    "17065",
+    "understeering",
+    ""
+   ],
+   [
+    "15245",
+    "14716",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.04433323279961236,
+   "max_rho": 0.7518183626506139,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.02,
+   "steer_rate_rms": 0.07210733915901392,
+   "vx_mean": 18.271167075853572,
+   "third_lap_end_s": 509.0834
+  }
+ },
+ "rrate1000-decay-mu": {
+  "run_end_s": 1211.8434,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.88,
+    "RUNNING_PP"
+   ],
+   [
+    65.36,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    66.36,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 3124,
+   "rms_ey": 0.40928906336172244,
+   "med": 0.00691,
+   "p95": 0.03466899999999968,
+   "max": 2.7056,
+   "rms_eh": 0.03576723207491595,
+   "max_eh": 0.32096,
+   "vx_mean": 10.668380473751599,
+   "vx_max": 11.0446
+  },
+  "RUNNING_MPC": {
+   "n": 57275,
+   "rms_ey": 27.878258978948384,
+   "med": 32.16936,
+   "p95": 37.0829,
+   "max": 37.74494,
+   "rms_eh": 2.241368124931871,
+   "max_eh": 3.13855,
+   "vx_mean": 5.727980982976867,
+   "vx_max": 27.7757
+  },
+  "solve": {
+   "mean": 1.2935947778262766,
+   "med": 1.2567,
+   "p95": 2.1056,
+   "p99": 2.5683,
+   "max": 13.4924,
+   "n": 57275
+  },
+  "mpc_ey_rms_100s": [
+   0.057,
+   0.041,
+   0.032,
+   17.156,
+   31.107,
+   31.979,
+   32.701
+  ],
+  "first_ey_gt_1m_mpc": 417.8999,
+  "frac_mpc_ey_gt_1m": 0.6920122217372326,
+  "steer_rate_rms": 0.1295340376456052,
+  "steer_rate_max": 3.2649484536074858,
+  "steer_rms": 0.23219849834912357,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 81080691.17140289,
+  "dwell_s": {
+   "RUNNING_PP": [
+    62.48
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    1145.49
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   174.7607545852661,
+   154.9605302810669
+  ],
+  "handover": {
+   "jump": 0.0004018286053906195,
+   "v0": 11.000152587890625,
+   "v1": 17.00481414794922,
+   "n": 50,
+   "dur": 0.9800136089324951
+  },
+  "recuts": 111,
+  "ceiling_over_plant": [
+   1.057,
+   1.538
+  ],
+  "cap_over_plant_max": 0.963,
+  "refpeak_over_plant_max": 0.902,
+  "refpeak_over_plant_argmax": [
+   499.5,
+   0.9020485253472894
+  ],
+  "util_range": [
+   0.41,
+   0.75
+  ],
+  "shape_set": [
+   0.43,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.81,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.73,
+   6.74,
+   5.8,
+   5.59,
+   5.13,
+   4.99,
+   4.93,
+   4.92,
+   4.91,
+   4.9,
+   4.87,
+   4.86,
+   4.85,
+   4.82,
+   4.81
+  ],
+  "lateral_cap_min": 2.59,
+  "refpeak_first_last": [
+   4.98,
+   3.0
+  ],
+  "sources": {
+   "fast mu live": 70,
+   "fast mu held": 38,
+   "D only": 2
+  },
+  "first_identified_recut_t": 65.3,
+  "plant_mu_at_departure": 0.40747007,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 0,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "15072",
+    "15073",
+    "understeering",
+    ""
+   ],
+   [
+    "16304",
+    "16086",
+    "understeering",
+    ""
+   ],
+   [
+    "16271",
+    "16203",
+    "understeering",
+    ""
+   ],
+   [
+    "16852",
+    "17094",
+    "understeering",
+    ""
+   ],
+   [
+    "16038",
+    "15732",
+    "understeering",
+    ""
+   ],
+   [
+    "15102",
+    "14694",
+    "understeering",
+    ""
+   ],
+   [
+    "15337",
+    "14061",
+    "OVERSTEERING",
+    ""
+   ],
+   [
+    "13663",
+    "15370",
+    "understeering",
+    ""
+   ],
+   [
+    "13673",
+    "15220",
+    "understeering",
+    ""
+   ],
+   [
+    "13679",
+    "15191",
+    "understeering",
+    ""
+   ],
+   [
+    "13028",
+    "13893",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.054062871221651806,
+   "max_rho": 0.7751831769651093,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.7505100866758553,
+   "min_lateral_cap": 2.59,
+   "steer_rate_rms": 0.1379147467398437,
+   "vx_mean": 18.48590409057291,
+   "third_lap_end_s": null
+  }
+ },
+ "rrate1000-decay-mu-r2": {
+  "run_end_s": 509.109,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.01,
+    "RUNNING_PP"
+   ],
+   [
+    62.83,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    63.85,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2991,
+   "rms_ey": 0.3465824422032909,
+   "med": 0.00696,
+   "p95": 0.02408,
+   "max": 2.96358,
+   "rms_eh": 0.03727440130183938,
+   "max_eh": 0.35849,
+   "vx_mean": 10.80710899364761,
+   "vx_max": 11.0281
+  },
+  "RUNNING_MPC": {
+   "n": 22264,
+   "rms_ey": 0.03588962416775137,
+   "med": 0.014825,
+   "p95": 0.07138,
+   "max": 0.30063,
+   "rms_eh": 0.011780004359057981,
+   "max_eh": 0.08892,
+   "vx_mean": 18.698491892741643,
+   "vx_max": 27.7761
+  },
+  "solve": {
+   "mean": 0.8322517606899029,
+   "med": 0.76235,
+   "p95": 1.2278,
+   "p99": 1.4085,
+   "max": 8.2261,
+   "n": 22264
+  },
+  "mpc_ey_rms_100s": [
+   0.037,
+   0.035,
+   0.029,
+   0.045,
+   0.027
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.1018902062878031,
+  "steer_rate_max": 3.099497487436109,
+  "steer_rms": 0.01566724788881092,
+  "steer_abs_max": 0.10194,
+  "itae_mpc_sim": 9299.044449103716,
+  "dwell_s": {
+   "RUNNING_PP": [
+    59.82
+   ],
+   "SWITCHING_TO_MPC": [
+    1.02
+   ],
+   "RUNNING_MPC": [
+    445.26
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   166.90052223205566,
+   155.0407738685608,
+   167.34066200256348
+  ],
+  "handover": {
+   "jump": 6.691495946142823e-05,
+   "v0": 11.00079345703125,
+   "v1": 22.4622745513916,
+   "n": 51,
+   "dur": 1.000072956085205
+  },
+  "recuts": 83,
+  "ceiling_over_plant": [
+   1.022,
+   1.534
+  ],
+  "cap_over_plant_max": 0.96,
+  "refpeak_over_plant_max": 0.774,
+  "refpeak_over_plant_argmax": [
+   62.8,
+   0.77376961906313
+  ],
+  "util_range": [
+   0.64,
+   0.75
+  ],
+  "shape_set": [
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.67,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.8,
+   6.53,
+   5.65,
+   4.94,
+   4.81,
+   4.34
+  ],
+  "lateral_cap_min": 2.21,
+  "refpeak_first_last": [
+   4.98,
+   2.21
+  ],
+  "sources": {
+   "fast mu live": 66,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 62.76,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "16261",
+    "15768",
+    "understeering",
+    ""
+   ],
+   [
+    "16278",
+    "15795",
+    "understeering",
+    ""
+   ],
+   [
+    "16665",
+    "16492",
+    "understeering",
+    ""
+   ],
+   [
+    "16604",
+    "16410",
+    "understeering",
+    ""
+   ],
+   [
+    "15865",
+    "15838",
+    "understeering",
+    ""
+   ],
+   [
+    "14929",
+    "15007",
+    "understeering",
+    ""
+   ],
+   [
+    "14672",
+    "16516",
+    "understeering",
+    ""
+   ],
+   [
+    "17125",
+    "16660",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.03588962416775137,
+   "max_rho": 0.7846252205906158,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.21,
+   "steer_rate_rms": 0.1018902062878031,
+   "vx_mean": 18.698491892741643,
+   "third_lap_end_s": 498.249
+  }
+ },
+ "sigma-nu0-decay-mu": {
+  "run_end_s": 511.0297,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    3.29,
+    "RUNNING_PP"
+   ],
+   [
+    63.09,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    64.09,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 2990,
+   "rms_ey": 0.3381926579775198,
+   "med": 0.006784999999999999,
+   "p95": 0.018425499999999997,
+   "max": 2.83068,
+   "rms_eh": 0.03705611543236089,
+   "max_eh": 0.35144,
+   "vx_mean": 10.7832043812709,
+   "vx_max": 11.0468
+  },
+  "RUNNING_MPC": {
+   "n": 22348,
+   "rms_ey": 0.07751088699526149,
+   "med": 0.043234999999999996,
+   "p95": 0.15898199999999982,
+   "max": 0.29037,
+   "rms_eh": 0.011641806003936484,
+   "max_eh": 0.06127,
+   "vx_mean": 18.597818471451586,
+   "vx_max": 27.7783
+  },
+  "solve": {
+   "mean": 0.8244410148559155,
+   "med": 0.7749,
+   "p95": 1.2077,
+   "p99": 1.4223,
+   "max": 4.0719,
+   "n": 22348
+  },
+  "mpc_ey_rms_100s": [
+   0.103,
+   0.087,
+   0.066,
+   0.058,
+   0.045
+  ],
+  "first_ey_gt_1m_mpc": null,
+  "frac_mpc_ey_gt_1m": 0.0,
+  "steer_rate_rms": 0.06657745323807654,
+  "steer_rate_max": 1.9080808080804619,
+  "steer_rms": 0.01549971789309493,
+  "steer_abs_max": 0.08891,
+  "itae_mpc_sim": 19328.47682166996,
+  "dwell_s": {
+   "RUNNING_PP": [
+    59.8
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0
+   ],
+   "RUNNING_MPC": [
+    446.94
+   ],
+   "SWITCHING_TO_PP": []
+  },
+  "dt_median": 0.01999999999999602,
+  "laps": [
+   166.68045783042908,
+   154.1607005596161,
+   170.48078751564026
+  ],
+  "handover": {
+   "jump": 3.13873024424538e-05,
+   "v0": 11.00033187866211,
+   "v1": 20.871557235717773,
+   "n": 50,
+   "dur": 0.9801888465881348
+  },
+  "recuts": 90,
+  "ceiling_over_plant": [
+   0.894,
+   1.534
+  ],
+  "cap_over_plant_max": 0.96,
+  "refpeak_over_plant_max": 0.774,
+  "refpeak_over_plant_argmax": [
+   63.0,
+   0.7739844918457954
+  ],
+  "util_range": [
+   0.62,
+   0.75
+  ],
+  "shape_set": [
+   0.67,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.7,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   7.17,
+   6.63,
+   6.04,
+   5.69,
+   5.33,
+   5.01,
+   4.53
+  ],
+  "lateral_cap_min": 2.13,
+  "refpeak_first_last": [
+   4.98,
+   2.13
+  ],
+  "sources": {
+   "fast mu live": 73,
+   "fast mu held": 14,
+   "D only": 2
+  },
+  "first_identified_recut_t": 63.02,
+  "acm_accepted": 8,
+  "acm_rejected": 0,
+  "mpc_updated": 8,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ],
+   [
+    "12468",
+    "13137",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.07751088699526149,
+   "max_rho": 0.7852814630044488,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": null,
+   "min_lateral_cap": 2.13,
+   "steer_rate_rms": 0.06657745323807654,
+   "vx_mean": 18.597818471451586,
+   "third_lap_end_s": 500.7296
+  }
+ },
+ "stall-decay-mu": {
+  "run_end_s": 1209.9697,
+  "transitions": [
+   [
+    0.0,
+    "BOOTSTRAP_PP"
+   ],
+   [
+    2.3,
+    "RUNNING_PP"
+   ],
+   [
+    71.8,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    72.8,
+    "RUNNING_MPC"
+   ],
+   [
+    395.01,
+    "SWITCHING_TO_PP"
+   ],
+   [
+    396.03,
+    "RUNNING_PP"
+   ],
+   [
+    452.15,
+    "SWITCHING_TO_MPC"
+   ],
+   [
+    453.17,
+    "RUNNING_MPC"
+   ]
+  ],
+  "RUNNING_PP": {
+   "n": 6281,
+   "rms_ey": 2.6778400893252603,
+   "med": 0.01488,
+   "p95": 6.49295,
+   "max": 10.31802,
+   "rms_eh": 1.242435615605863,
+   "max_eh": 3.14051,
+   "vx_mean": 6.595547922305365,
+   "vx_max": 11.0369
+  },
+  "RUNNING_MPC": {
+   "n": 53951,
+   "rms_ey": 0.8566930290974568,
+   "med": 1.02214,
+   "p95": 1.02224,
+   "max": 1.45434,
+   "rms_eh": 2.49850152829505,
+   "max_eh": 2.9897,
+   "vx_mean": 5.585512665196196,
+   "vx_max": 27.7742
+  },
+  "solve": {
+   "mean": 1.3663225074604732,
+   "med": 1.27,
+   "p95": 2.3236999999999997,
+   "p99": 2.7502,
+   "max": 13.987,
+   "n": 53951
+  },
+  "mpc_ey_rms_100s": [
+   0.074,
+   0.039,
+   0.036,
+   0.706,
+   1.022,
+   1.022,
+   1.022
+  ],
+  "first_ey_gt_1m_mpc": 394.9459,
+  "frac_mpc_ey_gt_1m": 0.701451316935738,
+  "steer_rate_rms": 0.044027919862199755,
+  "steer_rate_max": 2.525252525255692,
+  "steer_rms": 0.23403440077906848,
+  "steer_abs_max": 0.2793,
+  "itae_mpc_sim": 2444555.593465432,
+  "dwell_s": {
+   "RUNNING_PP": [
+    69.5,
+    56.12
+   ],
+   "SWITCHING_TO_MPC": [
+    1.0,
+    1.02
+   ],
+   "RUNNING_MPC": [
+    322.2,
+    756.8
+   ],
+   "SWITCHING_TO_PP": [
+    1.02
+   ]
+  },
+  "dt_median": 0.01999999999998181,
+  "laps": [
+   174.66075825691223,
+   155.64109420776367
+  ],
+  "handover": {
+   "jump": 0.3214014060795307,
+   "v0": 10.999703407287598,
+   "v1": 10.365826606750488,
+   "n": 152,
+   "dur": 0.9997920989990234
+  },
+  "recuts": 107,
+  "ceiling_over_plant": [
+   0.953,
+   1.576
+  ],
+  "cap_over_plant_max": 0.979,
+  "refpeak_over_plant_max": 0.979,
+  "refpeak_over_plant_argmax": [
+   511.5,
+   0.9785932721712538
+  ],
+  "util_range": [
+   0.64,
+   0.75
+  ],
+  "shape_set": [
+   0.72,
+   0.75
+  ],
+  "axle_set": [
+   0.84
+  ],
+  "fastratio_range": [
+   0.65,
+   1.0
+  ],
+  "pacejka_ceiling_values": [
+   9.87,
+   6.74,
+   6.01,
+   5.59,
+   5.57,
+   5.51,
+   5.41,
+   5.26,
+   5.2,
+   5.14,
+   5.12,
+   5.08,
+   5.03,
+   5.02,
+   4.83,
+   4.61,
+   4.5
+  ],
+  "lateral_cap_min": 2.69,
+  "refpeak_first_last": [
+   4.98,
+   2.8
+  ],
+  "sources": {
+   "fast mu live": 65,
+   "fast mu held": 39,
+   "D only": 2
+  },
+  "first_identified_recut_t": 71.74,
+  "plant_mu_at_departure": 0.42353787000000004,
+  "acm_accepted": 18,
+  "acm_rejected": 0,
+  "mpc_updated": 18,
+  "mpc_rejected": 0,
+  "qp_fallbacks": 1,
+  "vcrit_lines": [
+   [
+    "36977",
+    "34317",
+    "understeering",
+    ""
+   ],
+   [
+    "14021",
+    "15237",
+    "understeering",
+    ""
+   ],
+   [
+    "16237",
+    "15686",
+    "understeering",
+    ""
+   ],
+   [
+    "16883",
+    "16944",
+    "understeering",
+    ""
+   ],
+   [
+    "16525",
+    "16663",
+    "understeering",
+    ""
+   ],
+   [
+    "15999",
+    "15558",
+    "understeering",
+    ""
+   ],
+   [
+    "16158",
+    "15421",
+    "understeering",
+    ""
+   ],
+   [
+    "14093",
+    "14327",
+    "understeering",
+    ""
+   ],
+   [
+    "13988",
+    "14626",
+    "understeering",
+    ""
+   ],
+   [
+    "14176",
+    "14410",
+    "understeering",
+    ""
+   ],
+   [
+    "14195",
+    "15102",
+    "understeering",
+    ""
+   ],
+   [
+    "14197",
+    "16435",
+    "understeering",
+    ""
+   ]
+  ],
+  "collisions": null,
+  "pre_departure": {
+   "rms_ey": 0.05710924360162274,
+   "max_rho": 0.7887697344818233,
+   "rho_over1_s": 0.0,
+   "rho_at_departure": 0.6474273240461828,
+   "min_lateral_cap": 2.69,
+   "steer_rate_rms": 0.058273540893420205,
+   "vx_mean": 18.706629453032843,
+   "third_lap_end_s": null
+  }
+ }
+}

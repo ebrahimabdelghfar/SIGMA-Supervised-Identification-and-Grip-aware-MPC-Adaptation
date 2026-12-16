@@ -59,7 +59,7 @@ PROC_PATTERNS = (
 # Identification goes down BEFORE the controller: its last accepted parameter set
 # must already have been forwarded and scored. The raceline publisher goes last so
 # nothing loses its reference mid-shutdown.
-SHUTDOWN_ORDER = ('on_track_sys_id', 'adaptive_stack', 'raceline_publisher')
+SHUTDOWN_ORDER = ('stall', 'on_track_sys_id', 'adaptive_stack', 'raceline_publisher', 'recorder')
 
 
 def log(msg):
@@ -119,7 +119,7 @@ class Launch:
     and its launch file allows 90 s for it, so waiting is the whole contract.
     """
 
-    def __init__(self, name, ros_args, log_path, env=None, source_bridge=False):
+    def __init__(self, name, ros_args, log_path, env=None, source_bridge=False, exec_cmd=None):
         self.name = name
         self.log_path = Path(log_path)
         self.env = env
@@ -132,7 +132,7 @@ class Launch:
         source_cmd = ' && '.join(f'source {s}' for s in sources)
         # `exec` so this Popen's pid IS ros2 launch's - SIGINT must reach it,
         # not an intermediate shell.
-        self.command = f'{source_cmd} && exec ros2 launch {ros_args}'
+        self.command = f'{source_cmd} && exec {exec_cmd or "ros2 launch " + ros_args}'
 
     def start(self):
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -247,16 +247,29 @@ class BenchmarkRunner:
 
             # Identification comes up before the car can move, so it observes
             # the whole run rather than joining it partway.
-            launches['on_track_sys_id'] = Launch(
-                'on_track_sys_id',
-                f'on_track_sys_id sys_id.launch.py '
-                f'enable_tire_force_benchmark:=true '
-                f'benchmark_update_params_enable:=true '
-                f'racecar_version:={self.config.get("racecar_version", "SIM")} '
-                f'tire_force_benchmark_plot_output_dir:={ident_dir} '
-                f'tire_force_benchmark_csv_output_path:={ident_dir / "raw" / "tire_forces.csv"}',
-                ident_dir / 'raw' / 'on_track_sys_id.log',
-                env=self._sysid_env(scenario), source_bridge=True)
+            topics = self.config.get('record_topics')
+            if topics:
+                launches['recorder'] = Launch(
+                    'recorder', None, log_dir / 'recorder.log', source_bridge=True,
+                    exec_cmd=f'ros2 bag record -o {log_dir / "bag"} ' + ' '.join(topics))
+                launches['recorder'].start()
+
+            if scenario.get('sysid') == 'oracle':
+                launches['on_track_sys_id'] = Launch(
+                    'on_track_sys_id', None, ident_dir / 'raw' / 'oracle_identifier.log',
+                    source_bridge=True,
+                    exec_cmd=f'python3 {Path(__file__).resolve().parent / "oracle_identifier.py"}')
+            else:
+                launches['on_track_sys_id'] = Launch(
+                    'on_track_sys_id',
+                    f'on_track_sys_id sys_id.launch.py '
+                    f'enable_tire_force_benchmark:=true '
+                    f'benchmark_update_params_enable:=true '
+                    f'racecar_version:={self.config.get("racecar_version", "SIM")} '
+                    f'tire_force_benchmark_plot_output_dir:={ident_dir} '
+                    f'tire_force_benchmark_csv_output_path:={ident_dir / "raw" / "tire_forces.csv"}',
+                    ident_dir / 'raw' / 'on_track_sys_id.log',
+                    env=self._sysid_env(scenario), source_bridge=True)
             launches['on_track_sys_id'].start()
 
             # The manager is the sole /drive writer, so the car starts moving here.
@@ -269,6 +282,15 @@ class BenchmarkRunner:
                 f'controller_benchmark_csv_output_path:={control_dir / "raw" / "controller.csv"}',
                 log_dir / 'adaptive_stack.log')
             launches['adaptive_stack'].start()
+
+            stall = scenario.get('stall_mpc')
+            if stall:
+                args = ' '.join(f'--{k.replace("_", "-")} {v}' for k, v in stall.items())
+                launches['stall'] = Launch(
+                    'stall', None, log_dir / 'stall_mpc.log',
+                    exec_cmd=f'python3 {Path(__file__).resolve().parent / "stall_mpc.py"} '
+                             f'{args} --csv {log_dir / "stall_events.csv"}')
+                launches['stall'].start()
 
             # The same mu the config was patched with: this commands the plant
             # and would otherwise overwrite the wheels with the sweep default

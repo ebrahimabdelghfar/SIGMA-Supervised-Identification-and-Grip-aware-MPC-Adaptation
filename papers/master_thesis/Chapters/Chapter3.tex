@@ -13,7 +13,7 @@ The work in Chapters~\ref{Chapter4} and~\ref{Chapter5} places four requirements 
 
 \begin{enumerate}
 \item \textbf{Ground truth at the wheel.} An on-track identifier estimates a tire model from chassis states. To score it, the simulator must publish what each tire actually produced: the slip angle, the normal load and the lateral force, per wheel and per step. Chassis states alone do not separate a wrong tire model from a wrong mass or inertia.
-\item \textbf{A deterministic clock.} The identification and the controller are evaluated on their timing (buffer lengths, solve times, delays). The simulator must step at a fixed physics period and stamp every message with simulation time.
+\item \textbf{A deterministic clock.} The identification and the controller are evaluated on their timing (buffer lengths, solve times, delays). The simulator must step at a fixed physics period and stamp every message with simulation time, so that every duration can be stated in the plant's own time.
 \item \textbf{Runtime control of grip.} Chapter~\ref{Chapter7} tests whether the identified friction follows a surface that changes under the moving vehicle. The simulator must allow the tire friction to be changed while the car drives, without resetting the vehicle.
 \item \textbf{A standard robotics interface.} The autonomy stack is written as ROS~2 nodes. The simulator must expose its inputs and outputs as ordinary ROS~2 topics and services, so that the same nodes could later run on the real car.
 \end{enumerate}
@@ -25,7 +25,9 @@ Commercial vehicle-dynamics packages meet the first requirement but not the last
 
 The simulator, released by the author as the \emph{Formula AI Simulator} \cite{carlaasubridge}, is a CARLA-based simulation environment for autonomous Formula Student vehicles. It packages a CARLA 0.9.16 server built on Unreal Engine 4.26 with the vehicle and track assets used here, a C\texttt{++} ROS~2 bridge (\bridge{}), and the configuration that ties them together. The server is a custom build that contains the IMechE Formula Student AI ADS-DV vehicle (Section~\ref{sec:ch3-vehicle}) and a model of the Silverstone circuit. The whole environment runs on Ubuntu~22.04 with ROS~2 Humble, either natively or inside a Docker image that ships the CARLA Python API, CycloneDDS and the build dependencies. A make target tunes the host kernel's socket buffers so that high-rate camera and LiDAR streams over DDS are not dropped. The project is released under the GPLv3 licence.
 
-CARLA computes vehicle dynamics with the PhysX wheeled-vehicle model \cite{physxvehicle}: a rigid chassis on four suspended wheels, each wheel with its own tire friction, lateral stiffness and brake torque. The server runs in synchronous mode. The bridge ticks the world at a fixed step of \SI{0.033}{\second} (about \SI{30}{\hertz}), every published message is stamped from the simulation clock, and the server never advances between ticks. When nothing in the experiment needs rendered images, the world is also put into CARLA's no-rendering mode, which leaves physics and the non-optical sensors unchanged and removes almost all of the graphics load (Section~\ref{sec:ch6-compute}).
+CARLA computes vehicle dynamics with the PhysX wheeled-vehicle model \cite{physxvehicle}: a rigid chassis on four suspended wheels, each wheel with its own tire friction, lateral stiffness and brake torque. The server runs in synchronous mode with a fixed physics step of \SI{0.033}{\second}, which PhysX divides into substeps of at most \SI{0.01}{\second} (CARLA's \texttt{substepping} setting, up to ten substeps). Every published message is stamped from the simulation clock, and the server never advances between ticks.
+
+The simulation does not run in real time. Measured on the running server, the world advanced 60.6 physics steps per second of wall-clock time, so simulated time ran at $2.00\times$ the wall clock; the same ratio, $2.000 \pm 0.002$, follows independently from every logged lap of Chapter~\ref{Chapter7} as the ratio of the distance driven to the integral of the measured speed over the wall clock. The bridge publishes \texttt{/clock} and the odometry at about \SI{30}{\hertz} of wall-clock time, that is, every second physics step. The identification and control nodes run on the wall clock, as they would on a vehicle computer. Their periods are therefore longer in the plant's time than their nominal values: the MPC, designed for \SI{20}{\hertz}, updated the plant at \SI{10}{\hertz} of simulated time, and the manager's \SI{50}{\hertz} command stream reached it at \SI{25}{\hertz}. This applies equally to every configuration compared in Chapter~\ref{Chapter7}. All durations in this thesis are given in simulated (plant) time unless they are labelled as wall-clock time; computation times are wall-clock times by nature. When nothing in the experiment needs rendered images, the world is also put into CARLA's no-rendering mode, which leaves physics and the non-optical sensors unchanged and removes almost all of the graphics load (Section~\ref{sec:ch6-compute}).
 
 \section{The simulator--ROS 2 bridge}
 \label{sec:ch3-bridge}
@@ -56,7 +58,7 @@ The road-wheel angle does not follow the steering command instantly. A fit on lo
 \subsection{Feedback path}
 On the feedback side the identification and control stack consume the odometry on \texttt{/odom} (pose and body-frame twist), the echoed road-wheel angle, the IMU and the speed. Two further topics exist for validation only. \texttt{feedback/tire\_forces} carries CARLA's own per-wheel telemetry in the wheel order FL, FR, RL, RR: slip angle, normal load, lateral force, longitudinal force, wheel speed and the effective tire friction. \texttt{feedback/vehicle\_physics} republishes, as JSON, the physics parameters currently applied to the vehicle, including each wheel's lateral stiffness parameters and the road surface's friction factor. Because no tire model exists inside the bridge, nothing on these topics can disagree with the physics that moves the car.
 
-Four properties of the wheel telemetry, established by measurement, limit what may be read from it. Only the lateral force is a force measurement; the longitudinal force tracks the friction capacity $\mu F_z$ rather than the force transmitted, and correlates with $m a_x$ at only 0.04. Below \SI{0.5}{\meter\per\second} the publisher zeroes the slip angle and both forces while the normal load stays live, so consumers gate on that pattern. Finally, the slip angle needs no sign change across the simulator--ROS~2 boundary, because the flip from Unreal's left-handed world frame to the right-handed ROS frame cancels CARLA's own sign convention. This was checked against a slip angle rebuilt from the chassis state in a steady turn, not assumed. Figure~\ref{fig:ch3-frames} summarises the conventions.
+Four properties of the wheel telemetry, established by measurement on the ADS-DV, limit what may be read from it. The lateral and longitudinal forces are force measurements: over the moving samples of a three-lap run their axle sum agrees with the IMU's lateral acceleration with a correlation of 0.986, and the rear longitudinal force agrees with $m a_x$ with a correlation of 0.90 (an earlier version of the bridge, on the all-wheel-drive vehicle, published a longitudinal channel that did not). The wheel torque on the same message is $-F_x$ times the wheel radius and the per-wheel motor torque on \texttt{feedback/motors} correlates with $F_x$ at $-0.98$, so neither carries independent information. The normal loads vary by about $\pm\SI{19}{\percent}$ about their static values, but they are uncorrelated with the measured longitudinal and lateral accelerations (correlations of 0.05 and 0.06), so they do not resolve the load transfer and are not used to measure it. Below \SI{0.5}{\meter\per\second} the publisher zeroes the slip angle and both forces while the normal load stays live, so consumers gate on that pattern. Finally, the slip angle needs no sign change across the simulator--ROS~2 boundary, because the flip from Unreal's left-handed world frame to the right-handed ROS frame cancels CARLA's own sign convention. This was checked against a slip angle rebuilt from the chassis state in a steady turn, not assumed. Figure~\ref{fig:ch3-frames} summarises the conventions.
 
 \begin{figure}[htbp]
 \centering
@@ -76,8 +78,8 @@ For this thesis the ego vehicle was replaced with a model of the IMechE Formula 
 \begin{itemize}
 \item \textbf{Rear-wheel drive.} The ADS-DV blueprint drives only the rear axle, as the real car does. The rear tires therefore carry the drive force as well as their share of the cornering force, and the front tires carry none. This is the change that made the earlier controller unstable at low friction and motivated the fixes of Section~\ref{sec:ch5-rwd}.
 \item \textbf{A real powertrain.} The torque curve is that of the car's Saietta 119R-68 motor: \SI{55.7}{\newton\meter} up to \SI{2915}{rpm}, then constant power of about \SI{17}{\kilo\watt} to the \SI{4000}{rpm} limit, through a single-speed \num{3.5}:1 reduction (Figure~\ref{fig:ch3-powertrain}). The engine and wheel damping rates were lowered from the PhysX defaults, which had capped the car at 55 and \SI{92}{\kilo\meter\per\hour}; with the tuned values the car reaches \SI{100}{\kilo\meter\per\hour} in \SI{14.8}{\second} and tops out at \SI{108.7}{\kilo\meter\per\hour}.
-\item \textbf{Measured yaw inertia.} The yaw moment of inertia was measured in the simulator by applying a known angular impulse to the chassis and recording the change of yaw rate. The result, \SI{114.1}{\kilo\gram\meter\squared}, is more than twice the value assumed for the earlier model, and it is the value both the identifier and the controller now use.
-\item \textbf{Steering and brakes from the vehicle specification.} The road wheels steer to $\pm\SI{21}{\degree}$, the ADS-DV's specified range. The brake torques (\SI{290}{\newton\meter} front, \SI{195}{\newton\meter} rear) were chosen to give about \SI{1.5}{\g} of braking capacity at \SI{255}{\kilo\gram} with a 60/40 front bias.
+\item \textbf{Yaw inertia measured on the simulated chassis.} The yaw moment of inertia of the simulated chassis was measured by applying a known angular impulse and recording the change of yaw rate. The result, \SI{114.1}{\kilo\gram\meter\squared}, is more than twice the value assumed for the earlier model, and it is the value both the identifier and the controller now use. It is a property of the simulator's chassis, from a single impulse test without an uncertainty estimate, and not a measurement on the physical car.
+\item \textbf{Steering and brakes from the vehicle specification.} The road wheels steer to $\pm\SI{21}{\degree}$, the ADS-DV's specified range. The brake torques, \SI{290}{\newton\meter} per front wheel and \SI{195}{\newton\meter} per rear wheel, give about \SI{1.5}{\g} of braking capacity at \SI{255}{\kilo\gram} with a 60/40 front bias. That is about twice the best the tires can transmit on the evaluation surfaces (\SI{0.70}{\g} at most), so full brake pressure locks the wheels, as on the real car without anti-lock braking. The controller therefore never commands full braking; its deceleration limits come from the identified grip (Section~\ref{sec:ch5-budget}).
 \item \textbf{Sweep wheel collision.} PhysX's sweep-based wheel collision replaces the default ray cast, so that the wheels follow kerbs and the track's surface undulations instead of a single contact point.
 \end{itemize}
 
@@ -100,28 +102,31 @@ For this thesis the ego vehicle was replaced with a model of the IMechE Formula 
 \label{tab:ch3-vehicle}
 \centering
 \small
-\begin{tabular}{@{}lll@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}@{}}
 \toprule
 Quantity & Value & Note\\
 \midrule
-Blueprint & \texttt{vehicle.imeche.adsdv} & generation 3\\
+Blueprint & \texttt{vehicle.\allowbreak imeche.\allowbreak adsdv} & generation 3\\
 Drive & rear wheels & single-speed, \num{3.5}:1\\
 Mass $m$ & \SI{255}{\kilo\gram} & (c)\\
 Yaw inertia $I_z$ & \SI{114.1}{\kilo\gram\meter\squared} & (c) measured by angular impulse\\
-$l_f$ / $l_r$ & \num{0.738} / \SI{0.795}{\meter} & (c) wheelbase \SI{1.534}{\meter}\\
-Wheelbase, track (measured) & \num{1.533}, \SI{1.203}{\meter} & front and rear track equal\\
+$l_f$ / $l_r$ & \num{0.738} / \SI{0.795}{\meter} & (c) vehicle parameter file\\
+Wheelbase $L = l_f + l_r$ & \SI{1.533}{\meter} & (c) \num{1.5334} in the file; \num{1.533} measured\\
+Track & \SI{1.203}{\meter} & measured, front and rear equal\\
+Static front axle load & 51.9\,\% & (c) from $l_r/L$; 51.0\,\% measured\\
 Length, width, height & \num{2.81}, \num{1.43}, \SI{0.82}{\meter} & bounding box\\
-Centre-of-gravity height $h$ & \SI{0.315}{\meter} & (c) estimated\\
+Centre-of-gravity height $h$ & \SI{0.315}{\meter} & (c) estimated, Section~\ref{sec:ch3-cog}\\
 Wheel radius & \SI{0.258}{\meter} & 13-inch rim\\
 Maximum road-wheel angle & $\pm\SI{21}{\degree}$ & controller limited to $\pm\SI{16}{\degree}$\\
 Motor & Saietta 119R-68 & \SI{55.7}{\newton\meter}, \SI{17}{\kilo\watt}, \SI{4000}{rpm}\\
 Brake torque front / rear & \num{290} / \SI{195}{\newton\meter} & rear handbrake \SI{195}{\newton\meter}\\
 Drag coefficient & 0.30 & simulator\\
-Drag force coefficient & \SI{0.5}{\newton\per(\meter\per\second)^2} & (c) fitted from logs\\
+Drag force coefficient $c_d$ & \SI{0.5}{\newton\second\squared\per\meter\squared} & (c) fitted from logs\\
 Configured wheel friction & 1.0 & scenario parameter\\
 Road-surface friction factor & 0.70 & Silverstone surface\\
-Lateral stiffness $k_y$, $k_x$ & 17.0, 2.0 & PhysX wheel parameters\\
-Physics step & \SI{0.033}{\second} & synchronous mode\\
+Tire lateral-stiffness parameters $k_y$, $k_x$ & 17.0, 2.0 & PhysX, Eq.~\eqref{eq:ch3-clat}\\
+Physics step & \SI{0.033}{\second} & synchronous, substeps $\le\SI{0.01}{\second}$\\
+Simulated time per wall-clock second & \SI{2.00}{\second} & measured\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -133,7 +138,21 @@ Physics step & \SI{0.033}{\second} & synchronous mode\\
 \label{fig:ch3-powertrain}
 \end{figure}
 
-The drag force coefficient in Table~\ref{tab:ch3-vehicle} is the one the controller uses to charge the rear axle for aerodynamic drag. It was fitted offline from logged runs in two ways: from coasting deceleration, which gave \SI{0.31}{\newton\per(\meter\per\second)^2}, and from the tire telemetry, which gave \num{0.50}. The larger value was kept because, in the controller, a larger drag only reduces the drive budget and so errs towards caution.
+The drag force coefficient in Table~\ref{tab:ch3-vehicle} is the one the controller uses to charge the rear axle for aerodynamic drag. It was fitted offline from logged runs in two ways: from coasting deceleration, which gave \SI{0.31}{\newton\second\squared\per\meter\squared}, and from the tire telemetry, which gave \num{0.50}. The larger value was kept because, in the controller, a larger drag only reduces the drive budget and so errs towards caution. The choice is a deliberate conservatism and not a measurement of the drag. Its size can be bounded on the logs: recomputing the rear axle's friction usage of a three-lap run at a friction of 0.70 with each value moves the 99th percentile from 0.71 (with 0.31) to 0.79 (with 0.50), so the conservative value charges the rear axle with about eight points of its friction more than the coasting fit would.
+
+\subsection{Centre of gravity}
+\label{sec:ch3-cog}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{adsdv_cog.pdf}
+\caption[Centre of gravity and static axle loads of the ADS-DV model]{Centre of gravity (CoG) and static axle loads of the ADS-DV model, from the vehicle parameter file shared by the identifier and the controller (Table~\ref{tab:ch3-vehicle}). The CoG height is the controller's estimate. Schematic, to scale in the horizontal and vertical dimensions given.}
+\label{fig:ch3-cog}
+\end{figure}
+
+The longitudinal position of the centre of gravity comes from the vehicle parameter file shared by the identifier and the controller: $l_f = \SI{0.738}{\meter}$ and $l_r = \SI{0.795}{\meter}$, which put 51.9\,\% of the static weight on the front axle (Figure~\ref{fig:ch3-cog}). The simulator's own static wheel loads, read on the start grid before the car moves, put 51.0\,\% on the front axle and sum to \SI{247.6}{\kilo\gram}, against the configured \SI{255}{\kilo\gram}. The two load splits differ by 0.9 points, which moves the centre of gravity by about \SI{14}{\milli\meter}; the configured values are kept because the identifier and the controller must agree on one geometry, and the residual is absorbed by the identified cornering stiffness of each axle (Section~\ref{sec:ch7-const}).
+
+The height of the centre of gravity cannot be measured from the telemetry, because the published normal loads do not carry the load transfer (Section~\ref{sec:ch3-bridge}). The controller uses $h = \SI{0.315}{\meter}$, an estimate from the vehicle's geometry, and the identifier's brush estimator uses \SI{0.30}{\meter}. The height enters only through the longitudinal load transfer, $\Delta F_z = m a_x h / L$, in the binding-axle factor of the grip budget (Eq.~\eqref{eq:ch5-axle}) and in the brush estimator's normal loads. With equal peak factors on both axles, Eq.~\eqref{eq:ch5-axle} reduces to $\chi = 1 - a_{\mathrm{dec}}^{\max}h/(g\,l_f)$, which is 0.84 at the budget's design deceleration of \SI{3.71}{\meter\per\second\squared}. A 20\,\% error in $h$ moves $\chi$ to between 0.81 and 0.87, so the estimate is adequate for its use; a measured value is listed among the requirements for the transfer to the real car (Section~\ref{sec:ch7-transfer}).
 
 \section{The plant's tire model}
 \label{sec:ch3-tire}
@@ -153,7 +172,7 @@ C_{\mathrm{lat}} = F_z^{\mathrm{rest}}\,k_y\,S_1\!\left(\frac{3\bar F_z}{k_x}\ri
 \end{equation}
 the initial slope, set by the wheel's rest load $F_z^{\mathrm{rest}}$ and its lateral stiffness parameters $k_y$ and $k_x$. With the ADS-DV's $k_y=17$ and $k_x=2$, read from the live \texttt{feedback/vehicle\_physics} topic, the slope at the rest load is $C_{\mathrm{lat}}=14.875\,F_z^{\mathrm{rest}}$ per radian.
 
-Two properties of Eq.~\eqref{eq:ch3-physx} matter for the rest of the thesis (Figure~\ref{fig:ch3-tire}). The curve saturates at $\mu F_z$, first reached at $K=3$, and never falls off past that peak. A Magic Formula can match it up to the peak but not beyond, so the Magic Formula's curvature factor $E$ describes a falling branch that this plant does not have. Second, the curve's scale is set by $\mu$ and $C_{\mathrm{lat}}$, both of which the simulator publishes. The plant's tire curve is therefore known in closed form, and the identified Magic Formula can be scored against it as well as against the measured forces. On 1804 ground-truth wheel samples from a lap of the earlier vehicle, Eq.~\eqref{eq:ch3-physx} predicted the measured lateral force from the measured slip angle, load and friction with $R^2=0.99$. The ADS-DV uses the same tire function and the same stiffness parameters, so the closed form carries over.
+Two properties of Eq.~\eqref{eq:ch3-physx} matter for the rest of the thesis (Figure~\ref{fig:ch3-tire}). The curve saturates at $\mu F_z$, first reached at $K=3$, and never falls off past that peak. A Magic Formula can match it up to the peak but not beyond, so the Magic Formula's curvature factor $E$ describes a falling branch that this plant does not have. Second, the curve's scale is set by $\mu$ and $C_{\mathrm{lat}}$, both of which the simulator publishes. The plant's tire curve is therefore known in closed form, and the identified Magic Formula can be scored against it as well as against the measured forces. The closed form was validated on the ADS-DV itself. Over 60\,573 ground-truth wheel samples of a three-lap run at a friction of 0.70 with a longitudinal slip ratio below 0.02, Eq.~\eqref{eq:ch3-physx} predicted the measured lateral force from the measured slip angle, load and friction with $R^2 = 0.997$; over all 71\,136 moving samples, including those under drive and braking, $R^2 = 0.995$. The second figure shows that the pure-slip form also describes the combined-slip samples of this vehicle closely, because the longitudinal slip on the evaluation surfaces stays small. Fitted at small slip ($0.002 < |\alpha| < \SI{0.015}{\radian}$), the measured axle slopes $\mathrm{d}(F_y/F_z)/\mathrm{d}\alpha$ are 14.76 at the front and \SI{14.51}{\per\radian} at the rear, within 2.5\,\% of the closed form's 14.875.
 
 The peak slip angle follows from $K=3$ and moves with friction: at the rest load it is \SI{8.0}{\degree} at $\mu=0.70$ and \SI{4.0}{\degree} at $\mu=0.35$. A racing lap at moderate speed seldom reaches these angles, which is the root of the excitation problem analysed in Chapter~\ref{Chapter4}.
 
@@ -172,27 +191,26 @@ The bridge offers a service, \texttt{/sim/control/set\_tire\_friction}, that ove
 A schedule node in the scenario runner calls this service according to one of four schedules, following the protocol of LLA-MPC \cite{llampc2025}:
 \begin{itemize}
 \item \textbf{constant}: the configured value is held, giving an effective friction of 0.70;
-\item \textbf{decaying}: the configured value falls linearly with wall-clock time,
+\item \textbf{decaying}: the configured value falls linearly with time,
 \begin{equation}
-\mu_{\mathrm{cmd}}(t) = \max\!\left(\mu_{\mathrm{floor}},\ \mu_0(1-\eta t)\right), \qquad \mu_0 = 1.0,\ \mu_{\mathrm{floor}} = 0.5,\ \eta = \SI{e-3}{\per\second},
+\mu_{\mathrm{cmd}}(t) = \max\!\left(\mu_{\mathrm{floor}},\ \mu_0(1-\eta t)\right), \qquad \mu_0 = 1.0,\ \mu_{\mathrm{floor}} = 0.5,\ \eta = 5\times10^{-4}\,\mathrm{s}^{-1},
 \label{eq:ch3-decay}
 \end{equation}
-so the effective friction falls from 0.70 to 0.35 over the first \SI{500}{\second} and then stays there;
-\item \textbf{step at the end of lap 1} and \textbf{step in the middle of lap 1}: the friction drops to 60\,\% of its value at a fixed point of the run.
+with $t$ in simulated time, so the effective friction falls from 0.70 to 0.35 over the first \SI{1000}{\second} and then stays there. The schedule node runs on the wall clock at a rate of $10^{-3}$ per wall-clock second, which is the rate of Eq.~\eqref{eq:ch3-decay} in the plant's time.
 \end{itemize}
-The decay rate is lower than LLA-MPC's, because an identifier that needs a \SI{30}{\second} data buffer could not publish a second model before a faster decay ended. The results in Chapter~\ref{Chapter7} use the constant and the decaying schedules. The commanded values are logged with each run.
+The simulator also supports a step to 60\,\% of the friction at a fixed point of the first lap; it is not used in this thesis. The decay rate is lower than LLA-MPC's, because an identifier that publishes a model about every \SI{120}{\second} of simulated time (Section~\ref{sec:ch4-deploy}) could not follow a faster decay with more than one or two models; at the chosen rate the friction falls by about 0.04 between two models. The commanded values are logged with each run.
 
 \section{Track and reference trajectory}
 \label{sec:ch3-track}
 
-All runs take place on the simulator's model of the Silverstone circuit. The reference is a closed raceline of \SI{5828.2}{\meter}, sampled at 2916 waypoints, computed with the minimum-curvature optimiser of Heilmeier \emph{et al.} \cite{heilmeier2020,tumracetraj}. Its reference speed ranges from \num{9.62} to \SI{27.78}{\meter\per\second}, the upper value being the speed cap of \SI{100}{\kilo\meter\per\hour} that binds on the straights. The peak lateral demand along the line, $\max v_{\mathrm{rl}}^2|\kappa|$, is \SI{4.98}{\meter\per\second\squared} (\SI{0.51}{\g}), reached in the tightest corner, of radius \SI{18.7}{\meter} (Figure~\ref{fig:ch3-raceline}). The optimiser's output uses a heading convention that is zero along the $+y$ axis; the stack works in the ROS convention (zero along $+x$), so the raceline publisher adds $\pi/2$ to every heading.
+All runs take place on the simulator's model of the Silverstone circuit. The reference is a closed raceline of \SI{5828.2}{\meter}, sampled at 2916 waypoints, computed with the minimum-curvature optimiser of Heilmeier \emph{et al.} \cite{heilmeier2020,tumracetraj}. Its reference speed ranges from \num{9.62} to \SI{27.78}{\meter\per\second}, the upper value being the speed cap of \SI{100}{\kilo\meter\per\hour} that binds on the straights. The peak lateral demand along the line, $\max v_{\mathrm{rl}}^2|\kappa|$, is \SI{4.98}{\meter\per\second\squared} (\SI{0.51}{\g}), reached at $s = \SI{1955}{\meter}$ in a corner of radius \SI{50.5}{\meter}; the tightest corner, of radius \SI{18.7}{\meter} at $s = \SI{5248}{\meter}$, is taken at \SI{9.6}{\meter\per\second} with nearly the same demand, \SI{4.96}{\meter\per\second\squared} (Figure~\ref{fig:ch3-raceline}). The optimiser's output uses a heading convention that is zero along the $+y$ axis; the stack works in the ROS convention (zero along $+x$), so the raceline publisher adds $\pi/2$ to every heading.
 
-On the decaying surface the plant falls below the raceline's own peak demand once the effective friction passes 0.51, about \SI{275}{\second} into the run. From then on the unmodified raceline is not drivable, and the controller must slow the reference down for the car to stay on the track. That is the situation the grip budget of Chapter~\ref{Chapter5} is designed for.
+On the decaying surface the plant falls below the raceline's own peak demand once the effective friction passes 0.51, about \SI{540}{\second} into the run. From then on the unmodified raceline is not drivable, and the controller must slow the reference down for the car to stay on the track. That is the situation the grip budget of Chapter~\ref{Chapter5} is designed for.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{raceline.pdf}
-\caption[Reference raceline on the Silverstone circuit]{Reference raceline. (a) Layout coloured by the lateral demand $v^2|\kappa|$, with the start line, the tightest corner (radius \SI{18.7}{\meter}), and the corner and the surface bump at which runs failed in Chapter~\ref{Chapter7}. (b) Reference speed along the lap. (c) Lateral demand along the lap, with the plant's grip at the start (0.70\,$g$) and at the end (0.35\,$g$) of the decaying-surface schedule.}
+\caption[Reference raceline on the Silverstone circuit]{Reference raceline. (a) Layout coloured by the lateral demand $v^2|\kappa|$, with the start line, the tightest corner (radius \SI{18.7}{\meter}), the point of peak demand, and the marginal corner and the surface bump at which runs left the track in Chapter~\ref{Chapter7}. (b) Reference speed along the lap. (c) Lateral demand along the lap, with the plant's grip at the start (0.70\,$g$) and at the end (0.35\,$g$) of the decaying-surface schedule.}
 \label{fig:ch3-raceline}
 \end{figure}
 
@@ -206,7 +224,7 @@ Every result in Chapter~\ref{Chapter7} was produced by one command, \texttt{make
 \item starts the friction schedule, a collision monitor and a lap monitor;
 \item waits for an out-lap from the spawn point plus the requested number of timed laps, then holds the friction at its last value and shuts the stacks down, after which every node exports its figures and the CSV files behind them.
 \end{enumerate}
-A scenario fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second} or if the car makes no lap progress for \SI{1200}{\second}. Outputs go to one directory per scenario, separately for identification and control, and a second command builds the cross-scenario comparison figures from those directories. Because the runner only drives the bridge's lifecycle, the simulator itself stays up for the whole sweep.
+A scenario fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second} or if the car completes no lap within \SI{1200}{\second} of wall-clock time. Outputs go to one directory per scenario, separately for identification and control, and a second command builds the cross-scenario comparison figures from those directories. Because the runner only drives the bridge's lifecycle, the simulator itself stays up for the whole sweep.
 
 The control and identification stacks that run inside each scenario are the subject of the next two chapters. Figure~\ref{fig:ch3-arch} shows how they connect to the bridge.
 

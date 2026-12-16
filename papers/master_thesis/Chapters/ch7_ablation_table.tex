@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+\caption[Controller ablation, two runs per arm]{Controller ablation on the decaying surface, two runs per arm. The full budget is runs 1 to 8 of Table~\ref{tab:ch7-repeats}. Outcome gives the place and the plants effective friction of a departure (first MPC sample with $|e_y| > \SI{1}{\meter}$). Laps are in simulated time. RMS $e_y$ and max $\rho_{\mathrm{ref}}$ are taken over the MPC samples before any departure; grip use is the realised $|F_{y,f} + F_{y,r}|/(\mu m g)$ over the same window, from the plants wheel forces.}
+\label{tab:ch7-ablation}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{3.05cm}cp{3.2cm}lccc@{}}
+\toprule
+Arm & Run & Outcome & Laps (\si{\second}) & RMS $e_y$ (\si{\meter}) & max $\rho_{\mathrm{ref}}$ & grip use $P_{99}$\\
+\midrule
+\texttt{MPC-no-fast-mu} & 1 & dep.\ lap 3, marginal corner, $\mu$ 0.43 & 341, 298 & 0.055 & 0.79 & 0.77\\
+ & 2 & 3/3 & 332, 294, 311 & 0.074 & 0.88 & 0.89\\
+\texttt{MPC-no-sigma} & 1 & dep.\ lap 3, marginal corner, $\mu$ 0.43 & 329, 302 & 0.079 & 0.79 & 0.82\\
+ & 2 & 3/3 & 337, 304, 325 & 0.053 & 0.82 & 0.87\\
+\texttt{MPC-no-shape} & 1 & dep.\ lap 3, bump, $\mu$ 0.41 & 342, 312 & 0.047 & 0.79 & 0.79\\
+ & 2 & 3/3, excursion at bump & 332, 311, 368 & 0.048 & 0.79 & 0.78\\
+\texttt{MPC-no-axle} & 1 & 3/3 & 347, 288, 317 & 0.053 & 0.93 & 0.91\\
+ & 2 & dep.\ lap 3, bump, $\mu$ 0.42 & 326, 296 & 0.050 & 0.89 & 0.85\\
+\texttt{MPC-no-ellipse} & 1 & 3/3 & 341, 302, 314 & 0.057 & 0.79 & 0.89\\
+ & 2 & dep.\ lap 3, marginal corner, $\mu$ 0.43 & 347, 297 & 0.061 & 0.72 & 0.82\\
+\texttt{MPC-no-grip-budget} & 1 & dep.\ lap 1, (-266, 523), $\mu$ 0.64 & -- & 0.230 & 0.79 & 0.78\\
+ & 2 & dep.\ lap 1, (-346, 524), $\mu$ 0.64 & -- & 0.302 & 0.80 & 0.80\\
+\bottomrule
+\end{tabular}
+\end{table}

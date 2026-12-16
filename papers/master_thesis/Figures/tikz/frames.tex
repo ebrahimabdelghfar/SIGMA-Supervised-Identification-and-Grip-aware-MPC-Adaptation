@@ -46,7 +46,7 @@
   \fill (cg) circle (0.6mm);
 
   % body axes at the centre of gravity
-  \draw[ax] (cg) -- ++(8mm,0) node[lbl,below] {$x$ fwd};
+  \draw[ax] (cg) -- ++(10mm,0) node[lbl,below=1pt,xshift=-3.5mm] {$x$ fwd};
   \draw[ax] (cg) -- ++(0,7mm) node[lbl,left]  {$y$ left};
   \draw[rot] (-2.8mm,-2.8mm) arc (225:135:4.0mm);
   \node[lbl, anchor=north east] at (-3.2mm,-2.4mm) {$\omega>0$};
@@ -59,7 +59,7 @@
   % velocity and sideslip at the CG
   \draw[vel] (cg) -- ++(10mm,4.5mm) node[lbl,above] {$v$};
   \draw[rot] (5.5mm,0) arc (0:24.2:5.5mm);
-  \node[lbl, anchor=west] at (6.0mm,1.2mm) {$\beta$};
+  \node[lbl, anchor=west] at (6.9mm,1.6mm) {$\beta$};
 
   % axle lateral forces, positive to the left
   \draw[frc] (fr) -- ++(0,7mm) node[lbl,above] {$F_{y,f}>0$};

@@ -1,6 +1,13 @@
-# Handoff: MSc thesis "SIGMA" (2026-12-13)
+# Handoff: MSc thesis "SIGMA" (started 2026-12-13, updated 2026-12-16)
 
-This file records everything done in the session that started the MSc thesis, so a later session can continue without the chat. Read it together with docs/handoff_rwd_stability.md, which describes the rear-wheel-drive fixes the thesis reports. Nothing from this session is committed. The user commits and pushes themselves, and Claude must not add a Co-Authored-By line.
+This file records the MSc thesis work so a later session can continue without the chat. Sections 1 to 10 describe the first session (2026-12-13); section 11 describes the examiner revision (2026-12-16) and supersedes the older sections wherever they disagree. Read section 0 first, then section 11. Read docs/handoff_rwd_stability.md for the rear-wheel-drive fixes the thesis reports. Nothing is committed. The user commits and pushes themselves, and Claude must not add a Co-Authored-By line.
+
+## 0. Current state (2026-12-16)
+
+- **Thesis:** papers/master_thesis/, revised to answer three examiner reports (control, vehicle dynamics, academic). A scratch build (copy of the folder, `./build.sh` without `-halt-on-error`) gives 162 pages, 0 errors, 0 undefined references, 0 overfull boxes. The user's own build/main.pdf was not regenerated; run `./build.sh` there. A copy of the revised PDF was left at /tmp/claude-1000/s/300258843732/scratchpad/thesis_revised.pdf (may be wiped).
+- **Evidence base:** 33 closed-loop runs (14 from 2026-12-13 plus 19 new). Integrated SIGMA on the decaying surface completed 4 of 8 runs; every departure of a budgeted run happened at an effective friction of 0.52 or below, at the track bump or the marginal corner; an oracle given the plant's exact friction fails at the same places.
+- **Open for the user:** the red `\TODO` placeholders (two external examiners with departments and universities, three dates, two commit hashes in Appendix B); commit decisions (section 11.9); reading Chapter 2, which a sub-agent expanded and the user stopped mid-task.
+- **Superseded:** section 4's chapter table, section 7's results, section 8's next steps, section 9's placeholder list, and section 10's "failed runs reduced to one disclosure" compromise. The user decided on 2026-12-16 to report every run.
 
 ## 1. The request
 
@@ -276,3 +283,96 @@ All steps of section 8 were completed except the commit:
   - the defence placeholders (two examiners and their departments, three dates);
   - the user's confirmation of the degree wording and the cover year;
   - the commit decisions in item 8 of section 8.
+
+## 11. Examiner revision (2026-12-16)
+
+### 11.1 Request and inputs
+
+The user asked (test.md at the repo root) for a revision in three strict phases: resolve every examiner comment first, including new runs; then revise and add figures only from the final data; then humanize the prose, remove Claude notes and verify. Chapter 4's section order was to be restructured, every number cited to its source, and the work defended rather than framed as failure. Specific figures requested: pipeline.pdf without text over arrows and with the missing green arrowheads, a friction circle (g-g), a CoG diagram with specifications, a quasi-static driving-style profile, and a track speed map of SIGMA.
+
+The examiner reports and an earlier editor's residual list were in the scratchpad of a previous session (/tmp/claude-1000/s/374523076216/scratchpad/: examiner1_control.md, examiner2_vehdyn.md, examiner3_academic.md, editor_changelog.md, editor_residual.md). That directory may be wiped; the resolutions below do not depend on it.
+
+### 11.2 Decisions (do not re-ask)
+
+| Topic | Decision |
+|---|---|
+| Controller | Frozen. No controller changes; new arms and repeats only. Examiner proposals that would change it (speed-loop state, load transfer in the MPC, grip-aware fall-back) became justified design choices and future work. |
+| Simulator | Claude may launch CARLA headless (`make launch_carla_sim AUTO_START=false`, no-rendering watcher, `open_manual_control: false`) and must restore afterwards. |
+| Wheel collision | `use_sweep_wheel_collision: true`, matching the 2026-12-13 runs. The user briefly asked for false, then for true once told it would break pooling. Leave it true. |
+| Failed runs | Report every run in Table 7.x with k-of-n completion in the abstract and conclusions, framed as the measured operating envelope. Supersedes section 10. |
+| Personal data | Examiner names, dates and repository commit hashes stay as red `\TODO`. |
+| Oracle failure | The first oracle (identical per-wheel stiffness, neutral steer) is kept as a sensitivity result; the user asked about it and accepted the explanation. |
+
+### 11.3 Measured facts that changed the thesis
+
+- **Clock:** CARLA advanced 60.6 physics steps of 0.033 s per wall-clock second, so simulated time = 2.00 x wall clock (2.000 +/- 0.002 in every logged lap from path length over the integral of speed). The bridge's control loop ticks at 1/fixed_delta on a wall timer, so something ticks the world twice per loop; root cause not found. The ROS nodes run on the wall clock: in plant time the MPC runs at 10 Hz, the manager at 25 Hz, the identifier samples at 25 Hz, and the drivetrain lag of 2.77 s (controller clock) is about 5.5 s. controller.csv `t_run_s`, lap_times.csv and mu_commanded.csv are wall clock; odom and tire-force stamps and the runner's printed lap times are simulated time. The thesis now quotes all durations in simulated time; the decay schedule is eta = 5e-4 per simulated second, floor reached at 1000 s.
+- **Plant, from the new bags:** PhysX closed form R^2 = 0.997 on 60 573 pure-slip ADS-DV wheel samples (0.995 on all); small-slip axle slopes 14.76 front, 14.51 rear (closed form 14.875); static front share 51.0 % measured against 51.9 % configured, static total 247.6 kg against 255 kg; the published normal loads do not carry load transfer (correlation <= 0.08 with a_x, a_y), so the CoG height cannot be measured from telemetry; the F_x channel correlates 0.90 with m a_x on the ADS-DV (the thesis's old "0.04" was the earlier vehicle); motor and wheel torque duplicate F_x; the rear slope falls under drive about as the friction ellipse predicts (14.65 to 12.53 per rad at F_x/(mu F_z) 0.45-0.7, ellipse -18 %, measured -14 %).
+- **Identification:** Fisher-information condition number 4.3e10 at the inherited clip(v,2,4) rollout with the weak direction 0.1 deg from BCD = const, 6.8e4 at SIGMA's 15 m/s and 0.09 rad sweep (tools/identifiability.py). B never reached its bound of 20 in 562 identified axle sets; C rose up to 1.98 to hold BCD. Appendix C's relaxation sweep: the plant's measured front slope on those buffers was 11.52 per rad, so nu = 0.2 (BCD 10.88) is 6 % soft and nu 0.25-0.3 within 2 %; the nu = 0 column predates the stiffness-preserving rescale.
+- **Raceline:** peak demand 4.98 m/s^2 is at s = 1955 m (R 50.5 m); the tightest corner is at s = 5248 m (R 18.7 m, 4.96 m/s^2). The old figure and text conflated them. Marginal corner apex: s = 1769 m, (-238.5, 631.9).
+- **Old inconsistencies resolved:** wheelbase 1.533 m (1.5334 in SIM_pacejka.txt); identifier uses h_cg 0.30, MPC 0.315; development run 1's "297 s" removed (time unverifiable, friction kept); re-cuts 101 = 1 pre-identification + 84 live + 14 held + 2 D-only; SIGMA constant max rho_ref 0.73 is the raceline itself before the second set (first set carried the prior D = 1.01); worked v_crit example belongs to the earlier 270 kg vehicle; pure pursuit uses a fixed 5.5 m look-ahead.
+
+### 11.4 Harness added to the benchmark runner
+
+src/benchmark_runner/run_benchmark.py gained three optional keys: `record_topics` (config level, a ros2 bag per run under graphs/control/<run>/raw/bag), `sysid: oracle` (runs oracle_identifier.py instead of on_track_sys_id) and `stall_mpc: {after_s, hold_s, x, y, radius}` (stall_mpc.py SIGSTOPs mpc_node once near a point, logs stall_events.csv). `Launch` gained an `exec_cmd` argument. Scenario files: scenarios_revision.yaml (16 runs) and scenarios_revision2.yaml (3 runs, lap timeout 900 s); parameter variants in revision_params/ (baseline with clip(v,2,4), baseline with the fast estimate, SIGMA with nu = 0). The oracle fits B, C, E to the PhysX curve at the true friction (D clipped to the box floor 0.4) and scales B to the plant's axle stiffness in MPC load terms (BCD 14.09 front, 14.35 rear); `python3 oracle_identifier.py demo` is its self-check. scenarios.yaml and the MPC config were not changed.
+
+### 11.5 New runs (simulated time)
+
+| Run | Outcome | Laps (s) | RMS e_y pre-departure (m) | max rho_ref |
+|---|---|---|---|---|
+| bl-clip (constant) | 3/3 | 332, 301, 311 | 0.103 | 0.67 |
+| oracle (constant) | 3/3 | 312, 285, 285 | 0.049 | 0.63 |
+| oracle-decay-mu (per-wheel, neutral steer) | departed at bump, lap 1, mu 0.64 | -- | 0.066 | 0.65 |
+| oracle-decay-mu-v2 | departed at bump, lap 1, mu 0.64 | -- | 0.063 | 0.65 |
+| oracle-decay-mu-v2-r2 | departed at marginal corner, lap 3, mu 0.43 | 320, 313 | 0.062 | 0.66 |
+| bl-fastmu-decay-mu | 3/3 | 361, 440, 550 | 0.022 | 0.78 |
+| sigma-nu0-decay-mu | 3/3 | 333, 308, 341 | 0.078 | 0.79 |
+| ours-decay-mu-r5 | departed at bump, lap 2, mu 0.52 | 343 | 0.073 | 0.79 |
+| ours-decay-mu-r6 | 3/3 | 339, 305, 327 | 0.052 | 0.82 |
+| ours-decay-mu-r7 | 3/3 | 348, 312, 339 | 0.044 | 0.75 |
+| rrate1000-decay-mu | departed at bump, lap 3, mu 0.41 | 350, 310 | 0.054 | 0.78 |
+| rrate1000-decay-mu-r2 | 3/3 | 334, 310, 335 | 0.036 | 0.79 |
+| stall-decay-mu (forced fall-back) | spun at marginal corner during the freeze, lap 3, mu 0.42 | 349, 311 | 0.057 | 0.79 |
+| abl-no-fastmu-r2 | 3/3 | 332, 294, 311 | 0.074 | 0.88 |
+| abl-no-sigma-r2 | 3/3 | 337, 304, 325 | 0.053 | 0.82 |
+| abl-no-shape-r2 | 3/3 (1 m excursion at the bump, lap 3) | 332, 311, 368 | 0.048 | 0.79 |
+| abl-no-axle-r2 | departed at bump, lap 3, mu 0.42 | 326, 296 | 0.050 | 0.89 |
+| abl-no-ellipse-r2 | departed at marginal corner, lap 3, mu 0.43 | 347, 297 | 0.061 | 0.72 |
+| abl-no-grip-budget-r2 | departed lap 1 at (-346, 524), mu 0.64 | -- | 0.302 | 0.80 |
+
+Totals with the 2026-12-13 runs: integrated SIGMA 4/8 (ours-decay-mu, r4, r6, r7 completed; r2, r3, r5, abl-full departed); every budgeted ablation arm 1/2; no-grip-budget 0/2; R_rate 1000 1/2. Every lap-3 pass of the marginal corner reached the apex 2.6-4.6 m/s above the speed the lateral cap allowed; departures there were at 15.3-16.2 m/s. In the stall run the manager kept the frozen command for its 1 s timeout (2 s plant time), switched to pure pursuit (steering step 0.035 to -0.42 rad), pure pursuit could not restart the car cleanly on the run-off, and the MPC was re-armed 114 s later at standstill and did not pull away.
+
+### 11.6 Thesis changes by file
+
+- **Chapter 1:** problem statement (both mechanisms shown in closed loop), new sections Research questions (RQ1-RQ4) and Scope and delimitations, contributions rewritten (identifiability analysis, 33-run evaluation), manuscripts cited.
+- **Chapter 2:** expanded by a sub-agent from about 8 to about 17 pages (search strategy, "Implications for SIGMA" subsections, platform contrast with R-CARLA and carlaros2025, eight new references). The user stopped the agent before it finished; all eight references were verified by DOI (djeumou2023drifting, gao2019multisensor, hermansdorfer2019concept, leng2022fusion, shao2019robust, spielberg2019neural, spielberg2022nnmpc, wang2022trfcreview). welford1962 was removed. The comparator paragraph now cites the oracle.
+- **Chapter 3:** clock facts and PhysX substeps, telemetry properties measured on the ADS-DV, yaw inertia scoped to the simulated chassis, brakes per wheel, table rows (wheelbase, track, static share, c_d units, clock), drag sensitivity on the logs, new subsection Centre of gravity with Figure adsdv_cog, PhysX validated on the ADS-DV, decay schedule in simulated time, raceline peak-demand/tightest-corner correction.
+- **Chapter 4 (restructured):** model; inherited pipeline; "Why the inherited pipeline loses information at full scale" (identifiability, excitation bound, BCD-only fit, new numerical sensitivity analysis with Table tab:ch4-fim, extrapolation, loop not a contraction); model-side corrections (residual, rollout speed, bounded sweep and frozen prior, damped update); measurement-side corrections; the corrected cycle (algorithm and pipeline figure); fast estimate; gates; three identifier configurations. Relaxation factor renamed beta to nu, prior weight lambda to lambda_p, robust loss rho to rho_h. All labels kept.
+- **Chapter 5:** pure-pursuit role and parameters, halt ramp as a slew limit, prediction-model decisions defended (static loads for consistency with identification, speed-loop lag outside the QP), substep rule explained, no-equilibrium handling from the code, the 0/600 to 102/600 solve failures explained (spectral radius 2e6, full condensing, N = 100), weight rationale, horizon role, ellipse convention backed by the measured rear slope, feasibility properties restated, quasi-static profile paragraph with Figure qss_profiles, lag pole alpha renamed vartheta, rear-usage caveat replaced by the cross-check.
+- **Chapter 6:** rewritten: RQs, three identifier configurations, isolation arms (Baseline-fast-mu, Oracle, SIGMA-nu0), ablation, supervisor test, repeats, clocks, metrics (now including realised grip use), threats.
+- **Chapter 7:** rewritten and inlined (ch7_ablation.tex and ch7_discussion.tex deleted). Tables generated: ch7_overview_table.tex, ch7_repeats_table.tex, ch7_ablation_table.tex. Sections: overview and departure map; identification on the constant surface; on the decaying surface (stiffness under a falling D, what the rollout fit adds, the inherited identifier with a fast estimate); supervision with the forced fall-back; grip-aware reference (realised grip use, g-g, completion and its limits, corner entry, oracle); ablation; cost; discussion by RQ.
+- **Chapter 8:** conclusions per RQ, future work reordered.
+- **Front and back matter:** abstract rewritten (33 runs, 4 of 8); summary updated; main.tex symbol list updated, CLAUDENOTEs removed, `\cubed` unit macro added, manuscripts cited; Bibliography.bib gained abdelghfar2026ident and abdelghfar2026control (@unpublished); Appendix A slip-angle check superseded by the R^2 validation; Appendix B versions pinned (Python 3.10.20, PyTorch 2.12.1, SciPy 1.15.3, NumPy 1.26.4), pure-pursuit table, seeds (not fixed), data availability, reproduction notes with two `\TODO` commit hashes; Appendix C floor rationale and the relaxation stiffness criterion.
+
+### 11.7 Figures
+
+| Output | Script | Notes |
+|---|---|---|
+| res_tire_constant, res_ey_hist_constant, res_mu_decay (D and BCD), res_grip_decay, res_ablation_rho, res_departures, res_speedmap, res_fallback, res_corner, res_gg | tools/results_figures.py [names] | simulated-time axes; res_gg from tire forces (IMU a_y includes roll gravity); bag figures need ROS sourced |
+| powertrain, physx_tire, raceline, adsdv_cog, qss_profiles | tools/plot_platform.py [function names] | raceline markers in a legend, no leader lines |
+| pipeline, bridge_architecture, frames, architecture, fsm | tools/make_tikz.sh | pipeline: green arrowheads, labels off the arrows, orange arrow now gate to telemetry ("ack arms scoring"), nu; bridge: no hyphenation, gated label, legend wording; frames: x and beta labels moved |
+| sigma_overview | docs/scripts/plot_sigma_overview.py, then copy docs/images/sigma_overview_light.pdf | notation matched to the thesis; also regenerated the tracked docs/images PNGs |
+
+### 11.8 Regenerating the numbers
+
+From papers/master_thesis/tools, with ROS 2, the workspace and the bridge workspace sourced: `python3 thesis_numbers.py > ../data/numbers.json`, `python3 revision_numbers.py > ../data/revision_numbers.json`, `python3 run_summary.py > ../data/run_summary.json`, `python3 corner_fallback.py > ../data/corner_fallback.json`, `python3 bag_analysis.py <runs with bags> > ../data/bags.json`, `python3 identifiability.py > ../data/identifiability.json`, then `python3 overview_table.py`, `python3 results_figures.py` and `python3 plot_platform.py`. revision_numbers.py reads numbers.json, so run it second.
+
+### 11.9 Open items and cautions
+
+- **Placeholders:** committee.tex (two examiners, departments, universities, date), statement.tex and Acknowledgment.tex dates, Appendix B commit hashes.
+- **Do not commit the bags:** 2.5 GB under graphs/control/*/raw/bag. The new run directories under graphs/ are otherwise small and back the tables.
+- **Run artefacts:** src/On-Track-SysID/models/SIM/SIM_pacejka.txt and NUCx_on_track_pacejka_lookup_table.csv were rewritten by the identifier during the runs; keep or `git restore`.
+- **Chapter 2:** written by a sub-agent that the user stopped; read it before submission.
+- **Git index:** Claude briefly staged the two Chapter 7 file deletions and unstaged them at once; nothing is staged.
+- **Bridge clock:** the 2x simulated-time ratio is undiagnosed in the bridge; changing it would make new runs incomparable with all reported ones.
+- **Environment:** CARLA stopped, no-render watcher killed, `open_manual_control: true`, `use_sweep_wheel_collision: true`; the ~/Carla_ASU_Bridge working tree is clean.
+- **Possible further work the examiners asked for but the user scoped out:** speed-loop lag in the MPC or the reference's backward passes, load transfer in the prediction model, grip-aware fall-back speed and halt ramp, shorter silence timeout, more runs per ablation arm, a bank-of-models comparator, `vehicle_interface` mode.

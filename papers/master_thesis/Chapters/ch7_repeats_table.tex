@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\caption[All runs of the integrated configuration, decaying surface]{Every run of the integrated configuration on the decaying surface. Runs 1 to 8 are identical configurations, run 8 being the \texttt{MPC-full} arm of the ablation; two further runs use the development steering-rate penalty, and one has the MPC frozen at the marginal corner (Section~\ref{sec:ch7-fallback}). Outcome gives the place and the plants effective friction of a departure (first MPC sample with $|e_y| > \SI{1}{\meter}$). Laps are in simulated time. RMS $e_y$ and max $\rho_{\mathrm{ref}}$ are taken over the MPC samples before any departure; grip use is the realised $|F_{y,f} + F_{y,r}|/(\mu m g)$ over the same window, from the plants wheel forces.}
+\label{tab:ch7-repeats}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.6cm}p{3.6cm}lccc@{}}
+\toprule
+Run & Outcome & Laps (\si{\second}) & RMS $e_y$ (\si{\meter}) & max $\rho_{\mathrm{ref}}$ & grip use $P_{99}$\\
+\midrule
+1 & 3/3 & 333, 310, 336 & 0.051 & 0.78 & 0.87\\
+2 & 3/3 & 339, 316, 339 & 0.041 & 0.79 & 0.84\\
+3 & 3/3 & 339, 305, 327 & 0.052 & 0.82 & 0.85\\
+4 & 3/3 & 348, 312, 339 & 0.044 & 0.75 & 0.88\\
+5 & dep.\ lap 3, marginal corner, $\mu$ 0.42 & 358, 306 & 0.062 & 0.77 & 0.76\\
+6 & dep.\ lap 2, bump, $\mu$ 0.52 & 342, 344 & 0.070 & 0.79 & 0.71\\
+7 & dep.\ lap 2, bump, $\mu$ 0.52 & 343 & 0.073 & 0.79 & 0.73\\
+8 & dep.\ lap 3, bump, $\mu$ 0.41 & 345, 310 & 0.054 & 0.79 & 0.78\\
+$R_\Delta[\delta] = 1000$ & dep.\ lap 3, bump, $\mu$ 0.41 & 350, 310 & 0.054 & 0.78 & 0.85\\
+$R_\Delta[\delta] = 1000$ & 3/3 & 334, 310, 335 & 0.036 & 0.79 & 0.82\\
+forced fall-back & dep.\ lap 3, marginal corner, $\mu$ 0.42 & 349, 311 & 0.057 & 0.79 & 0.74\\
+\bottomrule
+\end{tabular}
+\end{table}

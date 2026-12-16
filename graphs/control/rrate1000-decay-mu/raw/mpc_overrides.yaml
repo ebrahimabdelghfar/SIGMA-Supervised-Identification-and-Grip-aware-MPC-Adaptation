@@ -1,0 +1,6 @@
+mpc_path_tracking:
+  ros__parameters:
+    cost:
+      R_rate:
+      - 1000.0
+      - 50.0

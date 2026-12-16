@@ -6,9 +6,9 @@ sys.path.insert(0, R + 'src/benchmark_runner')
 import grip_budget_log as g
 out = {}
 def rows(p): return list(csv.DictReader(open(p)))
-ARMS = ('ours', 'Baseline-NN-MSE', 'ours-decay-mu', 'Baseline-NN-MSE-decay-mu', 'abl-full', 'abl-no-fastmu', 'abl-no-sigma',
-            'abl-no-shape', 'abl-no-axle', 'abl-no-ellipse', 'abl-no-grip-budget',
-            'ours-decay-mu-r2', 'ours-decay-mu-r3', 'ours-decay-mu-r4')
+# Every run that exported its control metrics, comparison directories excluded.
+ARMS = sorted(p.split('/')[-2] for p in __import__('glob').glob(R + 'graphs/control/*/metrics_summary_table.csv')
+              if not p.split('/')[-2].startswith('cmp_'))
 for arm in [a for a in ARMS if __import__('os').path.exists(R + f'graphs/control/{a}/metrics_summary_table.csv')]:
     o = out[arm] = {}
     c = rows(R + f'graphs/control/{arm}/raw/controller.csv')
@@ -45,6 +45,11 @@ for arm in [a for a in ARMS if __import__('os').path.exists(R + f'graphs/control
     dsd = (np.diff(sd) / np.where(np.diff(t) > 0, np.diff(t), 1))[ok]
     o['steer_rate_rms'] = float(np.sqrt(np.mean(dsd**2))); o['steer_rate_max'] = float(np.abs(dsd).max())
     o['steer_rms'] = float(np.sqrt(np.mean(sd[m]**2))); o['steer_abs_max'] = float(np.abs(sd[m]).max())
+    # ITAE on the plant's clock (2x the logged wall clock), timed from the handover
+    tm = 2.0 * (t[m] - t[m][0]); dtm = np.r_[0.0, np.diff(tm)]
+    o['itae_mpc_sim'] = float(np.sum(tm * np.abs(ey[m]) * dtm))
+    o['dwell_s'] = {sname: [round(float(b - a), 2) for (a, x), (b, _) in zip(tr, tr[1:] + [(t[-1], '')]) if x == sname]
+                    for sname in ('RUNNING_PP', 'SWITCHING_TO_MPC', 'RUNNING_MPC', 'SWITCHING_TO_PP')}
     o['dt_median'] = float(np.median(np.diff(t)))
     lp = R + f'graphs/control/{arm}/lap_times.csv'
     o['laps'] = [float(r['lap_time_s']) for r in rows(lp)] if __import__('os').path.exists(lp) else []

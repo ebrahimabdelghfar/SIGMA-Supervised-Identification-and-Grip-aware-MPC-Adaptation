@@ -4,108 +4,214 @@
 \label{Chapter7}
 \lhead{Chapter 7. \emph{Results and Discussion}}
 
-This chapter reports the experiments of Chapter~\ref{Chapter6}. Section~\ref{sec:ch7-overview} summarises the outcome of the runs. Section~\ref{sec:ch7-const} compares the two identifiers on the constant surface, where the plant's tire is fixed and known, and Section~\ref{sec:ch7-decay} on the decaying surface. Section~\ref{sec:ch7-ablation} reports the ablation of the grip budget. Section~\ref{sec:ch7-cost} gives the computational cost, and Section~\ref{sec:ch7-disc} discusses what the results show and what they do not.
+This chapter reports the experiments of Chapter~\ref{Chapter6} in the order of the research questions. Section~\ref{sec:ch7-overview} gives the outcome of every run. Section~\ref{sec:ch7-const} answers RQ1 on the constant surface, where the plant's tire is fixed and known, and Section~\ref{sec:ch7-decay} on the decaying surface. Section~\ref{sec:ch7-super} answers RQ2, including the forced fall-back. Section~\ref{sec:ch7-ref} answers RQ3: what the grip budget asked of the car, what the car realised, and how often the integrated system completed the schedule. Section~\ref{sec:ch7-ablation} answers RQ4 with the ablation, Section~\ref{sec:ch7-cost} gives the computational cost, and Section~\ref{sec:ch7-disc} discusses what the results establish. All times are in simulated time (Section~\ref{sec:ch6-clocks}) and all lateral errors are measured against the simulator's pose.
 
 \section{Overview of the runs}
 \label{sec:ch7-overview}
 
-Table~\ref{tab:ch7-overview} lists the reported runs with their outcomes. Lap times are on the wall clock. The lateral-error statistics are taken over the samples in which the MPC drove; for runs that left the track they include the departure. All runs used the same raceline, manager and MPC parameters.
+Thirty-three runs are reported. Table~\ref{tab:ch7-overview} lists the identifier comparison and the arms that isolate the identifier from the controller, Table~\ref{tab:ch7-repeats} every run of the integrated configuration on the decaying surface, and Table~\ref{tab:ch7-ablation} the ablation. Every run is listed with its outcome, and no run that was made is omitted. A run that leaves the track is reported up to its departure; whole-run statistics would otherwise be dominated by the car at rest off the track.
 
 \input{Chapters/ch7_overview_table}
 
-\section{Constant surface}
+On the constant surface every configuration completed its three laps. On the decaying surface the outcomes divide by friction. No run of the SIGMA identifier with a grip budget left the track while the effective friction was above 0.52, and both runs without a budget left it on lap~1 at 0.64. Below 0.45, on the third lap, the integrated configuration completed about half of its runs, and every departure happened at one of two places of the track: a bump in the surface on the main straight and the marginal corner of Section~\ref{sec:ch5-rwd}. Figure~\ref{fig:ch7-departures} maps the departures. The rest of the chapter explains this pattern.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{res_departures.pdf}
+\caption[Where the runs left the track]{Departure points of every run on the decaying surface, on the raceline coloured by curvature, with the plant's effective friction at the departure. The integrated configuration and the ablation arms left the track only at the bump on the main straight and at the marginal corner; the arms without a grip budget left it on lap~1 at a higher friction.}
+\label{fig:ch7-departures}
+\end{figure}
+
+\section{Identification on the constant surface}
 \label{sec:ch7-const}
 
-On the constant surface the plant's effective friction is 0.70 throughout, and the plant's tire curve is known in closed form (Section~\ref{sec:ch3-tire}). Both configurations completed their three timed laps without a collision.
+On the constant surface the plant's effective friction is 0.70 throughout, and the plant's tire is known in closed form and measured at the wheel (Section~\ref{sec:ch3-tire}). Converted to the configured axle loads the MPC uses, the plant's measured stiffness is $BCD = 14.09$ at the front and \SI{14.35}{\per\radian} at the rear (Section~\ref{sec:ch6-configs}).
 
 \subsection{Identified tire}
-Figure~\ref{fig:ch7-tire-const} compares the last accepted coefficient sets with the plant's curve. The SIGMA identifier ended at a peak factor of $D = 0.776$ on both axles, 11\,\% above the plant's 0.70, with $B$, $C$ and $E$ inside their bounds ($B_f = 12.9$, $C_f = 1.24$, $E_f = -2.60$; $B_r = 13.7$, $C_r = 1.26$, $E_r = -1.78$). Over the six sets it published, the peak factor stayed between 0.72 and 0.80, 3 to 14\,\% above the plant, with a mean offset of $+0.054$. The baseline converged on $D = 2.0$, its upper bound, on both axles, with $B = 4.0$ on its lower bound and the front $E = -3.0$ on its lower bound. Its curve claims 2.9 times the plant's grip. Every one of its coefficient sets had a peak factor on the bound, and nothing in the fit reported a problem.
+Figure~\ref{fig:ch7-tire-const} compares the last accepted coefficient sets with the plant's curve, and Table~\ref{tab:ch7-ident} scores them. The SIGMA identifier published seven sets. The first still carried the prior's peak factor of 1.01, because the brush estimate had not yet been released; from the second set on, the peak factor stayed between 0.72 and 0.80, 3 to 14\,\% above the plant, with a mean offset of $+0.054$, and ended at $D = 0.776$ on both axles. $B$, $C$ and $E$ stayed inside their bounds throughout ($B_f = 12.9$, $C_f = 1.24$, $E_f = -2.60$; $B_r = 13.7$, $C_r = 1.26$, $E_r = -1.78$). The identified stiffness was $BCD = 12.45$ at the front and 13.34 at the rear, 12 and 7\,\% below the plant's, and the rear was identified as the stiffer axle, as it is on the plant.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{res_tire_constant.pdf}
-\caption[Identified tire curves on the constant surface]{Last accepted axle tire curves on the constant surface ($\mu = 0.70$), at the static axle loads, against the plant's PhysX curve.}
+\caption[Identified tire curves on the constant surface]{Last accepted axle tire curves of the three identifier configurations on the constant surface ($\mu = 0.70$), normalised by the static axle load, against the plant's PhysX curve.}
 \label{fig:ch7-tire-const}
 \end{figure}
 
-Scored against the forces the plant generated (Table~\ref{tab:ch7-ident}), the SIGMA model predicted the axle lateral force with an RMSE of \SI{26.4}{\newton} at the front and \SI{18.4}{\newton} at the rear ($R^2$ of 0.989 and 0.994). The baseline's errors were 2.2 and 4.5 times larger. In one-step prediction the SIGMA model's error on $v_y$ and $r$ was about half the baseline's. The peak-friction error of the baseline, an RMSE of 1.3, is the error of a coefficient resting on its bound.
+The two baselines show the two failure mechanisms of Section~\ref{sec:ch4-why}. \basearm{}, with its rollout at the measured lap speed, converged on $D = 2.0$, its upper bound, on both axles, with $B = 4.0$ on its lower bound and the front $E$ on its lower bound; its curve claims 2.9 times the plant's grip, and every one of its five sets had its peak factor on the bound. This is the extrapolation failure of Section~\ref{sec:ch4-extrapfail}. \textsc{Baseline-clip}, with the original rollout speed of \SI{4}{\meter\per\second} and $\mu_{\mathrm{reach}} = 0.43$, warned in every cycle that its rollout could not reach the prior's peak. Its nine sets kept the front stiffness within $11.8 \le BCD \le 12.7$ while the front peak factor wandered between 0.76 and 0.99 and the rear between 0.64 and 1.00, with $C$ and $E$ resting on their bounds in most sets. A fixed product with a free peak factor is exactly the signature that Section~\ref{sec:ch4-excitation} and Table~\ref{tab:ch4-fim} predict when the rollout stays in the linear region, and this run shows it in closed loop on the full-scale car.
 
 \begin{table}[htbp]
-\caption[Identification accuracy on both surfaces]{Identification accuracy of the accepted models, scored against the plant's telemetry. The baseline on the decaying surface is scored until it left the track.}
+\caption[Identification accuracy]{Identification accuracy of the accepted models, scored against the plant's telemetry. Peak friction RMSE compares the identified peak factor with the plant's effective friction over the benchmark's samples. $R^2$ on these force curves is dominated by their linear part; the peak-friction RMSE and the stiffness are the tests of what the controller consumes. Decaying-surface baselines are scored until they left the track. Base.\ is \basearm{}, B.-clip \textsc{Baseline-clip}, and B.-fast-$\mu$ \textsc{Baseline-fast-mu}; the SIGMA decaying column gives the range over its four completed runs.}
 \label{tab:ch7-ident}
 \centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcccc@{}}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-& \multicolumn{2}{c}{Constant, $\mu = 0.70$} & \multicolumn{2}{c}{Decaying, $\mu$: 0.70 to 0.35}\\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
-Metric & \sigmaarm{} & \basearm{} & \sigmaarm{} & \basearm{}\\
+& \multicolumn{3}{c}{Constant, $\mu = 0.70$} & \multicolumn{4}{c}{Decaying, $\mu$: 0.70 to 0.35}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+Metric & SIGMA & Base. & B.-clip & SIGMA, 4 runs & Base. & B.-fast-$\mu$ & SIGMA-$\nu$0\\
 \midrule
-Front $F_y$ RMSE (N) & 26.4 & 58.8 & 25.4 & 236.1\\
-Rear $F_y$ RMSE (N) & 18.4 & 82.1 & 24.4 & 291.4\\
-$F_y$ $R^2$, front / rear & 0.989 / 0.994 & 0.957 / 0.908 & 0.986 / 0.986 & 0.449 / $-0.37$\\
-Peak friction RMSE & 0.134 & 1.30 & 0.162 & 0.795\\
-$v_y$ one-step RMSE (m/s) & 0.021 & 0.044 & 0.026 & 0.192\\
-$r$ one-step RMSE (rad/s) & 0.021 & 0.039 & 0.026 & 0.179\\
-Final $D_f$ / $D_r$ & 0.776 / 0.776 & 2.00 / 2.00 & 0.448 / 0.448 & 0.40 / 0.40\\
+Front $F_y$ RMSE (N) & 26.4 & 58.8 & 42.7 & 20.8--27.8 & 236.1 & 25.1 & 51.6\\
+Rear $F_y$ RMSE (N) & 18.4 & 82.1 & 23.6 & 23.3--27.9 & 291.4 & 26.9 & 27.9\\
+$F_y$ $R^2$, front & 0.989 & 0.957 & 0.966 & 0.984--0.990 & 0.449 & 0.958 & 0.939\\
+Peak-friction RMSE & 0.134 & 1.30 & 0.242 & 0.162--0.187 & 0.795 & 1.26 & 0.173\\
+$v_y$ 1-step RMSE (m/s) & 0.021 & 0.044 & 0.030 & 0.020--0.026 & 0.192 & 0.020 & 0.031\\
+$r$ 1-step RMSE (rad/s) & 0.021 & 0.039 & 0.037 & 0.019--0.026 & 0.179 & 0.013 & 0.017\\
+Final $D$, f / r & 0.78 / 0.78 & 2.00 / 2.00 & 0.99 / 0.92 & 0.45 / 0.45 & 0.40 / 0.40 & 1.05 / 1.11 & 0.46 / 0.46\\
+Final $BCD$, f / r & 12.5 / 13.3 & 16.2 / 16.1 & 11.9 / 14.5 & 13.1 / 13.8 & 10.3 / 1.9 & 10.7 / 10.6 & 9.6 / 10.9\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Closed-loop tracking}
-Both runs handed over from pure pursuit to the MPC once, about a minute into the run (at \SI{63.3}{\second} for SIGMA and \SI{52.1}{\second} for the baseline), and stayed in \texttt{RUNNING\_MPC} until the end. The handover's steering discontinuity was below \SI{0.001}{\radian} in both, and the commanded speed blended from the \SI{11}{\meter\per\second} of pure pursuit to the MPC's reference over the \SI{1}{\second} window.
+Scored against the forces the plant generated, the SIGMA model predicted the axle lateral force with an RMSE of \SI{26.4}{\newton} at the front and \SI{18.4}{\newton} at the rear ($R^2$ of 0.989 and 0.994). The baseline's errors were 2.2 and 4.5 times larger, and in one-step prediction its error on $v_y$ and $r$ was about twice SIGMA's. The scores also show what each metric can see. \basearm{}, with a curve that claims 2.9 times the plant's grip, still scores $R^2$ of 0.957, and \textsc{Baseline-clip} scores 0.966 with its peak factor wrong by 0.23: the $R^2$ of a lateral force against slip angle is set by the linear part of the curve, where the models agree. The peak-friction RMSE separates the configurations by an order of magnitude, and it is the score on which this comparison rests.
 
-Under the MPC, SIGMA tracked the raceline with an RMS lateral error of \SI{0.052}{\meter} (median \SI{0.018}{\meter}, 95th percentile \SI{0.128}{\meter}, maximum \SI{0.26}{\meter}), against \SI{0.066}{\meter} (\SI{0.022}{\meter}, \SI{0.144}{\meter}, \SI{0.31}{\meter}) for the baseline, a 21\,\% lower error with the same controller (Figure~\ref{fig:ch7-eyhist}). The RMS heading error was \num{0.013} against \SI{0.017}{\radian}.
+\subsection{Closed-loop tracking and lap time}
+All four constant-surface runs handed over from pure pursuit to the MPC once, between 92 and \SI{129}{\second} into the run, and stayed in \texttt{RUNNING\_MPC} until the end. Under the MPC, SIGMA tracked the raceline with an RMS lateral error of \SI{0.052}{\meter} (median \SI{0.018}{\meter}, 95th percentile \SI{0.128}{\meter}, maximum \SI{0.26}{\meter}), against \SI{0.066}{\meter} for \basearm{}, \SI{0.103}{\meter} for \textsc{Baseline-clip} and \SI{0.049}{\meter} for the oracle (Figure~\ref{fig:ch7-eyhist}). The RMS heading error was \num{0.013} against \SI{0.017}{\radian} for \basearm{}.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.65\textwidth]{res_ey_hist_constant.pdf}
-\caption[Lateral error under MPC on the constant surface]{Distribution of the absolute lateral error while the MPC drove, constant surface.}
+\includegraphics[width=0.7\textwidth]{res_ey_hist_constant.pdf}
+\caption[Lateral error under MPC on the constant surface]{Distribution of the absolute lateral error while the MPC drove on the constant surface of effective friction 0.70, for \sigmaarm{}, \basearm{} and \textsc{Baseline-clip}, one run each, measured against the simulator's pose.}
 \label{fig:ch7-eyhist}
 \end{figure}
 
-The baseline was faster, with a mean lap of \SI{139.1}{\second} against \SI{150.8}{\second}. The reason is the grip budget. The baseline's overstated ceiling never limited its reference: its lateral cap stayed at the operator cap of \SI{6.5}{\meter\per\second\squared}, 95\,\% of the plant's \SI{6.87}{\meter\per\second\squared}, and its reference ran at the raceline's own peak demand throughout. SIGMA's budget cut the lateral cap to between 3.5 and \SI{4.8}{\meter\per\second\squared} (the utilisation of 0.62 to 0.75 and the binding-axle factor of 0.84 applied to the identified ceiling), so its reference used at most 73\,\% of the plant's grip. On a surface that does not change, a correct but cautious budget costs lap time, and an overstated one costs nothing until the surface changes.
+The grip budget sets the lap time. \basearm{}'s overstated ceiling never limited its reference: its lateral cap stayed at the operator cap of \SI{6.5}{\meter\per\second\squared}, 95\,\% of the plant's \SI{6.87}{\meter\per\second\squared}, and it drove the raceline's own speed profile, with a mean lap of \SI{278}{\second}. SIGMA's first set, still at the prior's peak factor, gave a lateral cap of \SI{6.18}{\meter\per\second\squared}, above the raceline's peak demand of \SI{4.98}{\meter\per\second\squared}, so until its second set it also drove the raceline itself; this is the 0.73 in the $\rho_{\mathrm{ref}}$ column of Table~\ref{tab:ch7-overview}. From the second set on, the lateral cap was the product of the identified ceiling (7.1 to \SI{7.6}{\meter\per\second\squared}), the fast-friction ratio (0.72 to 1.0), the utilisation (0.62 to 0.75) and the binding-axle factor (0.84), and it lay between 3.53 and \SI{4.79}{\meter\per\second\squared}. SIGMA's mean lap was \SI{302}{\second}, 8\,\% slower. The oracle, given the plant's exact friction, completed its laps in a mean of \SI{294}{\second}. On a constant surface SIGMA's budget therefore costs 8\,\% of lap time against the raceline's speeds and 2.5\,\% against the oracle, while the baseline's overstated budget costs no time; Section~\ref{sec:ch7-decay} shows the consequence of that overstatement once the friction falls. Figure~\ref{fig:ch7-speedmap} shows where along the lap the budget took the speed off.
 
-\section{Decaying surface}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{res_speedmap.pdf}
+\caption[Speed achieved by SIGMA along the track]{Speed achieved by \sigmaarm{} along the track. (a) Constant surface, third lap. (b) Decaying surface, run~1, third lap, at an effective friction of about 0.43. The grip budget lowers the corner speeds as the friction falls and leaves the straights at the speed cap.}
+\label{fig:ch7-speedmap}
+\end{figure}
+
+\section{Identification on the decaying surface}
 \label{sec:ch7-decay}
 
-\subsection{Run outcome}
-Two runs of the SIGMA configuration that completed the schedule are reported here. Run~1 completed its three timed laps in 166.3, 155.1 and \SI{168.0}{\second}, and run~2 in 169.5, 157.9 and \SI{169.5}{\second}, both with no collision and no fall-back to pure pursuit. Unless stated otherwise, the figures and numbers below are from run~1; run~2 behaved the same way, with an RMS lateral error of \SI{0.041}{\meter} under the MPC, eight admitted coefficient sets and a largest $\rho_{\mathrm{ref}}$ of 0.79. The baseline completed one lap. Early in its second lap, at \SI{152}{\second} and an effective friction of 0.59, it left the track: on the exit of a corner near $(-445, -554)$ the car accelerated from 9.4 to \SI{15}{\meter\per\second} in three seconds, and its heading error then grew to $-2.3$ rad within a second as the rear broke away. Its identified peak factor was then on the 2.0 bound. With the ceiling that implies, neither the grip budget's acceleration limit nor the rear traction derating of Eq.~\eqref{eq:ch5-reargrip} restrained the drive force, because both scale with the identified $D_r$. The MPC's solver kept reporting success, so the manager stayed in \texttt{RUNNING\_MPC} until \SI{238}{\second}, when the MPC finally became unhealthy and pure pursuit took over a car that was already stationary off the track. The run ended at the \SI{1200}{\second} progress timeout.
-
 \subsection{Peak friction under a changing surface}
-Figure~\ref{fig:ch7-mu-decay} shows the identified peak factor against the plant's friction. SIGMA's first accepted set brought $D$ from the prior's 1.01 down to 0.69, and its six later sets followed the falling surface down to 0.448. A straight-line fit to the accepted values falls at 92\,\% of the plant's decay rate. The sets sat $+0.05$ to $+0.085$ above the plant at the moment they were accepted (10 to 22\,\%), an offset that stayed nearly constant in absolute terms and so grew in relative terms as the friction fell. Most of it is transport lag: each set is fitted on a buffer collected about one identification cycle earlier, during which the surface had decayed further. The baseline held $D = 2.0$ for its first cycles and then fell onto the lower bound of 0.4, with the rest of its coefficients on bounds as well (front $B = 20$, rear $B = 4.0$, $C_r = 1.2$, both $E = 1.0$). Its axle-force error was ten times SIGMA's (Table~\ref{tab:ch7-ident}).
+Figure~\ref{fig:ch7-mu-decay} shows the identified peak factor against the plant's friction in run~1. SIGMA's first set brought $D$ from the prior's 1.01 to 0.69, and its later sets followed the falling surface down to 0.448. A straight line through the accepted values falls at 92\,\% of the plant's decay rate. The sets sat $+0.05$ to $+0.085$ above the plant at the moment they were accepted (10 to 22\,\%), an offset that stayed nearly constant in absolute terms and so grew in relative terms as the friction fell. Most of it is transport lag: each set is fitted on a buffer collected about one identification cycle earlier, during which the surface had decayed by about 0.04. The four completed runs of the configuration gave peak-friction errors of 0.16 to 0.19 and axle-force errors of 21 to \SI{28}{\newton} (Table~\ref{tab:ch7-ident}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{res_mu_decay.pdf}
-\caption[Identified peak factor on the decaying surface]{Identified front peak factor against the plant's effective friction on the decaying surface, on the identifier's simulation clock. The rear axle takes the same value.}
+\caption[Identified peak factor and stiffness on the decaying surface]{Identification on the decaying surface, \sigmaarm{} run~1 against \basearm{}. (a) Identified front peak factor against the plant's effective friction. (b) Identified front and rear stiffness $BCD$ against the plant's measured axle stiffness. Simulated time.}
 \label{fig:ch7-mu-decay}
 \end{figure}
 
+At the end of the schedule the plant's friction, 0.35, lies below the lower bound of 0.4 on $D$, so no coefficient set can represent it, and both identifiers end near that bound (SIGMA at 0.448, \basearm{} at 0.40). The comparison between them rests on the whole trajectory, on which \basearm{} spent most of the run claiming between 1.3 and 3.6 times the plant's grip, held $D = 2.0$ for its first cycles and then fell onto the lower bound with its other coefficients on bounds as well (front $B = 20$, rear $B = 4.0$, $C_r = 1.2$, both $E = 1.0$); its axle-force error was ten times SIGMA's. In the region below the bound, the fast estimate carries the true friction to the grip budget through the absolute cap of Eq.~\eqref{eq:ch5-fastcap}.
+
+\subsection{Stiffness under a falling peak factor}
+As $D$ fell, the stiffness-preserving rescale of Eq.~\eqref{eq:ch4-setpeak} raised $B$, from 14.7 after the first released set to between 18 and 19.9 at the end of the runs, and the relaxed fit raised $C$ from 1.24 to as much as 1.98 to hold the product. Over the 562 axle sets of all the decaying runs with the SIGMA identifier, $B$ never reached its upper bound of 20, so the rescale never clipped. In the four completed runs the identified stiffness stayed between 11.6 and \SI{14.6}{\per\radian} after the first released set, against the plant's 14.1 and 14.4 (Figure~\ref{fig:ch7-mu-decay}b). Averaged over the decaying runs, the plant's own small-slip front slope was \SI{14.2}{\per\radian}, 4\,\% below its value on the constant surface, while the friction halved; that weak dependence is the property that justifies holding the stiffness.
+
+\subsection{What the rollout fit adds}
+The \sigmaarm{}-$\nu$0 arm runs the same identifier with the relaxation factor at zero, so that only the brush estimate moves the model: the peak factor followed the surface (0.73 down to 0.46) while $B$, $C$ and $E$ stayed at the prior, whose stiffness, 9.6 at the front and 10.9 at the rear, is 32 and 24\,\% below the plant's. The arm completed its laps, because the grip budget and the fast estimate depend on the peak factor and not on the stiffness. But its front force error was twice SIGMA's (\SI{51.6}{\newton} against 21 to 28) and its RMS lateral error was \SI{0.078}{\meter}, against 0.041 to \SI{0.052}{\meter} for SIGMA's completed runs. The rollout, the residual network and the relaxed fit therefore contribute the stiffness, and through it the tracking accuracy; the brush estimate contributes the peak friction, and through it the speed.
+
+\subsection{The inherited identifier with a fast estimate}
+\textsc{Baseline-fast-mu} isolates the identifier from the controller. With SIGMA's fast estimate and the same controller, the inherited identifier completed its laps, where \basearm{} without the fast estimate left the track on lap~1 at a friction of 0.59. Its identified peak factor was as wrong as \basearm{}'s (2.0 for the first three sets and 1.05 at the end, a peak-friction error of 1.26), and the fast-friction cap held the budget on the measured friction instead: it was live or held for 26 of 28 re-cuts. With an identified ceiling up to three times the plant's, the cap cut the lateral limit as low as \SI{0.91}{\meter\per\second\squared}, so the car stayed on the track but slowly: the laps took 361, 439 and \SI{549}{\second}, against 333, 310 and \SI{336}{\second} for SIGMA's run~1. The fast estimate kept the inherited identifier on the track, and SIGMA's identified model made the second and third laps 29 and 39\,\% shorter on the same surface.
+
+\section{Supervision}
+\label{sec:ch7-super}
+
+\subsection{Handover}
+Every run handed over from pure pursuit to the MPC exactly once, after the MPC had acknowledged an identified set, between 92 and \SI{160}{\second} into the run. With the SIGMA identifier the steering discontinuity at the handover was below \SI{0.001}{\radian} in every run, and the commanded speed blended from the \SI{11}{\meter\per\second} of pure pursuit to the MPC's reference over the \SI{1}{\second} switching window; the oracle runs, whose first set arrived earlier, showed 0.013 to \SI{0.035}{\radian}. No run drove the MPC on a model it had not admitted, and no unforced run fell back.
+
+\subsection{A forced fall-back at the limit}
+\label{sec:ch7-fallback}
+In \texttt{SIGMA-stall} the MPC was frozen at the apex of the marginal corner on lap~3, at \SI{14.6}{\meter\per\second} and an effective friction of 0.42, the most demanding point of the schedule. Figure~\ref{fig:ch7-fallback} shows the sequence. For the manager's silence timeout of \SI{1}{\second} of its clock (\SI{2}{\second} of plant time) the last MPC command stayed applied, with a road-wheel angle of \SI{0.035}{\radian}; the corner needed more, the lateral error grew past \SI{1}{\meter}, and the car began to rotate. The manager then declared the MPC unhealthy and switched to pure pursuit, as designed, passing pure pursuit's steering through at once, which went from 0.035 to \SI{-0.42}{\radian}. By then the rear had broken away, and the car spun into the run-off. Pure pursuit brought the car back towards the line within a few seconds, but at low speed on the run-off it alternated between full left and full right lock and did not get the car under way cleanly. When the next identified set arrived, \SI{114}{\second} later, the arming conditions held with the car \SI{0.8}{\meter} from the line, the manager handed back to the MPC, and the MPC, starting from rest, did not pull away again in the remaining time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{res_fallback.pdf}
+\caption[Forced fall-back at the marginal corner]{Forced fall-back: the MPC frozen for three wall-clock seconds at the apex of the marginal corner on lap~3 (effective friction 0.42). (a) Manager state. (b) Lateral error. (c) Steering command. (d) Speed. Simulated time from the freeze.}
+\label{fig:ch7-fallback}
+\end{figure}
+
+The test confirms the supervisor's state logic in the direction no unforced run exercised: the failure was detected, the switch happened within its window, the fall-back tracker took over and the MPC was re-armed only on a new admitted set. It also locates three parameters that decide whether a fall-back at the limit keeps the car on the track. The silence timeout, \SI{2}{\second} of plant time, is long enough for a stale command to lose a car that is at the limit in a corner. Pure pursuit is designed to drive the racing line, not to restart a car that has stopped off it. And the handover law passes the steering step at the switch through by design (Section~\ref{sec:ch5-acm}). All three can be changed without changing the supervisor's logic, and Section~\ref{sec:ch8-future} returns to them.
+
+\section{Grip-aware reference}
+\label{sec:ch7-ref}
+
 \subsection{From identified friction to reference}
-Figure~\ref{fig:ch7-grip-decay} shows how the identified friction reached the reference. SIGMA's identified ceiling stayed above the plant (between 0.94 and 1.53 times the plant's $\mu g$), as the positive offset of $D$ implies. The fast-friction cap, the utilisation and the binding-axle factor brought the lateral cap well below it: the cap never exceeded 96\,\% of the plant's grip, and the reference's peak demand never exceeded 78\,\% of it ($\max\rho_{\mathrm{ref}} = 0.784$). The fast estimate was live for 84 of the 101 re-cuts and held for 14. As the surface decayed, the reference's peak demand fell from the raceline's \SI{4.98}{\meter\per\second\squared} to \SI{2.15}{\meter\per\second\squared}, and the lap times rose accordingly. The MPC tracked the slowing reference with an RMS lateral error of \SI{0.051}{\meter} (95th percentile \SI{0.116}{\meter}, maximum \SI{0.38}{\meter}), no worse than on the constant surface.
+Figure~\ref{fig:ch7-grip-decay} shows how the identified friction reached the reference in run~1. The identified ceiling ran between 0.94 and 1.53 times the plant's $\mu g$, above the plant for most of the run, as the positive offset of $D$ implies. The fast-friction cap, the utilisation and the binding-axle factor brought the lateral cap well below the ceiling: the cap never exceeded 96\,\% of the plant's grip, and the reference's peak demand never exceeded 78\,\% of it. Of the 101 re-cuts of the reference, one came before the first identified set, 84 used a live fast estimate, 14 a held one and 2 the identified $D$ alone. As the surface decayed, the reference's peak demand fell from the raceline's \SI{4.98}{\meter\per\second\squared} to \SI{2.15}{\meter\per\second\squared}, and the lap times rose accordingly.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{res_grip_decay.pdf}
-\caption[Grip budget against the plant on the decaying surface]{Grip budget against the plant on the decaying surface: the identified ceiling $a_P$, the resulting lateral cap and the reference's peak demand, against the plant's $\mu g$, on the wall clock. The baseline's run ends when it leaves the track.}
+\caption[Grip budget against the plant on the decaying surface]{Grip budget against the plant on the decaying surface: the identified ceiling $a_P$, the resulting lateral cap and the reference's peak demand of \sigmaarm{} run~1 and \basearm{}, against the plant's $\mu g$, in simulated time. The baseline's run ends when it leaves the track.}
 \label{fig:ch7-grip-decay}
 \end{figure}
 
-The baseline's budget shows the failure from the other side. Its identified ceiling was 1.3 to 3.6 times the plant's grip and gave the reference no reason to slow down until the coefficients collapsed onto their lower bounds, by which time the car had already left the track.
+\subsection{What the car realised}
+The budget bounds the reference; Figure~\ref{fig:ch7-gg} and the last column of the tables show what the car did. In Figure~\ref{fig:ch7-gg} the forces stay inside the friction circle at both frictions, and at the lowest friction the lateral force reaches the circle at its edges. Over the four completed runs of the integrated configuration, the realised vehicle grip use $|F_{y,f} + F_{y,r}|/(\mu m g)$ had a 99th percentile of 0.84 to 0.88 and the rear axle's of 0.86 to 0.90; the largest single samples reached 1.01 to 1.07, at the bump, where the transient load on the wheels exceeds their static value. The rear axle's combined use $\eta_r$, with the longitudinal force reconstructed from $m a_x$ and the drag, had a 99th percentile of 0.91 to 0.96 in the recorded runs. On the constant surface the same figures were 0.64 for the vehicle and 0.66 for the rear axle. The car therefore used most of the grip the surface offered at the lowest friction, and not the 78\,\% that $\rho_{\mathrm{ref}}$ alone would suggest; the difference is the lateral and longitudinal demand of tracking and of the speed loop, which the next section locates.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{res_gg.pdf}
+\caption[Realised tire forces against the friction circle]{Total longitudinal and lateral tire force per unit mass of \sigmaarm{} run~4 against the plant's friction circle, $\sqrt{a_x^2 + a_y^2} = \mu g$, from the plant's wheel telemetry. (a) Effective friction 0.69 to 0.62 (first lap). (b) 0.47 to 0.41 (third lap).}
+\label{fig:ch7-gg}
+\end{figure}
+
+\subsection{Completion and its limits}
+\label{sec:ch7-limits}
+
+\input{Chapters/ch7_repeats_table}
+
+The integrated configuration was run eight times on the decaying surface (Table~\ref{tab:ch7-repeats}). Four runs completed the schedule and four did not, a completion rate of 0.5 with a 95\,\% Wilson interval of 0.22 to 0.78. The four completed runs tracked at 0.041 to \SI{0.052}{\meter} RMS lateral error; over all eight runs up to their departures the mean was \SI{0.056}{\meter}, and $\rho_{\mathrm{ref}}$ never exceeded 0.82. Every departure happened at an effective friction of 0.52 or below: two on lap~2 at the bump, at 0.52 and \SIrange{24}{25}{\meter\per\second}; one on lap~3 at the bump, at 0.41; and one on lap~3 at the marginal corner, at 0.42. The development value of the steering-rate penalty did not change this picture: of two runs at $R_\Delta[\delta] = 1000$, one completed and one left the track at the bump on lap~3 at 0.41, so the heavier penalty of the evaluation is not the cause of the departures.
+
+The two places have different mechanisms. At the bump, the car crosses an undulation of the surface at 22 to \SI{25}{\meter\per\second} on the main straight. The yaw response the bump excites (Section~\ref{sec:ch5-rwd}) is damped within a second at high friction; at low friction the counter-steering builds into an oscillation over about a second, the rear breaks away, and the car spins. At the marginal corner, the cause is the entry speed (Figure~\ref{fig:ch7-corner}). On the third lap every run, completed or not, reached the apex at 14.6 to \SI{16.2}{\meter\per\second}, 2.6 to \SI{4.6}{\meter\per\second} above the speed the lateral cap allowed there; the runs that left the track at that corner were among the fastest at the apex (15.3 to \SI{16.2}{\meter\per\second}). The reference planned the braking; the car did not deliver it, because the speed loop it brakes through lags the command by about \SI{5.5}{\second} of plant time and slows the car partly through the rear axle (Section~\ref{sec:ch5-latency}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{res_corner.pdf}
+\caption[Entry speed at the marginal corner]{Speed at the apex of the marginal corner on every third-lap pass, against the speed the reference's lateral cap allowed there and the plant's steady limit $\sqrt{\mu g/\kappa}$, for completed runs and for runs that left the track at that corner.}
+\label{fig:ch7-corner}
+\end{figure}
+
+The oracle locates the limit on the controller's side. Given the plant's friction exactly and the plant's measured axle stiffness, the oracle completed its laps on the constant surface faster than SIGMA, but on the decaying surface its two runs left the track at the same two places: one at the bump on lap~1 at \SI{27}{\meter\per\second} and a friction of 0.64, where every SIGMA run passed, and one at the marginal corner on lap~3 at 0.43. A perfect friction estimate therefore does not remove the departures at the lowest friction. The first oracle departure also shows a sensitivity of the controller to the shape of its tire model: at the bump on lap~1 the SIGMA runs steered by at most 0.03 to \SI{0.07}{\radian}, while both oracle versions, whose Magic Formula reproduces the plant's sharp saturation at the exact peak ($C \approx 2$, $E = 1$), steered by 0.19 to \SI{0.28}{\radian} and lost the car. An earlier oracle version with identical per-wheel stiffness on both axles, and hence a neutral-steering prediction model, left the track at the same bump. The identified model's softer shape and its small margin above the plant's peak made the MPC's response to the bump better damped than the exact model did.
 
 \section{Controller ablation}
 \label{sec:ch7-ablation}
 
-\input{Chapters/ch7_ablation}
+\input{Chapters/ch7_ablation_table}
+
+Table~\ref{tab:ch7-ablation} gives the ablation, two runs per arm, and Figure~\ref{fig:ch7-ablation} the reference's use of the friction in each. One arm separates from the rest. \texttt{MPC-no-grip-budget} left the track on lap~1 in both runs, 25 and \SI{32}{\second} after its handover, at a friction of 0.64, with a pre-departure RMS lateral error of 0.23 and \SI{0.30}{\meter}, three to six times any other arm's. Without a budget the reference keeps the raceline's speeds and accelerations, and the speed command on corner exits jumped to 23 to \SI{25}{\meter\per\second} while the rear axle, at that friction, could not transmit the drive force together with the cornering force.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{res_ablation_rho.pdf}
+\caption[Reference grip use in the ablation]{Use of the available friction by the reference, $\rho_{\mathrm{ref}}$, in the first run of each ablation arm, against simulated time. The arm without a grip budget ends early, when it leaves the track.}
+\label{fig:ch7-ablation}
+\end{figure}
+
+The five arms that remove one term each completed one of their two runs, as did the full budget in four of eight. Their departures happened at the same two places and frictions as the full budget's, and the arms with a term removed did not leave the track earlier than the full budget did. Within two runs per arm the individual terms are therefore not distinguishable from each other or from the full budget, and the result at the lowest friction is set by the bump and the corner entry, which no term of the steady budget addresses. Two terms show a measurable effect on the reference rather than on completion: without the binding-axle factor the reference used up to 93 and 89\,\% of the plant's grip in the two runs, against at most 82\,\% in the eight runs of the full budget, and without the fast estimate the cars came down the straight before the marginal corner faster (\SI{16.2}{\meter\per\second} at the apex in the run that departed).
 
 \section{Computational cost}
 \label{sec:ch7-cost}
 
-The MPC's QP assembly and solution took a median of 0.75 to \SI{0.79}{\milli\second} per control period in the completed SIGMA runs, with a 99th percentile of 1.5 to \SI{1.6}{\milli\second} and a maximum of \SI{12.6}{\milli\second}, against the \SI{50}{\milli\second} period. On the constant surface the baseline's costs were the same within \SI{0.1}{\milli\second}. The QP's size does not depend on the identified tire, so the identification changes the solve time only through the conditioning of the stage matrices. The identification runs in its own process and does not load the control loop. Accepted coefficient sets arrived every 118 to \SI{121}{\second} of simulation time, about a minute of wall-clock time, which is the interval plus the training, the fit and the acknowledgement.
+The MPC's QP assembly and solution took a median of 0.75 to \SI{0.89}{\milli\second} per control period in the completed SIGMA runs, with a 99th percentile of 1.4 to \SI{1.7}{\milli\second} and a maximum of \SI{13.2}{\milli\second}, against the controller's \SI{50}{\milli\second} period on the same wall clock; the oracle's sets, with $C$ near 2, gave a median of about \SI{1.05}{\milli\second}. The baselines' costs were the same within \SI{0.1}{\milli\second}. The QP's size does not depend on the identified tire, so the identification changes the solve time only through the conditioning of the stage matrices. The identification runs in its own process and does not load the control loop; accepted coefficient sets arrived every 118 to \SI{121}{\second} of simulated time, which is the interval plus the training, the fit and the acknowledgement.
 
 \section{Discussion}
 \label{sec:ch7-disc}
 
-\input{Chapters/ch7_discussion}
+\subsection{Identification at full scale (RQ1)}
+The inherited pipeline fails at full scale by both mechanisms of Chapter~\ref{Chapter4}, and the runs show each one. With the original rollout speed the excitation bound holds the stiffness and frees the peak factor; with the rollout at lap speed the extrapolation loop drives the peak factor onto its bound. The corrected identifier recovered the stiffness within 7 to 12\,\% on the constant surface and within about 20\,\% as the friction fell, and the peak friction with an offset of $+0.05$ to $+0.09$ on both surfaces, with every coefficient inside its bounds, and followed a friction that halved under the moving car. Its two parts do different work: the brush estimate gives the peak friction, which sets the speed, and the rollout fit gives the stiffness, which sets the tracking accuracy.
+
+The identifier is not unbiased. On the static surface its peak factor ran 3 to 14\,\% above the plant. The bias comes from the brush estimator, whose single-track reconstruction does not see the lateral load transfer within an axle; the fast-friction cap and the utilisation margin of the grip budget are sized to absorb it, and Section~\ref{sec:ch7-ref} shows that they did.
+
+\subsection{Supervision (RQ2)}
+The supervisor started every run without a tire model and handed over only on an admitted set, with a continuous steering command. Its fall-back logic worked when the MPC was frozen at the limit: detection, switching and re-arming happened as designed. The test showed that the silence timeout and the fall-back tracker's behaviour away from the line decide the outcome of a fall-back at the limit. A second weakness appeared in \basearm{}'s departure: the MPC kept solving its QP while the car left the track, so the manager stayed in \texttt{RUNNING\_MPC}. A health test on the tracking error, in addition to the solver status, would close that gap.
+
+\subsection{Grip-aware reference (RQ3)}
+The grip budget kept the reference within the plant's friction in every run, with $\rho_{\mathrm{ref}}$ at most 0.82 for the integrated configuration, and it is what separates completing runs from early departures: without it the car left the track on lap~1 at a friction of 0.64, and with it no run left the track above 0.52. The car itself used up to about 90\,\% of the grip at the 99th percentile at the lowest friction. The cost on a surface that does not change was 8\,\% of lap time against the raceline's own speeds, and 2.5\,\% against the oracle. At the lowest friction of the schedule the integrated system completed half of its runs; the limit there is set by the bump crossing and the corner entry, through the transient load of the bump and the lag of the speed loop, and it is the same with a perfect friction estimate.
+
+\subsection{Which terms carry the result (RQ4)}
+\label{sec:ch7-rq4}
+The budget as a whole carries the result: it is the difference between a lap-1 departure at 0.64 and completing about half the runs down to 0.35. Within two runs per arm, the individual terms do not separate, because the remaining departures arise from transient loads and the corner-entry speed, which the steady terms do not govern. The binding-axle factor measurably lowers the reference's grip use, and the fast estimate lowers the entry speed of the slowest corner; the shape derating, the tightening and the ellipse showed no effect that two runs can resolve. The evidence therefore supports the budget as one unit whose terms are tuning parameters, and it does not show that any single term is necessary.
+
+\subsection{Comparison with the all-wheel-drive results}
+On the earlier all-wheel-drive vehicle the integrated configuration completed its decaying-surface run at \SI{0.142}{\meter} RMS lateral error \cite{abdelghfar2026control}. On the rear-wheel-drive ADS-DV the tracking under MPC is tighter, about \SI{0.05}{\meter} RMS, but the vehicle, its inertia and the controller's tuning all differ, so the two figures are not directly comparable. The margin at the lowest friction is smaller on the ADS-DV, where the rear tires carry the drive force, and the departures at that friction show it.
+
+\subsection{Transfer to the real vehicle}
+\label{sec:ch7-transfer}
+Three results are expected to transfer to the real ADS-DV. The excitation and identifiability analysis of Chapter~\ref{Chapter4} is a property of the method rather than of the simulator. The supervisory protocol and the grip budget are properties of the software. The need to charge the rear tires' drive and braking force against their cornering capacity is a property of rear-wheel drive, and the plant's measured rear stiffness under drive supports the form used here.
+
+One part of the analysis is plant-specific. The stiffness-preserving pin of Eq.~\eqref{eq:ch4-setpeak} holds $BCD$ fixed while $D$ tracks a falling surface, and its justification is that the plant's initial slope does not depend on the friction, which the measurements confirm for this plant. Real tires lose some cornering stiffness as the friction falls, so on hardware the coupling between the pinned peak and the stiffness should be identified rather than assumed. The tracking errors are measured against the simulator's pose, so a real vehicle's localisation error adds to them, and the centre-of-gravity height must be measured on the car (Section~\ref{sec:ch3-cog}).

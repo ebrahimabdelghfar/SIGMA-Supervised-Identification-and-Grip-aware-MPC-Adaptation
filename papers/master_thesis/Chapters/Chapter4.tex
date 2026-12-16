@@ -4,12 +4,12 @@
 \label{Chapter4}
 \lhead{Chapter 4. \emph{On-Track Tire Identification}}
 
-The identification layer of SIGMA estimates a Pacejka tire model for each axle from ordinary driving, while the car laps the circuit. It extends the residual-learning pipeline of Dikici \emph{et al.} \cite{ontrack2025}, which was developed on a 1:10-scale car. This chapter first states the identification problem and the inherited pipeline (Sections~\ref{sec:ch4-model} to~\ref{sec:ch4-baseline}). It then explains why the pipeline fails when it is moved to a full-scale vehicle and gives the corrections that make it work: an excitation-aware synthetic rollout, a bounded extrapolation with a frozen regularisation target, a peak factor measured on the recorded data instead of fitted, and a damped update of the identification loop (Sections~\ref{sec:ch4-excitation} to~\ref{sec:ch4-measure}). Section~\ref{sec:ch4-fast} describes the fast friction estimate that runs between identification cycles, and Section~\ref{sec:ch4-deploy} the deployment protocol and the admissibility gates through which an identified model reaches the controller.
+The identification layer of SIGMA estimates a Pacejka tire model for each axle from ordinary driving, while the car laps the circuit. It extends the residual-learning pipeline of Dikici \emph{et al.} \cite{ontrack2025}, which was developed on a 1:10-scale car. The chapter follows the order in which the design was reached. Section~\ref{sec:ch4-model} states the identification model and the quantities the controller needs from it, and Section~\ref{sec:ch4-baseline} the inherited pipeline. Section~\ref{sec:ch4-why} analyses why that pipeline loses information when it is moved to a full-scale car, first in closed form and then numerically. Sections~\ref{sec:ch4-modelside} and~\ref{sec:ch4-measure} give the corrections, on the model side and on the measurement side, and Section~\ref{sec:ch4-cycle} assembles them into the identification cycle that SIGMA runs. Section~\ref{sec:ch4-fast} describes the fast friction estimate that runs between cycles, Section~\ref{sec:ch4-deploy} the deployment protocol and the admissibility gates, and Section~\ref{sec:ch4-configs} the identifier configurations that Chapter~\ref{Chapter7} compares.
 
 \section{Identification model}
 \label{sec:ch4-model}
 
-The identifier uses the dynamic single-track (bicycle) model, with mass $m$, yaw inertia $I_z$ and distances $l_f$ and $l_r$ from the centre of gravity to the front and rear axle, $L = l_f + l_r$. Longitudinal and lateral dynamics are decoupled, and load transfer is neglected:
+The identifier uses the dynamic single-track (bicycle) model, with mass $m$, yaw inertia $I_z$ and distances $l_f$ and $l_r$ from the centre of gravity to the front and rear axle, $L = l_f + l_r$. Two simplifications are made, and both are standard for lateral tire identification \cite{rajamani2012,ontrack2025}: the longitudinal and lateral dynamics are decoupled, so the speed $v_x$ enters as a measured input, and the load transfer is neglected, so each axle carries its static load. The first is justified because the identification data are dominated by cornering at slowly varying speed; the second is examined for the friction estimate in Section~\ref{sec:ch4-brush}, where the longitudinal transfer is restored. The model is
 \begin{align}
 \dot v_y &= \frac{1}{m}\left(F_{y,r} + F_{y,f}\cos\delta - m v_x r\right), \label{eq:ch4-vy}\\
 \dot r &= \frac{1}{I_z}\left(F_{y,f}\,l_f\cos\delta - F_{y,r}\,l_r\right), \label{eq:ch4-r}
@@ -25,7 +25,7 @@ and each axle force follows the lateral Magic Formula \cite{pacejka1987sae,pacej
 F_{y,i} = F_{z,i}\,D_i\sin\!\Big(C_i\arctan\!\big(B_i\alpha_i - E_i(B_i\alpha_i - \arctan B_i\alpha_i)\big)\Big), \qquad i\in\{f,r\},
 \label{eq:ch4-mf}
 \end{equation}
-with the eight coefficients $\Phi_p = [B_f, C_f, D_f, E_f, B_r, C_r, D_r, E_r]$. $B$ is the stiffness factor, $C$ the shape factor, $D$ the peak factor (the peak friction coefficient of the axle) and $E$ the curvature factor. The identification state is $\mathbf{x} = [v_y, r]$, the input $\mathbf{u} = [v_x, \delta]$, and the nominal one-step map $\hat{\mathbf{x}}_{k+1} = f(\mathbf{x}_k, \mathbf{u}_k, \Phi_p)$ integrates Eqs.~\eqref{eq:ch4-vy} and~\eqref{eq:ch4-r} over the sample period $T_s$, by explicit Euler in the inherited pipeline and by fourth-order Runge--Kutta (RK4) in SIGMA.
+with the eight coefficients $\Phi_p = [B_f, C_f, D_f, E_f, B_r, C_r, D_r, E_r]$. $B$ is the stiffness factor, $C$ the shape factor, $D$ the peak factor (the peak friction coefficient of the axle) and $E$ the curvature factor. The identification state is $\mathbf{x} = [v_y, r]$, the input $\mathbf{u} = [v_x, \delta]$, and the nominal one-step map $\hat{\mathbf{x}}_{k+1} = f(\mathbf{x}_k, \mathbf{u}_k, \Phi_p)$ integrates Eqs.~\eqref{eq:ch4-vy} and~\eqref{eq:ch4-r} over the sample period $T_s$, by explicit Euler in the inherited pipeline and by fourth-order Runge--Kutta (RK4) in SIGMA. The MPC of Chapter~\ref{Chapter5} predicts with a model that also contains $\dot v_x$ and the $F_{y,f}\sin\delta$ term; both are small at the steering angles of a racing lap, and the identified coefficients are used there without change.
 
 \subsection{Derived quantities}
 The controller cares less about the individual coefficients than about three quantities derived from them. The axle cornering stiffness is the slope of Eq.~\eqref{eq:ch4-mf} at zero slip,
@@ -45,15 +45,10 @@ v_{\mathrm{crit}} = L\sqrt{\frac{C_{\alpha,f}\,C_{\alpha,r}}{m\left(l_f C_{\alph
 \end{equation}
 Section~\ref{sec:ch4-deploy} uses all three as admissibility tests.
 
-\section{Practical identifiability under limited excitation}
-\label{sec:ch4-ident}
-
-Two properties of Eq.~\eqref{eq:ch4-mf} recur throughout this chapter. The first is the one already noted: the slope at zero slip is $F_z BCD$. The second follows from it. If the data never come near the tire's peak, Eq.~\eqref{eq:ch4-mf} is indistinguishable from its linearisation $F_y \approx F_z(BCD)\,\alpha$, and $B$, $C$ and $D$ cannot be told apart; any triple with the right product fits equally well. With data that reach the peak the Magic Formula is structurally identifiable \cite{bellman1970structural}. What fails on a racing lap is practical identifiability \cite{raue2009practical}, which is the classical persistent-excitation condition \cite{ljung1999sysid,astrom1995adaptive} written for this model. Neither statement is new. The finding of this chapter is that the inherited pipeline can violate the condition without any sign of it, and that a bounded optimiser then settles the free direction by sliding onto a box constraint, so the failure looks like a converged fit.
-
 \section{The inherited pipeline}
 \label{sec:ch4-baseline}
 
-The baseline method \cite{ontrack2025} repeats four stages $N_{\mathrm{it}}$ times on a \SI{30}{\second} buffer of recorded data.
+The baseline method \cite{ontrack2025} repeats four stages $N_{\mathrm{it}}$ times on a \SI{30}{\second} buffer of recorded data (\SI{30}{\second} of the identifier's wall clock, about \SI{60}{\second} of driving in the simulator of Chapter~\ref{Chapter3}).
 \begin{enumerate}
 \item A small neural network is trained to predict the nominal model's one-step error from $[v_x, v_y, r, \delta]_k$.
 \item The corrected model (nominal plus network) is integrated open loop at constant speed while the steering angle is ramped from zero to $\delta_{\mathrm{sweep}}$. This produces a synthetic, quasi-steady data set.
@@ -65,11 +60,186 @@ F_{y,r} = \frac{m\,l_f\,v_x r}{L}, \qquad F_{y,f} = \frac{m\,l_r\,v_x r}{L\cos\d
 and $\Phi_p$ is fitted to the pairs $(\alpha_i, F_{y,i})$ by bounded least squares.
 \item The fitted $\Phi_p$ becomes the nominal model of the next iteration.
 \end{enumerate}
-Because the synthetic sweep is generated rather than driven, it can be made steady and noise-free, and the network only has to interpolate within its training data. On the 1:10 platform this gives a 3.3 times lower one-step error than nonlinear least squares applied to the lap directly \cite{ontrack2025}.
+Because the synthetic sweep is generated rather than driven, it can be made steady and noise-free, and the network only has to interpolate within its training data. On the 1:10 platform this gave a lower one-step error than nonlinear least squares applied to the lap directly (Chapter~\ref{Chapter2}).
 
-Stage~3 never sees the recorded lap; it sees only the output of stage~2. The recorded data enter only through the residual network, so the excitation available to the fit is set by the rollout configuration and not by how the car was driven. The rest of this chapter follows from that property.
+Stage~3 never sees the recorded lap; it sees only the output of stage~2. The recorded data enter only through the residual network, so the excitation available to the fit is set by the rollout configuration and not by how the car was driven. The next section follows the consequences of that property.
 
-Algorithm~\ref{alg:ch4-loop} gives the corrected cycle used in SIGMA, and Figure~\ref{fig:ch4-pipeline} shows it as a diagram. The lines marked $\triangleright$ are changes to the inherited pipeline, explained in the sections that follow.
+\section{Why the inherited pipeline loses information at full scale}
+\label{sec:ch4-why}
+
+\subsection{Practical identifiability}
+\label{sec:ch4-ident}
+
+Two properties of Eq.~\eqref{eq:ch4-mf} recur throughout this chapter. The first has already been noted: the slope at zero slip is $F_z BCD$. The second follows from it. If the data never come near the tire's peak, Eq.~\eqref{eq:ch4-mf} is indistinguishable from its linearisation $F_y \approx F_z(BCD)\,\alpha$, and $B$, $C$ and $D$ cannot be told apart; any triple with the right product fits equally well. With data that reach the peak the Magic Formula is structurally identifiable \cite{bellman1970structural}. What fails on a racing lap is practical identifiability \cite{raue2009practical}: the data do not populate the direction in parameter space that separates $B$, $C$ and $D$. For a model that is nonlinear in its parameters, the local form of this condition is the rank of the sensitivity matrix
+\begin{equation}
+S = \left[\frac{\partial F_y(\alpha_k)}{\partial \ln \phi_j}\right]_{k,j}, \qquad \phi = [B, C, D, E],
+\label{eq:ch4-sens}
+\end{equation}
+evaluated at the samples the fit sees, or equivalently the conditioning of the Fisher information $S^\top S$ under unit measurement noise \cite{raue2009practical,ljung1999sysid}. Persistent excitation is the corresponding condition for models that are linear in their parameters \cite{astrom1995adaptive}; it is not the same condition here, because the Magic Formula is not linear in $(B, C, D, E)$. Using logarithmic coordinates makes the columns of $S$ comparable across coefficients of different scale, and it makes the surface $BCD = \mathrm{const}$ a plane with normal $(1, 1, 1, 0)/\sqrt{3}$.
+
+Neither the degeneracy nor its remedy in general terms is new. The finding of this section is that the inherited pipeline can lose the separating direction without any sign of it, through the configuration of its synthetic rollout, and that a bounded optimiser then settles the free direction by sliding onto a box constraint, so that the failure looks like a converged fit.
+
+\subsection{The excitation bound of the rollout}
+\label{sec:ch4-excitation}
+
+Consider stage~2 again: a rollout at constant speed $v$ with the steering ramped to $\delta_{\mathrm{sweep}}$. In quasi-steady cornering, a single-track vehicle develops the lateral acceleration $a_y = v^2\kappa$ with the path curvature $\kappa \approx \delta/L$. The largest friction coefficient the rollout can ask of the tire is therefore
+\begin{equation}
+\mu_{\mathrm{reach}} \approx \frac{v^2\,\delta_{\mathrm{sweep}}}{g\,L}.
+\label{eq:ch4-mureach}
+\end{equation}
+Eq.~\eqref{eq:ch4-mureach} contains no tire parameter. It is a property of the rollout configuration alone. It is an upper bound for an understeering set, since the curvature such a vehicle holds is smaller than the kinematic $\delta/L$; for an oversteering set the realised curvature exceeds $\delta/L$ and the expression is no longer an upper bound. The rollout is driven by the previous coefficient set, which the admission rule of Section~\ref{sec:ch5-admit} allows to be oversteering, so the bound is used here as a design rule for the understeering case rather than as a guarantee. If even this bound lies below the tire's $D$, the synthetic data never leave the linear part of Eq.~\eqref{eq:ch4-mf}, only $BCD$ is identifiable, and the optimiser settles the remaining freedom on a bound.
+
+The original implementation chooses the rollout speed as $v = \mathrm{clip}(\overline{v_x}, 2, 4)$\,\si{\meter\per\second}, which is representative of a 1:10 car. On the full-scale vehicle, with $\delta_{\mathrm{sweep}} = \SI{0.4}{\radian}$ and $L = \SI{1.533}{\meter}$, Eq.~\eqref{eq:ch4-mureach} gives $\mu_{\mathrm{reach}} = 0.43$ at \SI{4}{\meter\per\second}. Whatever the tire, the rollout cannot ask it for more than \SI{0.43}{\g}. On the 1:10 car, with $L \approx \SI{0.32}{\meter}$, the same speed gives $\mu_{\mathrm{reach}} \approx 2.0$, which is why the problem never showed there. Chapter~\ref{Chapter7} runs this configuration in closed loop on the full-scale car (the \textsc{Baseline-clip} arm of Section~\ref{sec:ch4-configs}).
+
+\subsection{The fit sees only the product $BCD$}
+\label{sec:ch4-bcd}
+In the virtual-data step a second degeneracy acts alongside the low-slip one, and it has a different source. Stage~3 does not observe a force. It reconstructs one from the rollout's own yaw balance, Eq.~\eqref{eq:ch4-ss}, which on the synthetic trajectory reduces to
+\begin{equation}
+\frac{F_{y,f}}{F_{z,f}} = \frac{v_x r}{g\cos\delta}, \qquad \frac{F_{y,r}}{F_{z,r}} = \frac{v_x r}{g}.
+\label{eq:ch4-rollobs}
+\end{equation}
+The only quantity the fit ever compares against is therefore the lateral acceleration the rollout realised, and that acceleration was produced by the previous coefficient set. While the rollout stays below the knee of the curve, that acceleration is set by the slope $F_z BCD$ alone, the fit's residual depends on $(B, C, D)$ only through their product, and $D$ is a free coordinate along the surface $BCD = \text{const}$. The step is a self-consistency fit on data the previous iterate generated, so the degeneracy is a property of that construction at the excitation the rollout reaches; a rollout that crosses the knee separates the three coefficients in principle, through forces the same iterate produced. Replayed on five identification buffers of an earlier run on a surface of friction 1.05, the product was recovered tightly ($BCD\,F_{z,f}$ between 18.9 and \SI{21.1}{\kilo\newton\per\radian}, against the plant's \SI{20.4}{\kilo\newton\per\radian} from Eq.~\eqref{eq:ch3-clat} at the rest load) while the $D$ reaching that product ranged from 0.69 to 2.00. That replay demonstrates the degeneracy at the excitation an ordinary lap supplies.
+
+\subsection{Numerical sensitivity analysis}
+\label{sec:ch4-fim}
+Equation~\eqref{eq:ch4-sens} turns the two arguments above into numbers. For a rollout configuration $(v, \delta_{\mathrm{sweep}})$, the single-track model with the plant's tire was solved for its quasi-steady state at 400 steering angles along the sweep, which gives the slip angles the rollout visits, and $S$ was evaluated at those slip angles for the front axle. The plant's tire was represented by the Magic Formula closest to the PhysX curve of Eq.~\eqref{eq:ch3-physx} at a friction of 0.70 ($B = 9.50$, $C = 2.00$, $D = 0.70$, $E = 1.00$; maximum deviation 1.3\,\% of the peak). Table~\ref{tab:ch4-fim} reports, for four configurations, the largest fraction of the peak the rollout uses, the condition number of $S^\top S$ over all four coefficients and over the block $(B, C, D)$, and the angle between the weakest direction of that block and the surface $BCD = \mathrm{const}$.
+
+\begin{table}[htbp]
+\caption[Local identifiability of the rollout fit]{Local identifiability of the rollout fit at a friction of 0.70. Peak use is the largest $F_y/(DF_z)$ along the sweep; $\kappa$ denotes the condition number of the Fisher information $S^\top S$ of Eq.~\eqref{eq:ch4-sens} under unit noise. The last column is the angle between the weakest direction of the $(B, C, D)$ block and the surface $BCD = \mathrm{const}$; an angle near zero means the data determine only the product. Computed by \texttt{tools/identifiability.py}.}
+\label{tab:ch4-fim}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Rollout & $v$ (m/s) & $\delta_{\mathrm{sweep}}$ (rad) & $\mu_{\mathrm{reach}}$ & Peak use & $\kappa(B,C,D,E)$ & $\kappa(B,C,D)$ / angle\\
+\midrule
+Inherited, $\mathrm{clip}(\overline{v_x},2,4)$ & 4 & 0.40 & 0.43 & 0.68 & $4.3\times10^{10}$ & $1.1\times10^{6}$ / $0.1^{\circ}$\\
+SIGMA floor, lap sweep & 15 & 0.09 & 1.35 & 1.00 & $6.8\times10^{4}$ & 673 / $5.0^{\circ}$\\
+SIGMA floor, wide sweep & 15 & 0.40 & 5.98 & 1.00 & $2.8\times10^{3}$ & 247 / $15.0^{\circ}$\\
+Inherited, measured mean & 20 & 0.40 & 10.6 & 1.00 & $3.3\times10^{3}$ & 319 / $19.0^{\circ}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two results stand out. With the inherited rollout speed on the full-scale car, the rollout uses 68\,\% of the peak, the Fisher information has a condition number of $4\times10^{10}$, and the weakest direction of the $(B, C, D)$ block lies within $0.1^{\circ}$ of the surface $BCD = \mathrm{const}$: the data determine the stiffness and leave the peak factor free, as Section~\ref{sec:ch4-excitation} predicts. At SIGMA's rollout floor of \SI{15}{\meter\per\second} with the narrow sweep that a lap supports, the condition number of the block falls by a factor of about 1700, and the weakest direction becomes a trade between $B$ and $C$ with almost no $D$ component ($-0.01$ in the unit direction). Raising the rollout speed therefore makes the peak factor locally identifiable, and leaves the $B$--$C$ split as the weakest combination, which is the split the relaxed fit of Section~\ref{sec:ch4-relaxsec} carries. The wide-sweep rows are better conditioned still, but they ask the residual network for steering angles far beyond its data (Section~\ref{sec:ch4-extrap}). The analysis is local, at the plant's own coefficients, and assumes the rollout model is correct; in the loop the rollout runs the previous iterate, which is why Section~\ref{sec:ch4-relaxsec} damps it.
+
+\subsection{Extrapolation at full-scale speed}
+\label{sec:ch4-extrapfail}
+Raising the rollout speed exposes the opposite failure. The rollout now queries the residual network at steering angles it was never trained on: on a pure-pursuit lap the observed steering stays below about \SI{0.06}{\radian}, while the inherited sweep runs to \SI{0.4}{\radian}. The fit reads the network's extrapolation as extra grip. Because each iteration's result also became the next iteration's regularisation target, the error compounded. In one recorded case $D$ rose from the prior's 1.009 and 1.002 to 1.540 and 1.872 over six iterations, a claimed \SI{1.7}{\g} on a car that measured \SI{1.0}{\g} in steady state. This is the failure the inherited configuration shows at full-scale lap speed in Chapter~\ref{Chapter7}, where its peak factor rests on the upper bound of 2.0.
+
+\subsection{The loop is not a contraction}
+\label{sec:ch4-loop}
+Stage~4 makes each iteration's answer the model that stage~2 rolls out next, and stage~3 then fits the trajectory that this model produced, over a steering range that already extrapolates beyond the data. The fit reads its own forces back. The loop is a positive feedback on its own extrapolation error, not a contraction. Replayed offline on five recorded buffers, the axle force error against the plant's telemetry grew steadily with the number of iterations: 38.9, 53.0, 58.5 and \SI{70.4}{\newton} at the front axle for 1, 2, 3 and 6 iterations. Pinning $D$ does not remove this; it moves the drift into $B$, $C$ and $E$.
+
+\section{Model-side corrections}
+\label{sec:ch4-modelside}
+
+\subsection{Residual model}
+\label{sec:ch4-residual}
+
+The residual network carries whatever the nominal model does not represent. The inherited choice is a multilayer perceptron with four inputs, one hidden layer of eight units, two outputs and LeakyReLU activations (58 parameters), trained full-batch with Adam \cite{kingma2015adam} at a learning rate of $5\times10^{-4}$ on the one-step mean squared error, in PyTorch \cite{paszke2019pytorch}.
+
+SIGMA replaces it with a diagonal structured state-space (S4D) layer \cite{gu2022s4d,gu2022s4} applied over a sliding window of 20 samples (\SI{0.7}{\second} at the identifier's sample period), with four channels and a state dimension of four. A per-sample map cannot represent dynamics with memory, such as tire relaxation or yaw damping that depends on recent history; a state-space layer can. The S4D input is also augmented with the two axle slip angles of Eq.~\eqref{eq:ch4-slip}. The tire law is a function of slip angle and load only, so giving the network $\alpha_f$ and $\alpha_r$ directly spares it from learning a relation the model already states. The same architecture appears in concurrent work by Wu \emph{et al.} \cite{visionsysid2026}, and it is not claimed as a contribution here.
+
+SIGMA also trains the residual with a physics-informed objective \cite{raissi2019pinn,deepdynamics2024},
+\begin{equation}
+\mathcal{L} = \mathcal{L}_{\mathrm{data}} + \lambda_s\mathcal{L}_{\mathrm{steady}} + \lambda_m\mathcal{L}_{\mathrm{sym}} + \lambda_g\mathcal{L}_{\mathrm{smooth}},
+\label{eq:ch4-pinn}
+\end{equation}
+with $\lambda_s = 0.1$, $\lambda_m = 0.05$ and $\lambda_g = 10^{-4}$. The steady term keeps the two residual channels consistent with Eqs.~\eqref{eq:ch4-vy} and~\eqref{eq:ch4-r} on samples that are close to steady state, so that the corrected model cannot imply an axle force pair that no tire could produce. The symmetry term enforces the odd symmetry $e(-\mathbf{z}) = -e(\mathbf{z})$ of a laterally symmetric car, and the smoothness term is a soft Lipschitz bound. The data term is a mean square over a one-step state increment, while the steady-state residuals are a force and a moment; measured at initialisation on a \SI{30}{\second} buffer, the unnormalised steady term made up 99.9996\,\% of the loss. Each residual is therefore expressed as the state increment it implies,
+\begin{equation}
+r_{\mathrm{lat}} = \frac{T_s}{m}\left(m\dot v_y + m v_x r - (F_{y,r} + F_{y,f}\cos\delta)\right),
+\label{eq:ch4-norm}
+\end{equation}
+and the yaw residual likewise with $T_s/I_z$. After this normalisation the data term makes up 98.5\,\% of the loss and the steady term 1.5\,\%, and the $\lambda$ weights mean what they say. The physics-informed loss is part of the SIGMA configuration as a safeguard on the residual's physical consistency; on its own it was not found to change the identified coefficients measurably, and the improvements reported in Chapter~\ref{Chapter7} come from the corrections that follow.
+
+\subsection{An excitation-aware rollout speed}
+SIGMA takes the rollout speed from the speed at which the car was actually driven in the buffer, with a floor of \SI{15}{\meter\per\second}, and warns whenever Eq.~\eqref{eq:ch4-mureach} falls below the prior's peak factor. A silent degeneracy becomes a start-up diagnostic. The warning does not gate publication, because the bound is necessary for the peak to be reachable and not sufficient for the fit to recover it; Appendix~\ref{AppendixC} shows cells in which $\mu_{\mathrm{reach}}$ exceeds every true $D$ and the fit still returns coefficients on a bound. The gates of Section~\ref{sec:ch4-deploy} therefore test derived quantities instead.
+
+The same bound gives a data-collection rule: identification data should be gathered at $v \ge \sqrt{gLD/\delta_{\mathrm{sweep}}}$, which for $D = 0.70$ and $\delta_{\mathrm{sweep}} = \SI{0.4}{\radian}$ asks for about \SI{5.1}{\meter\per\second}. The floor is set threefold above that, for two reasons. The sweep a lap supports is much narrower than \SI{0.4}{\radian} (Eq.~\eqref{eq:ch4-sweep} below), and at \SI{0.09}{\radian} the same rule asks for \SI{10.8}{\meter\per\second}; and Appendix~\ref{AppendixC} shows that recovery near the bare bound is poor. The grid of Appendix~\ref{AppendixC} fits a Magic Formula to Magic Formula data, so it is evidence from a matched-structure synthetic plant; Table~\ref{tab:ch4-fim} gives the corresponding local analysis at the plant's tire, and Chapter~\ref{Chapter7} the closed-loop evidence.
+
+\subsection{Bounded extrapolation and a frozen prior}
+\label{sec:ch4-extrap}
+
+Two changes close the extrapolation loop of Section~\ref{sec:ch4-extrapfail}. The sweep is bounded by the data,
+\begin{equation}
+\delta_{\mathrm{sweep}} = \mathrm{clip}\!\left(\lambda_e\,P_{99}(|\delta_{\mathrm{obs}}|),\ \delta_{\min},\ \delta_{\max}\right), \qquad \lambda_e = 1.5,\ \delta_{\min} = \SI{0.05}{\radian},\ \delta_{\max} = \SI{0.54}{\radian},
+\label{eq:ch4-sweep}
+\end{equation}
+so that while the $1.5\,P_{99}$ term binds, the network is never asked for more than 50\,\% beyond the steering range it saw. The upper limit lies above the car's mechanical lock on purpose: the sweep is virtual, and clamping it to the lock would cap $\mu_{\mathrm{reach}}$ a second time. On a racing lap $P_{99}(|\delta|)$ is about \SI{0.06}{\radian}, so the $1.5\,P_{99}$ term binds and the upper clip does not. The floor, the ceiling and the relaxation factor were chosen on the studies of Appendix~\ref{AppendixC}, which were run on the earlier all-wheel-drive vehicle, and they were carried to the ADS-DV without re-tuning; Chapter~\ref{Chapter7} shows that they transfer.
+
+Second, the regularisation target is frozen at the configured prior $\Phi_p^0$ for all iterations, while the optimiser's starting point still follows the previous iteration. The per-axle objective is
+\begin{equation}
+\min_{\phi}\ \sum_k \rho_h\!\left(r_k(\phi)\right) + \sum_j w_j\left(\phi_j - \phi_j^0\right)^2,
+\label{eq:ch4-fit}
+\end{equation}
+with $r_k$ the force residual, $\rho_h$ a soft-$\ell_1$ robust loss, and weights $w_j$ scaled to the data residual by a single dimensionless factor $\lambda_p = 0.05$. The regulariser holds the coefficients the sweep does not excite, $E$ above all, near their nominal values instead of on a bound. The fit runs under the per-axle box constraints
+\begin{equation}
+[4.0,\ 1.2,\ 0.4,\ -3.0] \le [B,\ C,\ D,\ E] \le [20.0,\ 2.2,\ 2.0,\ 1.0],
+\label{eq:ch4-box}
+\end{equation}
+which are also the bounds of the manager's plausibility check (Section~\ref{sec:ch5-acm}). Relative to the baseline, which uses a single trust-region reflective fit \cite{branch1999trust}, SIGMA uses differential evolution \cite{storn1997de}, with Nelder--Mead \cite{neldermead1965} and eight jittered multi-starts available as alternatives, all through SciPy \cite{virtanen2020scipy}. These solver changes do not address the degeneracy; they make the fit less sensitive to its starting point.
+
+\subsection{A damped update}
+\label{sec:ch4-relaxsec}
+The loop of Section~\ref{sec:ch4-loop} carries information, but it amplifies its own extrapolation. The remedy is to damp the update rather than to shorten the loop, so stage~4 becomes a relaxed fixed-point iteration,
+\begin{equation}
+\Phi_p^{(i)} \leftarrow (1-\nu)\,\Phi_p^{(i-1)} + \nu\,\tilde\Phi_p^{(i)}, \qquad \nu = 0.2,
+\label{eq:ch4-relax}
+\end{equation}
+where $\nu = 1$ recovers the inherited update. A sweep over the relaxation factor $\nu$ (Appendix~\ref{AppendixC}) showed that $\nu = 0$, which keeps the prior's shape and identifies nothing, is the worst setting, and that the axle force error is lowest at $\nu = 0.2$, where the identified front stiffness is within 6\,\% of the stiffness measured on the same buffers.
+
+\section{Measurement-side corrections}
+\label{sec:ch4-measure}
+
+\subsection{Achieved steering and consistent geometry}
+The inherited pipeline built $\alpha_f$ from the steering command on \texttt{/drive}. On the earlier vehicle the achieved road-wheel angle was only 0.76 times the command, so $\alpha_f$ came out about 25\,\% too large and the fitted front stiffness about 20\,\% too small (\SI{13725}{\newton\per\radian}, against \SI{17198}{\newton\per\radian} fitted to the simulator's own per-wheel forces over the same run). Using the echoed road-wheel angle from \texttt{feedback/steering\_angle} recovered \SI{18486}{\newton\per\radian}. These two reference values are secant fits over the slip range that run actually drove, which includes part of the curve's bend, and they lie below the closed form's initial slope (\SI{20.4}{\kilo\newton\per\radian} at the rest load) for that reason. SIGMA uses the achieved angle and falls back to the command only when the echo goes stale.
+
+Mass and geometry come from one vehicle parameter file shared by the identifier and the controller (Table~\ref{tab:ch3-vehicle}), and a regression test enforces $L \equiv l_f + l_r$. Eq.~\eqref{eq:ch4-ss} uses the wheelbase for the normal loads and the axle split for the force division, and a disagreement between the two is a silent bias. On the earlier vehicle the configured mass (\SI{240}{\kilo\gram}) also differed from the mass the wheels carried (\SI{269.6}{\kilo\gram}), which biased the friction estimate below by 11\,\% until it was corrected.
+
+\subsection{Proprioceptive friction estimate}
+\label{sec:ch4-brush}
+The inherited pipeline had no prior for the peak factor. Newton--Euler on the single-track body, solved for the axle forces instead of the accelerations, gives
+\begin{equation}
+F_{y,f} = \frac{I_z\dot r + l_r m a_y}{L\cos\delta}, \qquad F_{y,r} = \frac{l_f m a_y - I_z\dot r}{L},
+\label{eq:ch4-ne}
+\end{equation}
+which needs the IMU's lateral acceleration and the yaw acceleration but no tire model. The normal loads include the longitudinal transfer $F_{z,f/r} = m(g\,l_{r/f} \mp a_x h)/L$ \cite{rajamani2012}, and the yaw acceleration is the derivative of a local polynomial fit to the yaw rate (Savitzky--Golay, window 21, order 2 \cite{savitzky1964}), because $I_z\dot r$ is about a tenth of $F_{y,f}$ and a finite difference is too noisy. The lateral load transfer is not modelled. It acts within an axle, and with the plant's concave load dependence it makes the axle curve bend slightly earlier than a single-track brush model predicts; Chapter~\ref{Chapter7} measures the resulting bias of the estimate against the plant's friction.
+
+Per axle, the cornering stiffness and the peak friction are then fitted together to the Fiala brush model \cite{fiala1954,svendenius2004brush,pacejka2012book},
+\begin{equation}
+F_y = \mu F_z\left(1 - (1-\xi)^3\right)\mathrm{sgn}\,\alpha, \qquad \xi = \min\!\left(\frac{C_\alpha|\tan\alpha|}{3\mu F_z},\ 1\right),
+\label{eq:ch4-brush}
+\end{equation}
+by bounded nonlinear least squares with a soft-$\ell_1$ loss, using only samples with $|a_x| \le \SI{0.35}{\g}$, since combined slip reduces the lateral capacity \cite{acosta2017friction}. The brush model is used here because it has two parameters, both of which an ordinary lap can support. Its useful property is that $\mu$ enters through the curvature of $F_y(\alpha)$, not only through the asymptote. Writing $q = |F_y|/(C_\alpha|\tan\alpha|)$ for the force's departure from its own linear extrapolation, Eq.~\eqref{eq:ch4-brush} inverts to
+\begin{equation}
+\mu = \frac{2k}{3 - \sqrt{3(4q - 1)}}, \qquad k = \frac{C_\alpha|\tan\alpha|}{3F_z},
+\label{eq:ch4-brushinv}
+\end{equation}
+so a 30\,\% departure from linearity ($q = 0.7$) already determines $\mu$, well below the limit. Hsu \emph{et al.} \cite{hsu2010trail} use the same observation through the pneumatic trail in the steering torque; the estimator here reads it from the axle force curve reconstructed from the IMU and odometry and needs no steering-torque sensor.
+
+Eq.~\eqref{eq:ch4-brushinv} also shows how the estimate fails: $\mathrm{d}\mu/\mathrm{d}q$ grows without bound as the curve stays linear. The estimate is therefore released only when four conditions hold: an absolute grip demand $\max|F_y|/F_z \ge 0.40$; a friction utilisation $\max|F_y|/(\hat\mu F_z) \ge 0.40$; a relative precision $\sigma_{\hat\mu}/\hat\mu \le 0.15$ from the fit covariance; and $\hat\mu$ not resting on its search bound $[0.2, 2.0]$. Both of the first two tests are needed: the utilisation test divides by the fitted $\hat\mu$, so an axle whose $\mu$ comes out too low would pass it on its own error, while the absolute ratio has no such freedom. Acosta \emph{et al.} \cite{acosta2017friction} report that slip-based friction estimates become usable once roughly 40\,\% of the friction is in use, and the threshold is set at that level.
+
+The Magic Formula stage of Eq.~\eqref{eq:ch4-mf} is a pure-slip law fitted without the $|a_x|$ gate, on a car whose rear tires carry the drive force throughout the lap. The rear axle's identified $B$, $C$ and $E$ can therefore absorb a derating from combined slip. On this vehicle the effect is small at the identifier's operating points: the plant's pure-slip closed form explains the measured lateral forces under drive and braking with $R^2 = 0.995$ (Section~\ref{sec:ch3-tire}), and Chapter~\ref{Chapter7} compares the identified rear stiffness with the measured one.
+
+\subsection{Pinning the peak factor without moving the stiffness}
+\label{sec:ch4-pin}
+A released $\hat\mu$ replaces $D$ on both axles, in either direction, and $D$ is then held for the whole identification loop. Both axles take the front estimate: the rear slip angle does not contain $\delta$, so on a racing line the rear force curve has too little curvature for Eq.~\eqref{eq:ch4-brushinv}, and its estimate comes out high. In quasi-steady cornering $F_{y,f}/F_{y,r}$ tends to $l_r/l_f$, the same ratio as $F_{z,f}/F_{z,r}$, so in that regime both axles use the same fraction of their capacity. Equal use is not equal capacity: taking the front estimate for the rear axle assumes in addition that one road surface gives both axles the same peak friction. That assumption holds in the simulator, where all four wheels carry the same configured friction, and it is the usual one for a uniform surface. The estimate is pinned rather than only used as a starting value because Eq.~\eqref{eq:ch4-rollobs} leaves $D$ free; in one live run a seed of 0.785 ended on the 2.000 bound within a single cycle. An axle without a released estimate keeps the $D$ it came in with, from the previous cycle.
+
+Pinning $D$ alone has a side effect, which appeared only on the rear-wheel-drive vehicle and the decaying surface. Each cycle restarted $B$ and $C$ from the prior, while $D$ followed the falling friction down. Since the stiffness is $F_z BCD$, a lower $D$ with the prior's $B$ and $C$ is a softer tire, while the plant's initial slope, Eq.~\eqref{eq:ch3-clat}, does not depend on the friction at all. The identified stiffness came out 8 to 18\,\% too soft, and one fit at friction 0.40 collapsed, with the rear stiffness 71\,\% low. SIGMA therefore rescales $B$ whenever $D$ is pinned or held,
+\begin{equation}
+B \leftarrow \mathrm{clip}\!\left(\frac{B\,D}{D_{\mathrm{new}}},\ B^-,\ B^+\right), \qquad D \leftarrow D_{\mathrm{new}},
+\label{eq:ch4-setpeak}
+\end{equation}
+so that the product $BCD$, and with it the cornering stiffness, is unchanged by the pin. The relaxed loop then corrects the stiffness from the data, starting from the right value instead of from a softened one. A unit test checks that pinning $D$ preserves the cornering stiffness. When the clip binds, the relaxed fit can restore the product through $C$; Chapter~\ref{Chapter7} reports how often that happened on the decaying surface. Holding $BCD$ fixed while $D$ follows the friction is right for this plant, whose initial slope is independent of the friction; a real tire loses some cornering stiffness on a slippery surface, and Section~\ref{sec:ch7-transfer} returns to this.
+
+Two alternatives were tried and rejected. Carrying the identified $B$, $C$ and $E$ across cycles, instead of restarting from the prior, drifted the front stiffness from 13.5 to 17 (in units of $F_z$ per radian) over five live cycles and drove $B$ onto its upper bound on both axles: the relaxation inside a cycle does not damp a feedback loop that runs across cycles. Recovering the front-to-rear stiffness balance through the network's rollout was also tried in four variants, all of which stayed near the prior's balance (0.90 to 1.00, against a measured 1.04 to 1.11). A direct fit on measured states recovers the measured balance. It would replace the identification method rather than correct it, so it was not adopted; Chapter~\ref{Chapter7} instead runs SIGMA with the rollout update disabled, so that the brush estimate alone feeds the controller, as a comparison arm.
+
+\section{The corrected identification cycle}
+\label{sec:ch4-cycle}
+
+Algorithm~\ref{alg:ch4-loop} assembles the corrections into the cycle SIGMA runs, and Figure~\ref{fig:ch4-pipeline} shows it as a diagram. The lines marked $\triangleright$ are changes to the inherited pipeline.
 
 \begin{figure}[htbp]
 \centering
@@ -94,182 +264,58 @@ $\Phi_p \leftarrow \Phi_p^0$\;
 \For{$i = 1$ \KwTo $N_{\mathrm{it}}$}{
   $f_{NN} \leftarrow \textsc{TrainResidual}(\mathcal{D}, \Phi_p)$\;
   $\mathcal{S} \leftarrow \textsc{Rollout}(\Phi_p, f_{NN}, v, \delta_{\mathrm{sweep}})$\;
-  $\tilde\Phi_p \leftarrow \arg\min_{B,C,E} \|F_y(\Phi_p;\mathcal{S}) - \hat F_y(\mathcal{S})\|^2 + \lambda\|\Phi_p - \Phi_p^{\mathrm{tik}}\|^2$, $D$ held \tcp*[r]{$\triangleright$}
-  $\Phi_p \leftarrow (1-\beta)\,\Phi_p + \beta\,\tilde\Phi_p$, $\beta = 0.2$ \tcp*[r]{$\triangleright$}
+  $\tilde\Phi_p \leftarrow \arg\min_{B,C,E} \|F_y(\Phi_p;\mathcal{S}) - \hat F_y(\mathcal{S})\|^2 + \lambda_p\|\Phi_p - \Phi_p^{\mathrm{tik}}\|^2$, $D$ held \tcp*[r]{$\triangleright$}
+  $\Phi_p \leftarrow (1-\nu)\,\Phi_p + \nu\,\tilde\Phi_p$, $\nu = 0.2$ \tcp*[r]{$\triangleright$}
 }
 \lIf{a component of $\Phi_p$ rests on a bound}{report the degeneracy \tcp*[r]{$\triangleright$}}
 \lIf{not \textsc{Gates}$(\Phi_p)$}{\Return \textsc{unidentified} \tcp*[r]{$\triangleright$}}
 submit $\Phi_p$; keep the previous model until it is acknowledged \tcp*[r]{$\triangleright$}
-\caption[Corrected on-track identification cycle]{Corrected on-track identification cycle. $\triangleright$ marks a change to the inherited pipeline \cite{ontrack2025}. \textsc{Gates} tests the axle stiffness, the understeer sign with the critical speed, and the grip ceiling against the trajectory's demand (Section~\ref{sec:ch4-deploy}).}
+\caption[Corrected on-track identification cycle]{Corrected on-track identification cycle. $\triangleright$ marks a change to the inherited pipeline \cite{ontrack2025}. \textsc{Gates} are the admissibility tests of Section~\ref{sec:ch4-deploy}.}
 \label{alg:ch4-loop}
 \end{algorithm}
-
-\section{Residual model}
-\label{sec:ch4-residual}
-
-The residual network carries whatever the nominal model does not represent. The inherited choice is a multilayer perceptron with four inputs, one hidden layer of eight units, two outputs and LeakyReLU activations (58 parameters), trained full-batch with Adam \cite{kingma2015adam} at a learning rate of $5\times10^{-4}$ on the one-step mean squared error, in PyTorch \cite{paszke2019pytorch}.
-
-SIGMA replaces it with a diagonal structured state-space (S4D) layer \cite{gu2022s4d,gu2022s4} applied over a sliding window of 20 samples (\SI{0.7}{\second}), with four channels and a state dimension of four. A per-sample map cannot represent dynamics with memory, such as tire relaxation or yaw damping that depends on recent history; a state-space layer can. The S4D input is also augmented with the two axle slip angles of Eq.~\eqref{eq:ch4-slip}. The tire law is a function of slip angle and load only, so giving the network $\alpha_f$ and $\alpha_r$ directly spares it from learning a relation the model already states. The same architecture appears in concurrent work by Wu \emph{et al.} \cite{visionsysid2026}, and it is not claimed as a contribution here.
-
-\subsection{Physics-informed objective}
-SIGMA can also train the residual with a physics-informed objective \cite{raissi2019pinn,deepdynamics2024},
-\begin{equation}
-\mathcal{L} = \mathcal{L}_{\mathrm{data}} + \lambda_s\mathcal{L}_{\mathrm{steady}} + \lambda_m\mathcal{L}_{\mathrm{sym}} + \lambda_g\mathcal{L}_{\mathrm{smooth}},
-\label{eq:ch4-pinn}
-\end{equation}
-with $\lambda_s = 0.1$, $\lambda_m = 0.05$ and $\lambda_g = 10^{-4}$. The steady term keeps the two residual channels consistent with Eqs.~\eqref{eq:ch4-vy} and~\eqref{eq:ch4-r} on samples that are close to steady state, so that the corrected model cannot imply an axle force pair that no tire could produce. The symmetry term enforces the odd symmetry $e(-\mathbf{z}) = -e(\mathbf{z})$ of a laterally symmetric car, and the smoothness term is a soft Lipschitz bound.
-
-One detail of Eq.~\eqref{eq:ch4-pinn} is not a matter of tuning. The data term is a mean square over a one-step state increment, while the steady-state residuals are a force and a moment. Measured at initialisation on a \SI{30}{\second} buffer, the unnormalised steady term made up 99.9996\,\% of the loss, a ratio of $2.3\times10^5$, and the network then learned to cancel the nominal model's own force imbalance instead of fitting the data. Each residual is therefore expressed as the state increment it implies,
-\begin{equation}
-r_{\mathrm{lat}} = \frac{T_s}{m}\left(m\dot v_y + m v_x r - (F_{y,r} + F_{y,f}\cos\delta)\right),
-\label{eq:ch4-norm}
-\end{equation}
-and the yaw residual likewise with $T_s/I_z$. After this normalisation the data term makes up 98.5\,\% of the loss and the steady term 1.5\,\%, and the $\lambda$ weights mean what they say. In the evaluation of Chapter~\ref{Chapter7}, the physics-informed loss is part of the SIGMA configuration; on its own it was not found to change the identified coefficients measurably, and the improvements reported there come from the corrections in the next sections.
-
-\section{Excitation-aware synthetic rollout}
-\label{sec:ch4-excitation}
-
-Consider stage~2 again: a rollout at constant speed $v$ with the steering ramped to $\delta_{\mathrm{sweep}}$. In quasi-steady cornering, a single-track vehicle develops the lateral acceleration $a_y = v^2\kappa$ with the path curvature $\kappa \approx \delta/L$. The largest friction coefficient the rollout can ask of the tire is therefore
-\begin{equation}
-\mu_{\mathrm{reach}} \approx \frac{v^2\,\delta_{\mathrm{sweep}}}{g\,L}.
-\label{eq:ch4-mureach}
-\end{equation}
-Eq.~\eqref{eq:ch4-mureach} contains no tire parameter. It is a property of the rollout configuration alone, and it is an upper bound, since the curvature a compliant vehicle actually holds is smaller than the kinematic $\delta/L$. If even this upper bound lies below the tire's $D$, the synthetic data never leave the linear part of Eq.~\eqref{eq:ch4-mf}, only $BCD$ is identifiable, and the optimiser settles the remaining freedom on a bound.
-
-The original implementation chooses the rollout speed as $v = \mathrm{clip}(\overline{v_x}, 2, 4)$\,\si{\meter\per\second}, which is representative of a 1:10 car. On the full-scale vehicle, with $\delta_{\mathrm{sweep}} = \SI{0.4}{\radian}$ and $L = \SI{1.534}{\meter}$, Eq.~\eqref{eq:ch4-mureach} gives $\mu_{\mathrm{reach}} = 0.43$ at \SI{4}{\meter\per\second}. Whatever the tire, the rollout cannot ask it for more than \SI{0.43}{\g}. On the 1:10 car, with $L \approx \SI{0.32}{\meter}$, the same speed gives $\mu_{\mathrm{reach}} \approx 2.0$, which is why the problem never showed there.
-
-SIGMA takes the rollout speed from the speed at which the car was actually driven in the buffer, with a floor of \SI{15}{\meter\per\second}, and warns whenever Eq.~\eqref{eq:ch4-mureach} falls below the prior's peak factor. A silent degeneracy becomes a start-up diagnostic. The same bound also gives a data-collection rule: identification data should be gathered at $v \ge \sqrt{gLD/\delta_{\mathrm{sweep}}}$. A grid over rollout speed, sweep amplitude and true peak factor on a known synthetic tire confirmed the bound and was used to choose the floor and the sweep limits (Appendix~\ref{AppendixC}).
-
-\section{Bounded extrapolation and a frozen prior}
-\label{sec:ch4-extrap}
-
-Raising the rollout speed exposes the opposite failure. The rollout now queries the residual network at steering angles it was never trained on: on a pure-pursuit lap the observed steering stays below about \SI{0.06}{\radian}, while the inherited sweep runs to \SI{0.4}{\radian}. The fit reads the network's extrapolation as extra grip. Because each iteration's result also became the next iteration's regularisation target, the error compounded. In one recorded case $D$ rose from the prior's 1.009 and 1.002 to 1.540 and 1.872 over six iterations, a claimed \SI{1.7}{\g} on a car that measured \SI{1.0}{\g} in steady state.
-
-Two changes close this loop. The sweep is bounded by the data,
-\begin{equation}
-\delta_{\mathrm{sweep}} = \mathrm{clip}\!\left(\lambda_e\,P_{99}(|\delta_{\mathrm{obs}}|),\ \delta_{\min},\ \delta_{\max}\right), \qquad \lambda_e = 1.5,\ \delta_{\min} = \SI{0.05}{\radian},\ \delta_{\max} = \SI{0.54}{\radian},
-\label{eq:ch4-sweep}
-\end{equation}
-so the network is never asked for more than 50\,\% beyond the steering range it saw. The upper limit lies above the car's mechanical lock on purpose: the sweep is virtual, and clamping it to the lock would cap $\mu_{\mathrm{reach}}$ a second time. Second, the regularisation target is frozen at the configured prior $\Phi_p^0$ for all iterations, while the optimiser's starting point still follows the previous iteration. The per-axle objective is
-\begin{equation}
-\min_{\phi}\ \sum_k \rho\!\left(r_k(\phi)\right) + \sum_j w_j\left(\phi_j - \phi_j^0\right)^2,
-\label{eq:ch4-fit}
-\end{equation}
-with $r_k$ the force residual, $\rho$ a soft-$\ell_1$ robust loss, and weights $w_j$ scaled to the data residual by a single dimensionless factor $\lambda = 0.05$. The regulariser holds the coefficients the sweep does not excite, $E$ above all, near their nominal values instead of on a bound.
-
-The fit itself runs under the per-axle box constraints
-\begin{equation}
-[4.0,\ 1.2,\ 0.4,\ -3.0] \le [B,\ C,\ D,\ E] \le [20.0,\ 2.2,\ 2.0,\ 1.0].
-\label{eq:ch4-box}
-\end{equation} Relative to the baseline, which uses a single trust-region reflective fit \cite{branch1999trust}, SIGMA uses differential evolution \cite{storn1997de}, with Nelder--Mead \cite{neldermead1965} and eight jittered multi-starts available as alternatives, all through SciPy \cite{virtanen2020scipy}. These solver changes do not address the degeneracy; they make the fit less sensitive to its starting point.
-
-\section{What the rollout fit identifies, and why the loop must be damped}
-\label{sec:ch4-bcd}
-
-\subsection{The fit sees only the product $BCD$}
-In the virtual-data step the low-slip degeneracy of Section~\ref{sec:ch4-ident} is stronger, and it no longer depends on excitation. Stage~3 does not observe a force. It reconstructs one from the rollout's own yaw balance, Eq.~\eqref{eq:ch4-ss}, which on the synthetic trajectory reduces to
-\begin{equation}
-\frac{F_{y,f}}{F_{z,f}} = \frac{v_x r}{g\cos\delta}, \qquad \frac{F_{y,r}}{F_{z,r}} = \frac{v_x r}{g}.
-\label{eq:ch4-rollobs}
-\end{equation}
-The only quantity the fit ever compares against is therefore the lateral acceleration the rollout realised, and that acceleration was produced by the previous coefficient set through its slope $F_z BCD$. The fit's residual depends on $(B, C, D)$ only through their product, and $D$ is a free coordinate along the surface $BCD = \text{const}$. Replayed on five identification buffers of an earlier run on a surface of friction 1.05, the product was recovered tightly ($BCD\,F_{z,f}$ between 18.9 and \SI{21.1}{\kilo\newton\per\radian}, against the plant's \SI{20.4}{\kilo\newton\per\radian}) while the $D$ reaching that product ranged from 0.69 to 2.00.
-
-$D$ must therefore not be asked of this fit. SIGMA measures it on the recorded data with the brush estimator of Section~\ref{sec:ch4-brush}, which fits $F_y(\alpha)$ directly and is not subject to Eq.~\eqref{eq:ch4-rollobs}, and holds it fixed while $B$, $C$ and $E$ carry the stiffness that the rollout does determine.
-
-\subsection{The loop is not a contraction}
-Stage~4 makes each iteration's answer the model that stage~2 rolls out next, and stage~3 then fits the trajectory that this model produced, over a steering range that already extrapolates beyond the data. The fit reads its own forces back. The loop is a positive feedback on its own extrapolation error, not a contraction. Replayed offline on five recorded buffers, the axle force error against the plant's telemetry grew steadily with the number of iterations: 38.9, 53.0, 58.5 and \SI{70.4}{\newton} at the front axle for 1, 2, 3 and 6 iterations. Pinning $D$ does not remove this; it moves the drift into $B$, $C$ and $E$. The remedy is to damp the update rather than to shorten the loop, so stage~4 becomes a relaxed fixed-point iteration,
-\begin{equation}
-\Phi_p^{(i)} \leftarrow (1-\beta)\,\Phi_p^{(i-1)} + \beta\,\tilde\Phi_p^{(i)}, \qquad \beta = 0.2,
-\label{eq:ch4-relax}
-\end{equation}
-where $\beta = 1$ recovers the inherited update. A sweep over $\beta$ showed that $\beta = 0$, which freezes the coefficients at the prior and identifies nothing, is the worst setting: the iterations do carry information, but only a damped update keeps it.
-
-\section{Measurement-side corrections}
-\label{sec:ch4-measure}
-
-\subsection{Achieved steering and consistent geometry}
-The inherited pipeline built $\alpha_f$ from the steering command on \texttt{/drive}. On the earlier vehicle the achieved road-wheel angle was only 0.76 times the command, so $\alpha_f$ came out about 25\,\% too large and the fitted front stiffness about 20\,\% too small (\SI{13725}{\newton\per\radian}, against \SI{17198}{\newton\per\radian} fitted to the simulator's own per-wheel forces over the same run). Using the echoed road-wheel angle from \texttt{feedback/steering\_angle} recovered \SI{18486}{\newton\per\radian}. SIGMA uses the achieved angle and falls back to the command only when the echo goes stale.
-
-Mass and geometry come from one vehicle parameter file shared by the identifier and the controller (Table~\ref{tab:ch3-vehicle}), and a regression test enforces $L \equiv l_f + l_r$. Eq.~\eqref{eq:ch4-ss} uses the wheelbase for the normal loads and the axle split for the force division, and a disagreement between the two is a silent bias. On the earlier vehicle the configured mass (\SI{240}{\kilo\gram}) also differed from the mass the wheels carried (\SI{269.6}{\kilo\gram}), which biased the friction estimate below by 11\,\% until it was corrected.
-
-\subsection{Proprioceptive friction estimate}
-\label{sec:ch4-brush}
-The inherited pipeline had no prior for the peak factor. Newton--Euler on the single-track body, solved for the axle forces instead of the accelerations, gives
-\begin{equation}
-F_{y,f} = \frac{I_z\dot r + l_r m a_y}{L\cos\delta}, \qquad F_{y,r} = \frac{l_f m a_y - I_z\dot r}{L},
-\label{eq:ch4-ne}
-\end{equation}
-which needs the IMU's lateral acceleration and the yaw acceleration but no tire model. The normal loads include the longitudinal transfer $F_{z,f/r} = m(g\,l_{r/f} \mp a_x h)/L$ \cite{rajamani2012}, and the yaw acceleration is the derivative of a local polynomial fit to the yaw rate (Savitzky--Golay, window 21, order 2 \cite{savitzky1964}), because $I_z\dot r$ is about a tenth of $F_{y,f}$ and a finite difference is too noisy.
-
-Per axle, the cornering stiffness and the peak friction are then fitted together to the Fiala brush model \cite{fiala1954,svendenius2004brush,pacejka2012book},
-\begin{equation}
-F_y = \mu F_z\left(1 - (1-\xi)^3\right)\mathrm{sgn}\,\alpha, \qquad \xi = \min\!\left(\frac{C_\alpha|\tan\alpha|}{3\mu F_z},\ 1\right),
-\label{eq:ch4-brush}
-\end{equation}
-by bounded nonlinear least squares with a soft-$\ell_1$ loss, using only samples with $|a_x| \le \SI{0.35}{\g}$, since combined slip reduces the lateral capacity \cite{acosta2017friction}. The brush model is used here because it has two parameters, both of which an ordinary lap can support. Its useful property is that $\mu$ enters through the curvature of $F_y(\alpha)$, not only through the asymptote. Writing $q = |F_y|/(C_\alpha|\tan\alpha|)$ for the force's departure from its own linear extrapolation, Eq.~\eqref{eq:ch4-brush} inverts to
-\begin{equation}
-\mu = \frac{2k}{3 - \sqrt{3(4q - 1)}}, \qquad k = \frac{C_\alpha|\tan\alpha|}{3F_z},
-\label{eq:ch4-brushinv}
-\end{equation}
-so a 30\,\% departure from linearity ($q = 0.7$) already determines $\mu$, well below the limit. Hsu \emph{et al.} \cite{hsu2010trail} use the same observation through the pneumatic trail in the steering torque; the estimator here reads it from the axle force curve reconstructed from the IMU and odometry and needs no steering-torque sensor.
-
-Eq.~\eqref{eq:ch4-brushinv} also shows how the estimate fails: $\mathrm{d}\mu/\mathrm{d}q$ grows without bound as the curve stays linear. The estimate is therefore released only when four conditions hold: an absolute grip demand $\max|F_y|/F_z \ge 0.40$; a friction utilisation $\max|F_y|/(\hat\mu F_z) \ge 0.40$; a relative precision $\sigma_{\hat\mu}/\hat\mu \le 0.15$ from the fit covariance; and $\hat\mu$ not resting on its search bound $[0.2, 2.0]$. Both of the first two tests are needed: the utilisation test divides by the fitted $\hat\mu$, so an axle whose $\mu$ comes out too low would pass it on its own error, while the absolute ratio has no such freedom. The 40\,\% level is the one the friction-estimation literature converges on \cite{acosta2017friction}.
-
-\subsection{Pinning the peak factor without moving the stiffness}
-\label{sec:ch4-pin}
-A released $\hat\mu$ replaces $D$ on both axles, in either direction, and $D$ is then held for the whole identification loop. Both axles take the front estimate: the rear slip angle does not contain $\delta$, so on a racing line the rear force curve has too little curvature for Eq.~\eqref{eq:ch4-brushinv}, and its estimate comes out high. In quasi-steady cornering $F_{y,f}/F_{y,r}$ tends to $l_r/l_f$, the same ratio as $F_{z,f}/F_{z,r}$, so both axles use the same friction on one road surface. The estimate is pinned rather than only used as a starting value because Eq.~\eqref{eq:ch4-rollobs} leaves $D$ free; in one live run a seed of 0.785 ended on the 2.000 bound within a single cycle. An axle without a released estimate keeps the $D$ it came in with, from the previous cycle.
-
-Pinning $D$ alone has a side effect, which appeared only on the rear-wheel-drive vehicle and the decaying surface. Each cycle restarted $B$ and $C$ from the prior, while $D$ followed the falling friction down. Since the stiffness is $F_z BCD$, a lower $D$ with the prior's $B$ and $C$ is a softer tire, although the plant's measured axle stiffness falls by only about 10\,\% while the friction halves (Eq.~\eqref{eq:ch3-clat} does not contain $\mu$ at small slip). The identified stiffness came out 8 to 18\,\% too soft, and one fit at friction 0.40 collapsed, with the rear stiffness 71\,\% low. SIGMA therefore rescales $B$ whenever $D$ is pinned or held,
-\begin{equation}
-B \leftarrow \mathrm{clip}\!\left(\frac{B\,D}{D_{\mathrm{new}}},\ B^-,\ B^+\right), \qquad D \leftarrow D_{\mathrm{new}},
-\label{eq:ch4-setpeak}
-\end{equation}
-so that the product $BCD$, and with it the cornering stiffness, is unchanged by the pin. The relaxed loop then corrects the stiffness from the data, starting from the right value instead of from a softened one. A unit test checks that pinning $D$ preserves the cornering stiffness.
-
-Two alternatives were tried and rejected. Carrying the identified $B$, $C$ and $E$ across cycles, instead of restarting from the prior, drifted the front stiffness from 13.5 to 17 (in units of $F_z$ per radian) over five live cycles and drove $B$ onto its upper bound on both axles: the relaxation inside a cycle does not damp a feedback loop that runs across cycles. Recovering the front-to-rear stiffness balance through the network's rollout was also tried in four variants, all of which stayed near the prior's balance (0.90 to 1.00, against a measured 1.04 to 1.11). A direct fit on measured states recovers the measured balance, but it would replace the identification method rather than correct it, and it was not adopted.
 
 \section{Fast friction estimate}
 \label{sec:ch4-fast}
 
-A full identification cycle takes the \SI{30}{\second} buffer, the training and the fit, so accepted coefficient sets arrive more than a minute apart. Between cycles, the same brush estimator of Section~\ref{sec:ch4-brush} runs once per second on a trailing \SI{6}{\second} window and publishes the estimate and its standard deviation, $(\hat\mu, \sigma_\mu)$, on \texttt{sysid/friction}. The message is marked invalid when the window lacks the utilisation or the precision the gate of Section~\ref{sec:ch4-brush} requires, which on a gentle stretch of track is most of the time; valid estimates arrive in bursts through the faster corners. Chapter~\ref{Chapter5} describes how the controller uses this channel.
+A full identification cycle takes the \SI{30}{\second} buffer, the training and the fit, so accepted coefficient sets arrive about \SI{120}{\second} of simulated time apart. Between cycles, the same brush estimator of Section~\ref{sec:ch4-brush} runs once per second of the identifier's clock on a trailing \SI{6}{\second} window and publishes the estimate and its standard deviation, $(\hat\mu, \sigma_\mu)$, on \texttt{sysid/friction}. The message is marked invalid when the window lacks the utilisation or the precision the gate of Section~\ref{sec:ch4-brush} requires, which on a gentle stretch of track is most of the time; valid estimates arrive in bursts through the faster corners. The estimate therefore follows the surface with a delay of at least the window length, and it can only report grip that the car actually used: it protects against an identified ceiling that is too high, not against one that is too low. Chapter~\ref{Chapter5} describes how the controller uses this channel, and Chapter~\ref{Chapter7} measures its tracking of the plant.
 
 \section{Deployment and admissibility gates}
 \label{sec:ch4-deploy}
 
 The identifier runs as a single ROS~2 node that cycles a rolling buffer through four states: collect, train, wait for the controller's acknowledgement, and run. It re-identifies every \SI{30}{\second} spent in the run state. The interval starts when the acknowledgement arrives, not when the fit starts, so one published cycle costs the interval plus the fit time plus the acknowledgement. Coefficients are submitted over a service call, and a set that is not acknowledged leaves the previous model in place, so a failed identification falls back to the last accepted model instead of to none.
 
-A coefficient set can satisfy every box constraint and still be unusable. Two cases were observed, and each needs a test on a derived quantity rather than on a coefficient:
+A coefficient set can satisfy every box constraint and still be unusable. Two cases were observed during development, and each calls for a test on a derived quantity rather than on a coefficient:
 \begin{enumerate}
-\item \textbf{Grip ceiling against the trajectory's demand.} The controller compares the ceiling of Eq.~\eqref{eq:ch4-ceiling} with the largest lateral demand of the reference. On an earlier trajectory a degenerate fit reported a \SI{0.40}{\g} ceiling against a \SI{1.22}{\g} demand, and in an offline closed-loop harness it produced \SI{41.89}{\meter} of cross-track error at \SI{27}{\meter\per\second}, against \SI{0.03}{\meter} for a plausible set on the same trajectory; at \SI{11.1}{\meter\per\second} the same set gave only \SI{0.16}{\meter}. The tracking cost of a wrong grip estimate grows with $v^2$, which is why the scaled platform never revealed it. This test catches only a ceiling that is too low.
-\item \textbf{Understeer sign and critical speed.} A set with $l_f C_{\alpha,f} > l_r C_{\alpha,r}$ whose critical speed, Eq.~\eqref{eq:ch4-vcrit}, falls inside the controller's speed range makes the prediction model open-loop unstable there. One observed set had $C_{\alpha,f} = \SI{37031}{\newton\per\radian}$ and $C_{\alpha,r} = \SI{11691}{\newton\per\radian}$, so $v_{\mathrm{crit}} = \SI{14.5}{\meter\per\second}$, well inside the reference speed range. In the condensed QP an unstable stage matrix is raised to the power of the horizon.
+\item \textbf{Grip ceiling against the trajectory's demand.} The ceiling of Eq.~\eqref{eq:ch4-ceiling} is compared with the largest lateral demand of the reference. On an earlier trajectory a degenerate fit reported a \SI{0.40}{\g} ceiling against a \SI{1.22}{\g} demand, and in an offline closed-loop harness it produced \SI{41.89}{\meter} of cross-track error at \SI{27}{\meter\per\second}, against \SI{0.03}{\meter} for a plausible set on the same trajectory; at \SI{11.1}{\meter\per\second} the same set gave only \SI{0.16}{\meter}. The tracking cost of a wrong grip estimate grows with $v^2$, which is why the scaled platform never revealed it. This test catches a ceiling that is too low. In the deployed stack it is a diagnostic of the identifier, not a refusal: the MPC's admission rule (Section~\ref{sec:ch5-admit}) applies the critical-speed cap and otherwise accepts the set, and a ceiling that overstates the plant is restrained by the fast-friction cap of Eq.~\eqref{eq:ch5-fastcap} rather than refused. This is why the baseline's $D = 2.0$ sets were admitted in Chapter~\ref{Chapter7}.
+\item \textbf{Understeer sign and critical speed.} A set with $l_f C_{\alpha,f} > l_r C_{\alpha,r}$ whose critical speed, Eq.~\eqref{eq:ch4-vcrit}, falls inside the controller's speed range makes the prediction model open-loop unstable there. One set observed on the earlier all-wheel-drive vehicle (\SI{270}{\kilo\gram}) had $C_{\alpha,f} = \SI{37031}{\newton\per\radian}$ and $C_{\alpha,r} = \SI{11691}{\newton\per\radian}$, so $v_{\mathrm{crit}} = \SI{14.5}{\meter\per\second}$, well inside the reference speed range. In the condensed QP an unstable stage matrix is raised to the power of the horizon. The MPC enforces this test itself, through the speed cap of Section~\ref{sec:ch5-admit}.
 \end{enumerate}
-A coefficient resting on a bound is reported as a sign of non-identifiability and not treated as a successful clamp. Chapter~\ref{Chapter5} gives the controller's side of these tests: the manager's plausibility check, the MPC's admission rule, and the grip budget that turns an admitted set into a reference speed profile.
+The $\mu_{\mathrm{reach}}$ warning of Section~\ref{sec:ch4-modelside} is not among these gates, because it is necessary and not sufficient for the peak to be identifiable, while the two tests above act on quantities the controller consumes. A coefficient resting on a bound is reported as a sign of non-identifiability and not treated as a successful clamp, with one qualification: when the plant's true value lies at or beyond the bound, as the friction does at the end of the decaying schedule (0.35 against the lower bound of 0.4 on $D$), a coefficient on the bound is the nearest admissible value rather than a degenerate one. Chapter~\ref{Chapter5} gives the controller's side of these tests: the manager's plausibility check, the MPC's admission rule, and the grip budget that turns an admitted set into a reference speed profile.
 
-\section{The two identifier configurations}
+\section{The identifier configurations}
 \label{sec:ch4-configs}
 
-Chapter~\ref{Chapter7} compares SIGMA with the configuration inherited from the original method \cite{ontrack2025}. Table~\ref{tab:ch4-configs} lists the differences. The baseline follows the original paper's description: it rolls the corrected model out at the mean measured speed with a fixed \SI{0.4}{\radian} steering ramp and no bound on the extrapolation, and fits the coefficients by unregularised least squares. At full-scale speeds this rollout extrapolates the network far beyond its data, which is the second failure of Section~\ref{sec:ch4-extrap}. Both configurations run the same manager, the same MPC and the same parameter files otherwise.
+Chapter~\ref{Chapter7} compares SIGMA with the configuration inherited from the original method \cite{ontrack2025}, in two variants, and Table~\ref{tab:ch4-configs} lists the differences. \basearm{} follows the original paper's description at full-scale speed: it rolls the corrected model out at the mean measured speed with a fixed \SI{0.4}{\radian} steering ramp and no bound on the extrapolation, and fits the coefficients by unregularised least squares. At full-scale speeds this rollout extrapolates the network far beyond its data, the failure of Section~\ref{sec:ch4-extrapfail}. \textsc{Baseline-clip} is the same configuration with the original implementation's rollout speed, $\mathrm{clip}(\overline{v_x}, 2, 4)$, which puts $\mu_{\mathrm{reach}}$ at 0.43 and exhibits the failure of Section~\ref{sec:ch4-excitation}. All configurations run the same manager, the same MPC and the same parameter files otherwise. Chapter~\ref{Chapter6} adds three arms that isolate the identifier from the controller: the inherited identifier with SIGMA's fast friction estimate, an oracle that hands the controller the plant's own tire, and SIGMA with the rollout update disabled ($\nu = 0$), in which the brush estimate alone sets the peak factor and the stiffness stays at the prior.
 
 \begin{table}[htbp]
-\caption[Identifier configurations compared in Chapter 7]{Identifier configurations compared in Chapter~\ref{Chapter7}.}
+\caption[Identifier configurations compared in Chapter 7]{Identifier configurations compared in Chapter~\ref{Chapter7}. SIGMA and the baselines differ in ten respects at once, so the comparison attributes an outcome to the configuration and not to any single row; Chapter~\ref{Chapter6} describes the arms that isolate single elements. The physics-informed training loss is one of the rows, and on its own it was not found to change the identified coefficients measurably (Section~\ref{sec:ch4-residual}).}
 \label{tab:ch4-configs}
 \centering
-\small
-\begin{tabular}{@{}lll@{}}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
 \toprule
-Element & \basearm{} & \sigmaarm{}\\
+Element & \basearm{} & \textsc{Baseline-clip} & \sigmaarm{}\\
 \midrule
-Residual network & MLP, 58 parameters & S4D, window 20, slip-angle inputs\\
-Training loss & one-step MSE & physics-informed, Eq.~\eqref{eq:ch4-pinn}\\
-Integrator & explicit Euler & RK4\\
-Rollout speed & measured mean $\overline{v_x}$ & $\max(\overline{v_x}, 15)$\\
-Sweep amplitude & fixed, \SI{0.4}{\radian} & Eq.~\eqref{eq:ch4-sweep}\\
-Regularisation & none & frozen prior, $\lambda = 0.05$\\
-Pacejka solver & trust region & differential evolution\\
-Peak factor $D$ & fitted & brush estimate, pinned, Eq.~\eqref{eq:ch4-setpeak}\\
-Loop update & $\beta = 1$ & $\beta = 0.2$\\
-Fast friction estimate & none & 1 Hz, Section~\ref{sec:ch4-fast}\\
-Iterations per cycle & 6 & 6\\
+Residual network & MLP, 58 parameters & as \basearm{} & S4D, window 20, slip-angle inputs\\
+Training loss & one-step MSE & as \basearm{} & physics-informed, Eq.~\eqref{eq:ch4-pinn}\\
+Integrator & explicit Euler & as \basearm{} & RK4\\
+Rollout speed & measured mean $\overline{v_x}$ & $\mathrm{clip}(\overline{v_x}, 2, 4)$ & $\max(\overline{v_x}, 15)$\\
+Sweep amplitude & fixed, \SI{0.4}{\radian} & fixed, \SI{0.4}{\radian} & Eq.~\eqref{eq:ch4-sweep}\\
+Regularisation & none & none & frozen prior, $\lambda_p = 0.05$\\
+Pacejka solver & trust region & trust region & differential evolution\\
+Peak factor $D$ & fitted & fitted & brush estimate, pinned, Eq.~\eqref{eq:ch4-setpeak}\\
+Loop update & $\nu = 1$ & $\nu = 1$ & $\nu = 0.2$\\
+Fast friction estimate & none & none & \SI{1}{\hertz}, Section~\ref{sec:ch4-fast}\\
+Iterations per cycle & 6 & 6 & 6\\
 \bottomrule
 \end{tabular}
 \end{table}

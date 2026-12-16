@@ -22,8 +22,9 @@
   >={Stealth[length=1.7mm,width=1.5mm]},
   % --- block styles ---
   colhead/.style  = {font=\scriptsize\bfseries, align=center},
-  blk/.style      = {draw, rounded corners=1pt, align=left, inner sep=2.4pt,
-                     text width=#1, fill=white, line width=0.35pt},
+  blk/.style      = {draw, rounded corners=1pt, align=flush left, inner sep=2.4pt,
+                     text width=#1, fill=white, line width=0.35pt,
+                     execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
   srv/.style      = {blk=26mm, fill=black!5},
   brg/.style      = {blk=33mm, fill=black!3},
   top/.style      = {blk=36mm, font=\scriptsize\ttfamily, fill=white},
@@ -43,14 +44,14 @@
 \node[srv, anchor=north west] (ego) at (0,0)
   {\textbf{Ego vehicle}\\[1pt]
    {\ttfamily vehicle.imeche.}\\{\ttfamily adsdv} (rear-wheel drive)\\[1pt]
-   PhysX wheeled-vehicle solver,\\per-wheel tire friction};
+   PhysX wheeled-vehicle solver, per-wheel tire friction};
 \node[srv, below=\gap of ego]  (sens)
   {\textbf{Sensor actors}\\[1pt] IMU, GNSS, cameras, LiDAR};
 \node[srv, below=\gap of sens] (tick)
   {\textbf{World tick}\\[1pt] synchronous, $\Delta t=0.033$\,s};
 \node[srv, below=\gap of tick] (wt)
   {\textbf{Wheel telemetry}\\[1pt]
-   per-wheel slip angle,\\normal load, lateral force};
+   per-wheel slip angle, normal load, lateral force};
 
 \begin{scope}[on background layer]
   \node[draw, dashed, rounded corners=2pt, inner sep=3.6pt, fill=black!2,
@@ -62,17 +63,17 @@
 % ======================== 2. Carla_ASU_Bridge node ========================
 \node[brg, anchor=north west] (ctrl) at (5.75,0)
   {\textbf{Control application}\\[1pt]
-   forwards speed and steering to\\CARLA's \emph{native} Ackermann
+   forwards speed and steering to CARLA's \emph{native} Ackermann
    controller (server-side PID)};
 \node[brg, below=\gap of ctrl] (sth)
   {\textbf{Per-sensor threads}\\[1pt]
-   one publish thread each;\\optional dedicated clients};
+   one publish thread each; optional dedicated clients};
 \node[brg, below=\gap of sth] (tth)
   {\textbf{Telemetry thread}\\[1pt]
-   50\,Hz on its own thread --- each\\tick costs blocking CARLA RPCs};
+   50\,Hz on its own thread; each tick costs blocking CARLA RPCs};
 \node[brg, below=\gap of tth] (clk)
   {\textbf{\ttfamily sensor\_clock}\\[1pt]
-   every stamp drawn from the\\simulation epoch, not wall time};
+   every stamp drawn from the simulation clock, not the wall clock};
 
 \begin{scope}[on background layer]
   \node[draw, dashed, rounded corners=2pt, inner sep=3.6pt, fill=black!1,
@@ -110,19 +111,19 @@
 % =========================== 4. Autonomy stack ===========================
 \node[cons, anchor=north west] (pp) at (17.6,0)
   {\textbf{\ttfamily pure\_pursuit}\\[1pt]
-   model-free bootstrap; needs\\only the wheelbase};
+   model-free bootstrap and fall-back; needs only the wheelbase};
 \node[cons, below=\gap of pp] (sid)
   {\textbf{\ttfamily On-Track-SysID}\\[1pt]
-   residual NN $\rightarrow$ virtual sweep\\$\rightarrow$ Pacejka fit};
+   residual NN $\rightarrow$ virtual sweep $\rightarrow$ Pacejka fit; fast friction estimate};
 \node[cons, below=11mm of sid] (mpc)
   {\textbf{\ttfamily mpc\_path\_tracking}\\[1pt]
-   LTV-MPC (\texttt{acados}); grip\\budget and admission gates};
+   LTV-MPC (\texttt{acados}); grip budget and admission};
 \node[cons, below=\gap of mpc] (mgr)
   {\textbf{\ttfamily adaptive\_}\\\textbf{\ttfamily controller\_manager}\\[1pt]
    PP\,$\rightarrow$\,MPC arbitration};
 \node[cons, below=\gap of mgr] (bch)
   {\textbf{Benchmark nodes}\\[1pt]
-   1/5/10-step prediction metrics,\\$F_y$ against ground truth};
+   1/5/10-step prediction metrics; $F_y$ against ground truth};
 
 \begin{scope}[on background layer]
   \node[draw, dashed, rounded corners=2pt, inner sep=3.6pt, fill=black!2,
@@ -172,17 +173,18 @@
 % the gated model interface, inside the stack
 \draw[gateflow] (sid.south) -- (mpc.north)
       node[lbl, pos=0.5, right, fill=none, align=left, xshift=0.6mm]
-      {\ttfamily mpc/update\_params\\\rmfamily\emph{gated}};
+      {\rmfamily\emph{gated}};
 
 % ================================= legend ================================
 % Sits under columns 1--2, which are the shorter pair.
 \node[anchor=north west, font=\tiny, align=left, draw, rounded corners=1.5pt,
-      inner sep=4pt, fill=white, text width=88mm]
+      inner sep=4pt, fill=white, text width=88mm,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}]
       at ($(carla.south west)+(0,-0.5)$)
   {\tikz[baseline=-0.5ex]\draw[gtflow](0,0)--(0.5,0);\ \textbf{ground-truth path.}
    Used only to \emph{score} the identifier; never inside the identification loop.\\[1.5pt]
    \tikz[baseline=-0.5ex]\draw[gateflow](0,0)--(0.5,0);\ \textbf{gated interface.}
-   An identified tire set is accepted only if its grip ceiling, understeer sign and
-   critical speed clear the controller's requirements (Chapters 4 and 5).\\[1.5pt]
+   An identified tire set reaches the MPC only after the manager's plausibility check and
+   the MPC's critical-speed admission (Chapters 4 and 5).\\[1.5pt]
    \tikz[baseline=-0.5ex]\draw[flow](0,0)--(0.5,0);\ ROS 2 topic traffic.};
 \end{tikzpicture}

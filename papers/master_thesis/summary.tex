@@ -12,25 +12,25 @@
 The thesis is divided into eight chapters and three appendices, as follows.
 
 \par\smallskip\noindent\underline{Chapter 1: Introduction}\\
-Explains why a model predictive path-tracking controller for an autonomous race car needs a tire model that is identified while the car drives, states the problems of identification at full scale and of integrating an identified model into a running controller, and lists the objectives and contributions.
+Explains why a model predictive path-tracking controller for an autonomous race car needs a tire model that is identified while the car drives, states the problems of identification at full scale and of integrating an identified model into a running controller, and gives the research questions, the scope, the objectives and the contributions.
 
 \par\smallskip\noindent\underline{Chapter 2: Background and Literature Review}\\
 Reviews the single-track vehicle model, the Magic Formula and brush tire models, tire--road friction estimation, identifiability and on-track identification, path-tracking control from pure pursuit to linear time-varying, robust, learning-based and friction-adaptive MPC, supervisory switching and reference governors, and simulators for autonomous racing. It ends with the research gap.
 
 \par\smallskip\noindent\underline{Chapter 3: Simulation Platform and Vehicle}\\
-Describes the Formula AI Simulator built for this work: the CARLA server, the C\texttt{++} ROS~2 bridge and its ground-truth wheel telemetry, the model of the rear-wheel-drive IMechE ADS-DV with its motor map and measured inertia, the closed-form PhysX tire curve, the service that changes the friction during a run, the Silverstone raceline, and the scenario runner.
+Describes the Formula AI Simulator built for this work: the CARLA server, the C\texttt{++} ROS~2 bridge and its ground-truth wheel telemetry, the model of the rear-wheel-drive IMechE ADS-DV with its motor map and centre of gravity, the clock of the simulation, the closed-form PhysX tire curve and its validation on the vehicle, the service that changes the friction during a run, the Silverstone raceline, and the scenario runner.
 
 \par\smallskip\noindent\underline{Chapter 4: Excitation-Aware On-Track Tire Identification}\\
-Shows why on-track identification fails at full scale (a rollout-bounded reachable friction, a fit that sees only $BCD$, and an undamped loop) and gives the corrections, including the stiffness-preserving pin of the peak factor needed on the decaying surface, the fast friction estimate and the admissibility tests.
+Shows why on-track identification fails at full scale (a rollout-bounded reachable friction, quantified by a sensitivity analysis of the fit, a fit that sees only $BCD$, and an undamped loop) and gives the corrections, including the stiffness-preserving pin of the peak factor needed on the decaying surface, the fast friction estimate and the admissibility tests.
 
 \par\smallskip\noindent\underline{Chapter 5: Supervised Grip-Aware Model Predictive Path Tracking}\\
 Presents the supervisory manager, the linear time-varying MPC, its admission rule and the grip budget that shapes the reference from the identified grip, and the changes made for the rear-wheel-drive vehicle, with the development runs behind them.
 
 \par\smallskip\noindent\underline{Chapter 6: Experimental Methodology}\\
-Defines the research questions, the compared configurations, the ablation of the grip budget, the run protocol, the metrics, and the power-limited computing platform.
+Defines the compared configurations, including an oracle and arms that isolate the identifier from the controller, the ablation of the grip budget, the forced fall-back test, the repeated runs, the run protocol, the metrics, and the power-limited computing platform.
 
 \par\smallskip\noindent\underline{Chapter 7: Results and Discussion}\\
-Reports the identification accuracy and closed-loop behaviour on a constant and a decaying surface against the inherited identifier, the ablation, the limits found at the lowest friction, and the computational cost, and discusses what the results show.
+Reports 33 closed-loop runs: the identification accuracy against the inherited identifier in its two failure modes, the supervisor's handover and a forced fall-back, the grip budget's effect on what the car was asked and what it realised, the completion of the integrated system (four of eight runs on the decaying surface) and the places and mechanisms of its departures, an oracle that locates the limit in the speed loop, the ablation with two runs per arm, and the computational cost, and answers the four research questions.
 
 \par\smallskip\noindent\underline{Chapter 8: Conclusions and Future Work}\\
 Summarises the conclusions and the directions for future work.
@@ -41,6 +41,6 @@ Appendix A lists the ROS~2 interfaces, Appendix B the parameters and the steps t
 \par\medskip
 \begin{flushleft}
 \normalsize\setstretch{1.3}
-\textbf{Keywords:} autonomous racing, tire identification, model predictive control, friction estimation, supervisory control, CARLA
+\textbf{Keywords:} autonomous racing, tire identification, system identification, model predictive control, friction estimation, supervisory control, CARLA, Formula Student
 \end{flushleft}
 \normalsize\setstretch{1.3}

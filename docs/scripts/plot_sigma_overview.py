@@ -138,7 +138,7 @@ def draw(theme):
     arrow(ax, (74.6, 57), (78.5, 57), t)
     arrow(ax, (85.5, 53.5), (85.5, 46.1), t)
     elbow(ax, [(85.5, 60.5), (85.5, 63.6), (51, 63.6), (51, 60.6)], t, ls="--", lw=1.1)
-    ax.text(68, 64.2, r"model update with $\mathbf{\Phi_p}$, about every 30 s", ha="center", fontsize=8.5, color=t["sub"])
+    ax.text(68, 64.2, r"model update with $\mathbf{\Phi_p}$, about every 2 min", ha="center", fontsize=8.5, color=t["sub"])
 
     # Tire curves from the decaying-friction run
     tire_axes(fig, [44.5 / W, 13 / H, 20 / W, 14.5 / H], curves, "front", t, legend=True)
@@ -148,7 +148,7 @@ def draw(theme):
 
     # Supervisor
     box(ax, 98, 10, 30, 58, t["sup"], t, "Supervisory Manager")
-    node(ax, 113, 57, 22, 6, "Pure Pursuit\n(bootstrap)", t)
+    node(ax, 113, 57, 22, 6, "Pure Pursuit\n(bootstrap and fall-back)", t)
     node(ax, 113, 43, 25, 8, "Arming gates\n" + r"6 safety checks + $\mathbf{\Phi_p}$ ack", t, size=10)
     node(ax, 113, 31.5, 25, 6.5, "Speed-ramp hand-over\n" + r"$\Delta t_{switch}$", t, size=10)
     node(ax, 113, 19, 22, 6, "LTV-MPC\n(active)", t)
@@ -164,14 +164,14 @@ def draw(theme):
     # Grip-aware MPC
     box(ax, 132, 10, 37, 58, t["mpc"], t, "Grip-Aware LTV-MPC")
     node(ax, 150.5, 54.5, 33, 13,
-         "Grip ceiling from identified $D$\n" +
-         r"$a_{grip}=\dfrac{|D_f|F_{z,f}+|D_r|F_{z,r}}{m}$", t, size=10)
+         "Grip ceiling from identified $D$, capped by $\hat\mu$\n" +
+         r"$a_P=\dfrac{D_f F_{z,f}+D_r F_{z,r}}{m}$", t, size=10)
     node(ax, 150.5, 36.9, 33, 12,
-         "Uncertainty tightening\n" +
-         r"$\eta=\mathrm{clip}\!\left(\eta_0\left(1-k\,\sigma_\mu/\hat\mu\right)\right)$" + "\n" +
-         r"$a_{y,max}=\min(a_{y,lim},\ \eta\, a_{grip})$", t, size=10)
+         "Utilisation, tightening, binding axle\n" +
+         r"$u=\mathrm{clip}\!\left(u_s\left(1-k_\sigma\,\sigma_\mu/\hat\mu\right)\right)$" + "\n" +
+         r"$a_{\mathrm{lat}}=\min(a_{\mathrm{lat}}^{\max},\ \chi\, u\, a_c)$", t, size=10)
     node(ax, 150.5, 24.5, 33, 9,
-         "Reference recut\n" + r"$v_{ref}(s)=\sqrt{a_{y,max}\,/\,|\kappa(s)|}$", t, size=10)
+         "Reference re-cut\n" + r"$v_{\mathrm{ref}}(s)\leq\sqrt{a_{\mathrm{lat}}\,/\,|\kappa(s)|}$", t, size=10)
     node(ax, 150.5, 14.5, 33, 6,
          r"QP: $\mathbf{x}_{k+1}=A_k\mathbf{x}_k+B_k\mathbf{u}_k$, Pacejka tires", t, size=9.5)
     arrow(ax, (150.5, 48), (150.5, 43.0), t)

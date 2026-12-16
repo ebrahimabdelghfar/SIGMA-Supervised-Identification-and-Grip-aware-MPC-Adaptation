@@ -1,0 +1,77 @@
+pacejka_model:
+  C_Pf_model:
+  - 7.076
+  - 1.346
+  - 1.009
+  - -2.0
+  C_Pr_model:
+  - 7.873
+  - 1.383
+  - 1.002
+  - -1.024
+pacejka_ref:
+  C_Pf_ref:
+  - 7.076
+  - 1.346
+  - 1.009
+  - -2.0
+  C_Pr_ref:
+  - 7.873
+  - 1.383
+  - 1.002
+  - -1.024
+pacejka_rollout:
+  speed_min: 15.0
+  speed_max: null
+  sweep_delta_max: 0.54
+  sweep_delta_extrapolation: 1.5
+  sweep_delta_min: 0.05
+pacejka_solver:
+  method: differential-evolution
+  loss: soft_l1
+  f_scale: null
+  x_scale: jac
+  max_nfev: null
+  num_starts: 8
+  start_jitter: 0.05
+  prior_weight: 0.05
+  update_relaxation: 0.0
+  seed: null
+  de_popsize: null
+  de_maxiter: null
+friction_warm_start:
+  enable: true
+  method: brush_axle
+  accel_source: imu
+  imu_topic: /sim/feedback/imu
+  imu_wait_timeout_s: 2.0
+  quantile: 0.99
+  low_slip_only: false
+  low_slip_alpha_f_max: 0.15
+  low_slip_alpha_r_max: 0.08
+  vx_min: 2.5
+  omega_max: 5.0
+  min_samples: 20
+  brush:
+    min_samples: 200
+    alpha_min: 0.005
+    alpha_linear_max: 0.02
+    ax_max_g: 0.35
+    utilisation_min: 0.4
+    sigma_rel_max: 0.15
+    C_bounds:
+    - 2000.0
+    - 300000.0
+    mu_bounds:
+    - 0.2
+    - 2.0
+    f_scale: 0.05
+    savgol_window: 21
+    savgol_poly: 2
+    use_load_transfer: true
+    utilisation_quantile: 0.99
+mu_fast:
+  enable: true
+  rate_hz: 1.0
+  window_s: 6.0
+  min_samples: 120

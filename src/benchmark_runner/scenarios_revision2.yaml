@@ -1,0 +1,39 @@
+# Examiner-revision sweep (2026-12-16): new arms and repeats of the thesis
+# evaluation, same plant and controller. record_topics adds a rosbag per run.
+n_laps: 3     
+lap_timeout_s: 900             # Abort a scenario that stops making progress.
+raceline_csv: data/traj_race_cl.csv
+psi_offset_rad: 1.5707963268   # TUM -> ROS heading convention; 0.0 for f1tenth_racetracks/*
+graphs_root: graphs
+racecar_version: SIM
+nominal_tire_friction: 1.0
+collision_impulse_threshold: 200.0   # N*s of HORIZONTAL impulse, sqrt(x^2 + y^2).
+
+record_topics: [/odom, /drive, /sim/feedback/tire_forces, /sim/feedback/motors,
+                /sim/feedback/imu, /sim/feedback/steering_angle, /sysid/friction,
+                /mpc/status, mpc/drive_cmd, pp/drive_cmd]
+
+scenarios:
+  - name: oracle-decay-mu-v2
+    label: Oracle-decay-mu
+    nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+    sysid: oracle
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+
+  - name: sigma-nu0-decay-mu
+    label: SIGMA-nu0-decay-mu
+    nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: src/benchmark_runner/revision_params/pacejka_sigma_nu0.yaml
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+
+  - name: oracle-decay-mu-v2-r2
+    label: Oracle-decay-mu-r2
+    nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+    pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+    sysid: oracle
+    friction_schedule: decay_2pct_s
+    friction_value_const: 1.0
+
