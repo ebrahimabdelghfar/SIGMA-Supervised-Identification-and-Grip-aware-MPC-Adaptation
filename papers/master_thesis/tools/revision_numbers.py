@@ -65,7 +65,7 @@ def grip_use(ident, mu_departure=None):
     _, fy_r = f[[k for k in f if k.startswith('rear_sum')][0]]
     tm, mg = mu['front_mu']
     mu_t = np.interp(t, tm, mg)
-    if mu_departure:
+    if mu_departure and np.ptp(mu_t) > 0.01:
         # Decaying surface: friction falls monotonically, so it dates the departure.
         keep = mu_t > mu_departure + 0.002
         t, fy_f, fy_r, mu_t = t[keep], fy_f[keep], fy_r[keep], mu_t[keep]

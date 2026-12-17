@@ -16,8 +16,8 @@ IDENT = [
     ('oracle', r'\textsc{Oracle}'),
     ('ours-decay-mu', r'\sigmaarm{} (run 1)'), ('Baseline-NN-MSE-decay-mu', r'\basearm{}'),
     ('bl-fastmu-decay-mu', r'\textsc{Baseline-fast-mu}'), ('sigma-nu0-decay-mu', r'\sigmaarm{}-$\nu$0'),
-    ('oracle-decay-mu-v2', r'\textsc{Oracle}'), ('oracle-decay-mu-v2-r2', r'\textsc{Oracle}, repeat'),
-    ('oracle-decay-mu', r'\textsc{Oracle}, per-wheel'),
+    ('oracle-decay-mu-v2', r'\textsc{Oracle}'), ('oracle-decay-mu-v2-r2', r'\textsc{Oracle}, repeat 1'),
+    ('oracle-decay-mu', r'\textsc{Oracle}, repeat 2'),
 ]
 REPEATS = [('ours-decay-mu', '1'), ('ours-decay-mu-r4', '2'), ('ours-decay-mu-r6', '3'), ('ours-decay-mu-r7', '4'),
            ('ours-decay-mu-r2', '5'), ('ours-decay-mu-r3', '6'), ('ours-decay-mu-r5', '7'), ('abl-full', '8'),

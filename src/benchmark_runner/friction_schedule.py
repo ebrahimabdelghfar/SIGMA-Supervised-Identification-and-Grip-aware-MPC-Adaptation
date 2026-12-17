@@ -33,7 +33,7 @@ from sim_manager_msgs.srv import SetTireFriction
 
 SCHEDULES = ('constant', 'decay_2pct_s', 'step40_end_lap1', 'step40_mid_lap1')
 
-DECAY_PER_S = 0.001  # 2% per second, as the paper specifies
+DECAY_PER_S = 0.0005  # per wall second; the floor arrives after 1000 s, on lap 3
 STEP_FACTOR = 0.6
 MU_FLOOR = 0.5
 PUBLISH_HZ = 1.0

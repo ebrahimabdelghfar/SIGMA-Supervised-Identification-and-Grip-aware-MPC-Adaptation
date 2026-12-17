@@ -1,9 +1,9 @@
-[INFO] [launch]: All log files can be found below /home/ebrahim/.ros/log/2026-12-16-16-18-00-932079-ebrahim-msi-348825
+[INFO] [launch]: All log files can be found below /home/ebrahim/.ros/log/2026-12-17-05-26-52-773969-ebrahim-msi-1147635
 [INFO] [launch]: Default logging verbosity is set to INFO
-[INFO] [raceline_publisher_node-1]: process started with pid [348858]
-[raceline_publisher_node-1] [INFO] [1797430681.427809976] [raceline_publisher]: Loaded 2916 waypoints from /home/ebrahim/Ebrahim_Master_Thesis_repo/data/traj_race_cl.csv (psi_offset_rad=+1.5707963)
-[raceline_publisher_node-1] [INFO] [1797430681.431326207] [raceline_publisher]: Heading convention OK (mean |psi_rad - tangent| offset -0.0014 rad)
-[raceline_publisher_node-1] [INFO] [1797430681.446100738] [raceline_publisher]: Published latched waypoints and markers to /raceline_waypoints
+[INFO] [raceline_publisher_node-1]: process started with pid [1147670]
+[raceline_publisher_node-1] [INFO] [1797478013.226042201] [raceline_publisher]: Loaded 2916 waypoints from /home/ebrahim/Ebrahim_Master_Thesis_repo/data/traj_race_cl.csv (psi_offset_rad=+1.5707963)
+[raceline_publisher_node-1] [INFO] [1797478013.229091732] [raceline_publisher]: Heading convention OK (mean |psi_rad - tangent| offset -0.0014 rad)
+[raceline_publisher_node-1] [INFO] [1797478013.241926371] [raceline_publisher]: Published latched waypoints and markers to /raceline_waypoints
 [WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
 [INFO] [raceline_publisher_node-1]: sending signal 'SIGINT' to process[raceline_publisher_node-1]
 [raceline_publisher_node-1] Traceback (most recent call last):
@@ -18,4 +18,4 @@
 [raceline_publisher_node-1]   File "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/context.py", line 102, in shutdown
 [raceline_publisher_node-1]     self.__context.shutdown()
 [raceline_publisher_node-1] rclpy._rclpy_pybind11.RCLError: failed to shutdown: rcl_shutdown already called on the given context, at ./src/rcl/init.c:241
-[ERROR] [raceline_publisher_node-1]: process has died [pid 348858, exit code 1, cmd '/home/ebrahim/Ebrahim_Master_Thesis_repo/install/raceline_publisher/lib/raceline_publisher/raceline_publisher_node --ros-args -r __node:=raceline_publisher --params-file /home/ebrahim/Ebrahim_Master_Thesis_repo/install/raceline_publisher/share/raceline_publisher/config/raceline_publisher.yaml --params-file /tmp/launch_params_tr2j9t46'].
+[ERROR] [raceline_publisher_node-1]: process has died [pid 1147670, exit code 1, cmd '/home/ebrahim/Ebrahim_Master_Thesis_repo/install/raceline_publisher/lib/raceline_publisher/raceline_publisher_node --ros-args -r __node:=raceline_publisher --params-file /home/ebrahim/Ebrahim_Master_Thesis_repo/install/raceline_publisher/share/raceline_publisher/config/raceline_publisher.yaml --params-file /tmp/launch_params_j3jg31pp'].

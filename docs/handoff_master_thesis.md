@@ -2,12 +2,13 @@
 
 This file records the MSc thesis work so a later session can continue without the chat. Sections 1 to 10 describe the first session (2026-12-13); section 11 describes the examiner revision (2026-12-16) and supersedes the older sections wherever they disagree. Read section 0 first, then section 11. Read docs/handoff_rwd_stability.md for the rear-wheel-drive fixes the thesis reports. Nothing is committed. The user commits and pushes themselves, and Claude must not add a Co-Authored-By line.
 
-## 0. Current state (2026-12-16)
+## 0. Current state (2026-12-17)
 
-- **Thesis:** papers/master_thesis/, revised to answer three examiner reports (control, vehicle dynamics, academic). A scratch build (copy of the folder, `./build.sh` without `-halt-on-error`) gives 162 pages, 0 errors, 0 undefined references, 0 overfull boxes. The user's own build/main.pdf was not regenerated; run `./build.sh` there. A copy of the revised PDF was left at /tmp/claude-1000/s/300258843732/scratchpad/thesis_revised.pdf (may be wiped).
-- **Evidence base:** 33 closed-loop runs (14 from 2026-12-13 plus 19 new). Integrated SIGMA on the decaying surface completed 4 of 8 runs; every departure of a budgeted run happened at an effective friction of 0.52 or below, at the track bump or the marginal corner; an oracle given the plant's exact friction fails at the same places.
-- **Open for the user:** the red `\TODO` placeholders (two external examiners with departments and universities, three dates, two commit hashes in Appendix B); commit decisions (section 11.9); reading Chapter 2, which a sub-agent expanded and the user stopped mid-task.
-- **Superseded:** section 4's chapter table, section 7's results, section 8's next steps, section 9's placeholder list, and section 10's "failed runs reduced to one disclosure" compromise. The user decided on 2026-12-16 to report every run.
+Section 12 (real-time rerun, 2026-12-17) supersedes every result, number and clock fact in sections 7 and 11.
+
+- **Thesis:** papers/master_thesis/ rewritten from the real-time rerun. Scratch build (copy of the folder, `./build.sh`): 162 pages, 0 errors, 0 undefined references, 0 overfull boxes. The user's build/main.pdf was not regenerated.
+- **Evidence base:** 33 runs at real time on the fixed map. Integrated SIGMA completed 8/8 on the decaying surface (11/11 counting rrate1000 x2 and stall). Only five runs left the track: Baseline-NN-MSE-decay (lap 1, mu 0.60), MPC-no-grip-budget x2 (lap 1, 0.65), bl-clip (constant, lap 2, degenerate set 9 admitted), bl-fastmu (lap 3, 0.39).
+- **Open for the user:** red `\TODO` placeholders; commit decisions; commit the bridge pacing patch in ~/Carla_ASU_Bridge (section 12).
 
 ## 1. The request
 
@@ -376,3 +377,15 @@ From papers/master_thesis/tools, with ROS 2, the workspace and the bridge worksp
 - **Bridge clock:** the 2x simulated-time ratio is undiagnosed in the bridge; changing it would make new runs incomparable with all reported ones.
 - **Environment:** CARLA stopped, no-render watcher killed, `open_manual_control: true`, `use_sweep_wheel_collision: true`; the ~/Carla_ASU_Bridge working tree is clean.
 - **Possible further work the examiners asked for but the user scoped out:** speed-loop lag in the MPC or the reference's backward passes, load transfer in the prediction model, grip-aware fall-back speed and halt ramp, shorter silence timeout, more runs per ablation arm, a bank-of-models comparator, `vehicle_interface` mode.
+
+## 12. Real-time rerun (2026-12-17)
+
+- **Map:** the user fixed the Silverstone surface defect; the thesis never mentions it (removed from Ch3 caption, Ch5 dev-run notes, Ch7, Ch8, abstract, plot_platform.py, run_summary.py, results_figures.py).
+- **Clock root cause:** the CARLA server advances 2 physics steps per `world.tick()` when ticks are spaced in wall time (1 when back-to-back), so the bridge's fixed 30 Hz tick ran the plant at 2.00x wall. Fix (uncommitted, in ~/Carla_ASU_Bridge): `CarlaVehicle::tick()` in vehicle.cpp ticks only while sim time lags wall time, re-anchoring after a >0.5 s stall; `pace_origin_` member in vehicle.hpp. Measured ratio 0.9999 to 1.0008; odometry about 18 Hz. `fixed_delta_seconds` must stay 0.033 (0.0165 capped the car at 13.4 m/s).
+- **Schedule:** `DECAY_PER_S = 0.0005` per wall second in src/benchmark_runner/friction_schedule.py (same plant profile as the thesis, floor at 1000 s).
+- **Sweep:** src/benchmark_runner/scenarios_thesis.yaml (all 33, lap timeout 1200 s, bags for every run). oracle-decay-mu now runs the current oracle (v1 per-wheel oracle no longer exists), labelled "Oracle, repeat 2".
+- **Excluded by the user:** the first 2x attempt of ours-decay-mu, kept in ~/thesis_excluded_runs/ with the rt test runs. Old-map runs backed up in ~/thesis_old_map_runs (about 3.7 GB; old CSVs are also in git at 4abfa9f).
+- **Tools changed:** CLOCK = 1.0 in run_summary.py, corner_fallback.py, results_figures.py; thesis_numbers.py ITAE no longer doubles time; revision_numbers.py skips the friction-dated cut on a constant surface; run_summary.py counts a run complete only with 3 laps and no departure; departures figure redrawn by configuration; corner-figure limits; e_y histogram cut at departure; fall-back window 46 s; oracle labels.
+- **Key new findings:** brush estimate stops releasing below mu about 0.47 (budget keeps |F_y|/F_z < 0.40), D held, fast estimate carries the cap; lap-3 apex at the marginal corner 0.08 to 0.21 m/s above the allowed speed; forced fall-back on lap 2 (mu 0.55, trigger after 250 s) recovered and completed; admission passed bl-clip set 9 (front BCD 1.9).
+- **Environment restored:** CARLA stopped, helpers killed, `open_manual_control: true`.
+

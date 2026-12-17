@@ -27,7 +27,7 @@ The simulator, released by the author as the \emph{Formula AI Simulator} \cite{c
 
 CARLA computes vehicle dynamics with the PhysX wheeled-vehicle model \cite{physxvehicle}: a rigid chassis on four suspended wheels, each wheel with its own tire friction, lateral stiffness and brake torque. The server runs in synchronous mode with a fixed physics step of \SI{0.033}{\second}, which PhysX divides into substeps of at most \SI{0.01}{\second} (CARLA's \texttt{substepping} setting, up to ten substeps). Every published message is stamped from the simulation clock, and the server never advances between ticks.
 
-The simulation does not run in real time. Measured on the running server, the world advanced 60.6 physics steps per second of wall-clock time, so simulated time ran at $2.00\times$ the wall clock; the same ratio, $2.000 \pm 0.002$, follows independently from every logged lap of Chapter~\ref{Chapter7} as the ratio of the distance driven to the integral of the measured speed over the wall clock. The bridge publishes \texttt{/clock} and the odometry at about \SI{30}{\hertz} of wall-clock time, that is, every second physics step. The identification and control nodes run on the wall clock, as they would on a vehicle computer. Their periods are therefore longer in the plant's time than their nominal values: the MPC, designed for \SI{20}{\hertz}, updated the plant at \SI{10}{\hertz} of simulated time, and the manager's \SI{50}{\hertz} command stream reached it at \SI{25}{\hertz}. This applies equally to every configuration compared in Chapter~\ref{Chapter7}. All durations in this thesis are given in simulated (plant) time unless they are labelled as wall-clock time; computation times are wall-clock times by nature. When nothing in the experiment needs rendered images, the world is also put into CARLA's no-rendering mode, which leaves physics and the non-optical sensors unchanged and removes almost all of the graphics load (Section~\ref{sec:ch6-compute}).
+The bridge holds the simulation to real time. In synchronous mode the server advances one physics step per client tick when the ticks follow each other directly and two when they are spaced out in wall-clock time, so a fixed tick rate does not fix the ratio of simulated to wall-clock time. The bridge therefore ticks the server only while the simulated time lags the wall clock. Measured from every logged lap of Chapter~\ref{Chapter7} as the ratio of the distance driven to the integral of the measured speed over the wall clock, simulated time ran at 0.9999 to 1.0008 times the wall clock. The bridge publishes \texttt{/clock} and the odometry at about \SI{18}{\hertz}, every second physics step. The identification and control nodes run on the wall clock, as they would on a vehicle computer, and since the two clocks agree their nominal rates are also their rates in the plant's time: the MPC updates the plant at \SI{20}{\hertz} and the manager's command stream reaches it at \SI{50}{\hertz}. Durations are therefore the same on both clocks, and computation times are wall-clock times. When nothing in the experiment needs rendered images, the world is also put into CARLA's no-rendering mode, which leaves physics and the non-optical sensors unchanged and removes almost all of the graphics load (Section~\ref{sec:ch6-compute}).
 
 \section{The simulator--ROS 2 bridge}
 \label{sec:ch3-bridge}
@@ -126,7 +126,7 @@ Configured wheel friction & 1.0 & scenario parameter\\
 Road-surface friction factor & 0.70 & Silverstone surface\\
 Tire lateral-stiffness parameters $k_y$, $k_x$ & 17.0, 2.0 & PhysX, Eq.~\eqref{eq:ch3-clat}\\
 Physics step & \SI{0.033}{\second} & synchronous, substeps $\le\SI{0.01}{\second}$\\
-Simulated time per wall-clock second & \SI{2.00}{\second} & measured\\
+Simulated time per wall-clock second & \SI{1.00}{\second} & paced by the bridge, measured\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -196,9 +196,9 @@ A schedule node in the scenario runner calls this service according to one of fo
 \mu_{\mathrm{cmd}}(t) = \max\!\left(\mu_{\mathrm{floor}},\ \mu_0(1-\eta t)\right), \qquad \mu_0 = 1.0,\ \mu_{\mathrm{floor}} = 0.5,\ \eta = 5\times10^{-4}\,\mathrm{s}^{-1},
 \label{eq:ch3-decay}
 \end{equation}
-with $t$ in simulated time, so the effective friction falls from 0.70 to 0.35 over the first \SI{1000}{\second} and then stays there. The schedule node runs on the wall clock at a rate of $10^{-3}$ per wall-clock second, which is the rate of Eq.~\eqref{eq:ch3-decay} in the plant's time.
+so the effective friction falls from 0.70 to 0.35 over the first \SI{1000}{\second} and then stays there. The schedule node runs on the wall clock, which the bridge holds to the simulated time.
 \end{itemize}
-The simulator also supports a step to 60\,\% of the friction at a fixed point of the first lap; it is not used in this thesis. The decay rate is lower than LLA-MPC's, because an identifier that publishes a model about every \SI{120}{\second} of simulated time (Section~\ref{sec:ch4-deploy}) could not follow a faster decay with more than one or two models; at the chosen rate the friction falls by about 0.04 between two models. The commanded values are logged with each run.
+The simulator also supports a step to 60\,\% of the friction at a fixed point of the first lap; it is not used in this thesis. The decay rate is lower than LLA-MPC's, because the identifier publishes a model about every \SI{60}{\second} (Section~\ref{sec:ch4-deploy}), and a faster decay would leave only a few models across the whole fall of the friction. At the chosen rate the effective friction falls by about 0.02 between two models. The commanded values are logged with each run.
 
 \section{Track and reference trajectory}
 \label{sec:ch3-track}
@@ -210,7 +210,7 @@ On the decaying surface the plant falls below the raceline's own peak demand onc
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{raceline.pdf}
-\caption[Reference raceline on the Silverstone circuit]{Reference raceline. (a) Layout coloured by the lateral demand $v^2|\kappa|$, with the start line, the tightest corner (radius \SI{18.7}{\meter}), the point of peak demand, and the marginal corner and the surface bump at which runs left the track in Chapter~\ref{Chapter7}. (b) Reference speed along the lap. (c) Lateral demand along the lap, with the plant's grip at the start (0.70\,$g$) and at the end (0.35\,$g$) of the decaying-surface schedule.}
+\caption[Reference raceline on the Silverstone circuit]{Reference raceline. (a) Layout coloured by the lateral demand $v^2|\kappa|$, with the start line, the tightest corner (radius \SI{18.7}{\meter}), the point of peak demand, and the marginal corner, the corner with the least margin at the lowest friction (Section~\ref{sec:ch5-rwd}). (b) Reference speed along the lap. (c) Lateral demand along the lap, with the plant's grip at the start (0.70\,$g$) and at the end (0.35\,$g$) of the decaying-surface schedule.}
 \label{fig:ch3-raceline}
 \end{figure}
 

@@ -1,19 +1,19 @@
-stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797422548.772499607] [rosbag2_recorder]: Press SPACE for pausing/resuming
-[INFO] [1797422548.776617537] [rosbag2_storage]: Opened database '/home/ebrahim/Ebrahim_Master_Thesis_repo/graphs/control/oracle-decay-mu/raw/bag/bag_0.db3' for READ_WRITE.
-[INFO] [1797422548.778705857] [rosbag2_recorder]: Listening for topics...
-[INFO] [1797422548.778735341] [rosbag2_recorder]: Event publisher thread: Starting
-[INFO] [1797422548.782287037] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/tire_forces'
-[INFO] [1797422548.783954746] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/motors'
-[INFO] [1797422548.785237930] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/steering_angle'
-[INFO] [1797422548.788073605] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/imu'
-[INFO] [1797422548.790634892] [rosbag2_recorder]: Subscribed to topic '/odom'
-[INFO] [1797422548.793975466] [rosbag2_recorder]: Subscribed to topic '/drive'
-[INFO] [1797422548.794093712] [rosbag2_recorder]: Recording...
-[INFO] [1797422548.898754444] [rosbag2_recorder]: Subscribed to topic '/mpc/drive_cmd'
-[INFO] [1797422548.900392507] [rosbag2_recorder]: Subscribed to topic '/mpc/status'
-[INFO] [1797422548.901847228] [rosbag2_recorder]: Subscribed to topic '/sysid/friction'
-[INFO] [1797422552.265684494] [rosbag2_recorder]: Subscribed to topic '/pp/drive_cmd'
-[INFO] [1797422552.265722914] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
-[INFO] [1797423749.903663677] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
-[INFO] [1797423749.906766591] [rosbag2_recorder]: Event publisher thread: Exiting
-[INFO] [1797423749.907210703] [rosbag2_recorder]: Recording stopped
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797468050.845380172] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1797468050.846858083] [rosbag2_storage]: Opened database '/home/ebrahim/Ebrahim_Master_Thesis_repo/graphs/control/oracle-decay-mu/raw/bag/bag_0.db3' for READ_WRITE.
+[INFO] [1797468050.847468975] [rosbag2_recorder]: Event publisher thread: Starting
+[INFO] [1797468050.847590387] [rosbag2_recorder]: Listening for topics...
+[INFO] [1797468050.847751477] [rosbag2_recorder]: Recording...
+[INFO] [1797468050.949961552] [rosbag2_recorder]: Subscribed to topic '/drive'
+[INFO] [1797468050.950561986] [rosbag2_recorder]: Subscribed to topic '/mpc/drive_cmd'
+[INFO] [1797468050.951495337] [rosbag2_recorder]: Subscribed to topic '/mpc/status'
+[INFO] [1797468050.952302709] [rosbag2_recorder]: Subscribed to topic '/sysid/friction'
+[INFO] [1797468051.659977198] [rosbag2_recorder]: Subscribed to topic '/odom'
+[INFO] [1797468051.661199897] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/imu'
+[INFO] [1797468051.661910225] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/steering_angle'
+[INFO] [1797468051.662481732] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/motors'
+[INFO] [1797468051.663550593] [rosbag2_recorder]: Subscribed to topic '/sim/feedback/tire_forces'
+[INFO] [1797468054.295195653] [rosbag2_recorder]: Subscribed to topic '/pp/drive_cmd'
+[INFO] [1797468054.295232962] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1797469035.024461353] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1797469035.025604587] [rosbag2_recorder]: Event publisher thread: Exiting
+[INFO] [1797469035.025660820] [rosbag2_recorder]: Recording stopped

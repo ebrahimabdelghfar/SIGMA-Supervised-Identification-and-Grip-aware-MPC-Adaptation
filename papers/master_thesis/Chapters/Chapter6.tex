@@ -53,7 +53,7 @@ Each term of the grip budget can be switched off by a scenario parameter that ov
 
 \subsection{Supervisor test}
 \label{sec:ch6-stall}
-The fall-back path is exercised by one run of the integrated configuration on the decaying surface in which the MPC process is frozen (\texttt{SIGMA-stall}). Once the run is past \SI{500}{\second} of simulated time (effective friction about 0.52), the first time the car comes within \SI{15}{\meter} of the marginal corner of Section~\ref{sec:ch5-rwd} the MPC node is stopped with \texttt{SIGSTOP} for three seconds of wall-clock time and then resumed. To the manager this is an MPC that stops answering at speed, on a low-friction surface, on the approach to the corner with the least margin: the case Section~\ref{sec:ch5-acm} designs the fall-back for.
+The fall-back path is exercised by one run of the integrated configuration on the decaying surface in which the MPC process is frozen (\texttt{SIGMA-stall}). Once the run is past \SI{250}{\second} (effective friction about 0.61), the first time the car comes within \SI{15}{\meter} of the marginal corner of Section~\ref{sec:ch5-rwd} the MPC node is stopped with \texttt{SIGSTOP} for \SI{3}{\second} and then resumed. To the manager this is an MPC that stops answering at speed, on a low-friction surface, on the approach to the corner with the least margin: the case Section~\ref{sec:ch5-acm} designs the fall-back for.
 
 \subsection{Repeated runs and the steering-rate penalty}
 The integrated configuration on the decaying surface was run eight times in total, counting the full-budget ablation arm, and every ablation arm twice. Two further runs of the integrated configuration use the development value of the steering-rate penalty, $R_\Delta[\delta] = 1000$. Chapter~\ref{Chapter7} reports every run, with its outcome, and quotes the tracking and $\rho_{\mathrm{ref}}$ statistics both over the runs that completed and over all runs up to their departure. The runs are not seeded: the identification depends on the data each run collects and on the stochastic training and differential-evolution fit, so repeated runs sample the system's run-to-run variation rather than a single deterministic trajectory.
@@ -66,13 +66,13 @@ Every run follows the same sequence, driven by the scenario runner of Section~\r
 \item The bridge's lifecycle is cycled, which respawns the vehicle at the start point with the configured friction restored.
 \item The identification and control stacks start. Pure pursuit drives the out-lap from the spawn point to the start line and continues while the identifier fills its first buffer; the manager hands over to the MPC once the MPC has admitted a set and the arming conditions hold.
 \item The friction schedule starts with the first command, and the car drives three timed laps.
-\item After the third timed lap the runner holds the friction at its last value and shuts the stacks down. During this run-out, about \SI{220}{\second} on the decaying surface, the car keeps driving under MPC. Whole-run statistics include the run-out, and a departure during it counts as a departure.
+\item After the third timed lap the runner holds the friction at its last value and shuts the stacks down. During this run-out, about \SI{10}{\second}, the car keeps driving under MPC. Whole-run statistics include the run-out, and a departure during it counts as a departure.
 \end{enumerate}
-A run fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second}, or if the car has not completed its laps within \SI{1200}{\second} of wall-clock time (\SI{900}{\second} for the last three runs, whose completed laps all ended well within it). The second rule is what ends a run in which the car leaves the track and comes to rest off it without a hard collision. The revision runs also record the vehicle's state, the wheel telemetry, the IMU, the drive commands and the fast friction estimate in a ROS~2 bag for the plant-side measures below.
+A run fails if a collision's horizontal impulse exceeds \SI{200}{\newton\second}, or if the car has not completed its laps within \SI{1200}{\second} of wall-clock time. The second rule is what ends a run in which the car leaves the track and comes to rest off it without a hard collision. Every run also records the vehicle's state, the wheel telemetry, the IMU, the drive commands and the fast friction estimate in a ROS~2 bag for the plant-side measures below.
 
 \subsection{Clocks}
 \label{sec:ch6-clocks}
-The simulator ran at twice real time (Section~\ref{sec:ch3-carla}), and every logged lap confirms the ratio, $2.000 \pm 0.002$. All durations in Chapters~\ref{Chapter6} to~\ref{Chapter8} are therefore given in simulated time, which is the time the vehicle experiences: lap times, times of departure, the friction schedule and the identification cadence. Computation times, such as the MPC's solve time, are given on the wall clock, against the controller's \SI{50}{\milli\second} wall-clock period. In the plant's time the MPC updated at \SI{10}{\hertz}; this is half its design rate and applies equally to every compared configuration.
+The bridge held the simulated time to the wall clock (Section~\ref{sec:ch3-carla}); over every logged lap the ratio of the two lies between 0.9999 and 1.0008. Lap times, times of departure, the friction schedule and the identification cadence are therefore the same on both clocks. Computation times, such as the MPC's solve time, are measured against the controller's \SI{50}{\milli\second} period.
 
 \section{Metrics}
 \label{sec:ch6-metrics}
@@ -112,7 +112,7 @@ The machine's power supply set a practical limit on the experiments. At full loa
 \item The bridge's camera-based monitoring window was disabled, since it renders a camera on the server every tick.
 \item The scenario sweep ran at reduced process priority, and the scenarios ran one at a time.
 \end{itemize}
-Over the evaluation sweep the GPU drew \SI{21}{\watt} on average and at most \SI{36}{\watt}, and the charger never disconnected. A monitor logged the GPU power, the processor load and the charger state every \SI{10}{\second} throughout.
+Over the evaluation sweep the GPU drew \SI{20}{\watt} on average and at most \SI{35}{\watt}, and the charger never disconnected. A monitor logged the GPU power, the processor load and the charger state every \SI{10}{\second} throughout.
 
 \section{Threats to validity}
 \label{sec:ch6-threats}
@@ -130,7 +130,7 @@ The limits of this design fall into three groups: what the evidence base support
 \subsection{Limits of the models inside the system}
 \begin{itemize}
 \item \textbf{Static loads in the prediction model.} The MPC predicts with static axle loads, consistent with the identification model, and carries the longitudinal transfer only in the grip budget's binding-axle factor (Section~\ref{sec:ch5-mpc}). Transient load events are left to feedback.
-\item \textbf{The drivetrain lag is compensated outside the optimiser.} The speed loop's lag, about \SI{5.5}{\second} of plant time, enters through the inverse-lag command of Eq.~\eqref{eq:ch5-vcmd} and not through the prediction model or the reference's braking passes. The entry speed at the slowest corner depends on how well that compensation works.
+\item \textbf{The drivetrain lag is compensated outside the optimiser.} The speed loop's lag, about \SI{2.8}{\second}, enters through the inverse-lag command of Eq.~\eqref{eq:ch5-vcmd} and not through the prediction model or the reference's braking passes. The entry speed at the slowest corner depends on how well that compensation works.
 \item \textbf{A pure-slip tire law.} The identifier fits a pure-slip Magic Formula per axle on a car whose rear tires carry the drive force, and the prediction model represents combined slip by the rear derating of Eq.~\eqref{eq:ch5-reargrip}. On this plant both approximations are close (Sections~\ref{sec:ch3-tire} and~\ref{sec:ch5-rear}); a real tire may differ more.
 \item \textbf{The friction box excludes the schedule's floor.} The identifier's box constrains $D \ge 0.4$ (Eq.~\eqref{eq:ch4-box}) while the decaying schedule floors at an effective friction of 0.35, so over the last part of every decaying run the plant's peak lies outside the box and the identified $D$ can at best equal the bound. The fast-friction cap carries the true value in that region.
 \end{itemize}
@@ -138,7 +138,7 @@ The limits of this design fall into three groups: what the evidence base support
 \subsection{Limits of the plant and the instrumentation}
 \begin{itemize}
 \item \textbf{Simulation.} The plant is a PhysX vehicle with a saturating tire law. Its tire has no falling branch past the peak, and it is free of the noise, temperature effects and sensor errors of a real car. Controller sensitivity to simulation fidelity is largest near the limits \cite{simfidelity2026}, which is where these experiments operate.
-\item \textbf{Simulation faster than real time.} The plant ran at twice real time while the control stack ran on the wall clock, so in the plant's time the controller ran at half its design rate (Section~\ref{sec:ch6-clocks}). The condition is harder than the design condition and is the same for every arm.
+\item \textbf{State feedback below the control rate.} The bridge publishes the odometry every second physics step, at about \SI{18}{\hertz}, while the MPC runs at \SI{20}{\hertz}, so some control periods start from the same odometry as the period before. The condition is the same for every arm.
 \item \textbf{Perfect pose.} The controller's initial state is the simulator's own odometry, so the vehicle's pose and body-frame twist are exact and noise-free. The reported lateral errors are errors against a perfectly known pose, and a real vehicle adds its localisation error to them.
 \item \textbf{One track and one schedule.} All runs use one raceline and one decay rate. The decay is slow compared with real surface changes such as a wet patch.
 \item \textbf{Known geometry.} Mass, inertia and geometry come from the simulator's configuration. On a real car they would themselves be uncertain, and the centre-of-gravity height is estimated rather than measured even here (Section~\ref{sec:ch3-cog}).

@@ -1,6 +1,6 @@
 """Draws the Chapter 7 figures from the per-run outputs under graphs/, in the thesis style.
 
-Every time axis is simulated (plant) time, twice the logged wall clock (Section 6.2.1).
+Every time axis is simulated (plant) time, which the bridge holds at the logged wall clock.
 Run: python3 results_figures.py   (bag-based figures need ROS 2 sourced)
 """
 import csv
@@ -26,8 +26,7 @@ plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "cm", "font.siz
                      "axes.grid": True, "grid.alpha": 0.25, "legend.frameon": False,
                      "legend.fontsize": 8, "pdf.fonttype": 42})
 BLUE, ORANGE, GREEN, GREY, RED, PURPLE = "#1f5aa6", "#d9822b", "#2e8b57", "#555555", "#b00020", "#7f3c8d"
-ROAD, CLOCK, KAPPA_MC = 0.70, 2.0, 0.0246
-BUMP, CORNER = (30.0, 840.0), (-238.5, 631.9)
+ROAD, CLOCK, KAPPA_MC = 0.70, 1.0, 0.0246
 
 
 def rows(path):
@@ -89,7 +88,8 @@ def fig_ey_hist_constant():
     for run, name, color in (("ours", "SIGMA", BLUE), ("Baseline-NN-MSE", "Baseline-NN-MSE", ORANGE),
                              ("bl-clip", "Baseline-clip", PURPLE)):
         c = controller(run)
-        e = np.abs(c["e_y_m"][c["state"] == "RUNNING_MPC"])
+        dep = json.load(open(DATA / "run_summary.json"))[run].get("departure_sim", np.inf)
+        e = np.abs(c["e_y_m"][(c["state"] == "RUNNING_MPC") & (c["t"] < dep)])
         ax.hist(e, bins=np.linspace(0, 0.4, 41), histtype="step", lw=1.4, color=color, density=True,
                 label=f"{name} (RMS {np.sqrt(np.mean(e**2)):.3f} m)")
     ax.set_xlabel(r"$|e_y|$ under MPC (m)")
@@ -210,52 +210,37 @@ def fig_ablation_rho():
 def fig_departures():
     summ = json.load(open(DATA / "run_summary.json"))
     x, y, k = raceline()
-    groups = {"SIGMA (integrated)": ("o", BLUE), "ablation arm": ("^", GREEN),
-              "no grip budget": ("X", RED), "Oracle": ("*", PURPLE), "Baseline-NN-MSE": ("s", ORANGE)}
+    groups = {"Baseline-NN-MSE": ("s", ORANGE), "Baseline-clip": ("D", GREY),
+              "Baseline-fast-mu": ("P", PURPLE), "MPC-no-grip-budget": ("X", RED)}
     deps = []
     for run, o in summ.items():
         if "departure_sim" not in o or o["completed"] or run == "stall-decay-mu":
             continue
-        g = ("no grip budget" if "grip-budget" in run else "Oracle" if run.startswith("oracle")
-             else "Baseline-NN-MSE" if run.startswith("Baseline") else "ablation arm" if run.startswith("abl-no")
-             else "SIGMA (integrated)")
+        g = ("MPC-no-grip-budget" if "grip-budget" in run else "Baseline-clip" if run == "bl-clip"
+             else "Baseline-fast-mu" if run.startswith("bl-fastmu") else "Baseline-NN-MSE")
         c = controller(run)
         i = int(np.searchsorted(c["t"], o["departure_sim"]))
-        place = o["departure_place"] if o["departure_place"] in ("bump", "marginal corner") else "elsewhere"
-        deps.append((g, c["pos_x_m"][i], c["pos_y_m"][i], o["departure_mu"], place))
+        deps.append((g, c["pos_x_m"][i], c["pos_y_m"][i], o["departure_mu"], o["departure_lap"]))
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.3, 3.9), constrained_layout=True, gridspec_kw={"width_ratios": [1, 1.25]})
     ax.plot(x, y, color="#bbbbbb", lw=2.0, solid_capstyle="round", zorder=1)
-    for place, (px, py), ha in (("bump", BUMP, "left"), ("marginal corner", CORNER, "right")):
-        n = sum(d[4] == place for d in deps)
-        ax.plot(px, py, "o", ms=6 + 1.6 * n, mfc="none", mec=RED, mew=1.4, zorder=3)
-        ax.annotate(f"{place}\n{n} departures", (px, py), xytext=(4, -34) if place == "bump" else (16, -30),
-                    textcoords="offset points", ha="left", fontsize=7, color=RED,
-                    arrowprops=dict(arrowstyle="-", lw=0.6, color=RED))
-    for g, px, py, mu, place in deps:
-        if place == "elsewhere":
-            mk, col = groups[g]
-            ax.plot(px, py, mk, color=col, ms=6, mec="white", mew=0.5, zorder=3)
+    for g, px, py, mu, lap in deps:
+        mk, col = groups[g]
+        ax.plot(px, py, mk, color=col, ms=7, mec="white", mew=0.5, zorder=3)
     ax.set_aspect("equal"); ax.set_title("(a) departure places", fontsize=8.5)
     ax.set_ylim(y.min() - 60, y.max() + 120)
     ax.set_xlabel("$x$ (m)", fontsize=8); ax.set_ylabel("$y$ (m)", fontsize=8); ax.tick_params(labelsize=7)
-    rows_ = ["bump", "marginal corner", "elsewhere"]
-    used, seen = set(), {}
-    goff = {"SIGMA (integrated)": -0.3, "ablation arm": -0.05, "Oracle": 0.33, "no grip budget": 0.2, "Baseline-NN-MSE": -0.2}
-    for g, px, py, mu, place in sorted(deps, key=lambda d: d[3]):
+    rows_ = list(groups)
+    seen = {}
+    for g, px, py, mu, lap in deps:
         mk, col = groups[g]
-        n = seen.get((g, place), 0); seen[(g, place)] = n + 1
-        yy = rows_.index(place) + goff[g] + 0.1 * n
-        bx.plot(mu, yy, mk, color=col, ms=8 if mk == "*" else 6.5, mec="white", mew=0.5,
-                label=None if g in used else g, zorder=3)
-        used.add(g)
-    bx.set_yticks(range(3)); bx.set_yticklabels(rows_, fontsize=7.5)
-    bx.set_ylim(2.6, -0.6)
-    bx.set_xlim(0.35, 0.70)
-    bx.axvline(0.524, color=GREY, lw=0.8, ls=":")
-    bx.text(0.527, 2.45, "0.52", fontsize=6.5, color=GREY)
+        n = seen.get(g, 0); seen[g] = n + 1
+        bx.plot(mu, rows_.index(g) + 0.15 * n, mk, color=col, ms=7, mec="white", mew=0.5, zorder=3)
+        bx.annotate(f"lap {lap}", (mu, rows_.index(g) + 0.15 * n), xytext=(6, -2), textcoords="offset points", fontsize=6.5)
+    bx.set_yticks(range(len(rows_))); bx.set_yticklabels(rows_, fontsize=7.5)
+    bx.set_ylim(len(rows_) - 0.4, -0.6)
+    bx.set_xlim(0.35, 0.72)
     bx.set_xlabel(r"effective friction at the departure, $\mu$")
-    bx.set_title("(b) departure friction by place", fontsize=8.5)
-    bx.legend(loc="lower left", fontsize=6.5, handletextpad=0.3, borderaxespad=0.2)
+    bx.set_title("(b) departure friction by configuration", fontsize=8.5)
     save(fig, "res_departures.pdf")
 
 
@@ -286,7 +271,7 @@ def fig_fallback():
     ev = rows(G / "control/stall-decay-mu/raw/stall_events.csv")
     # The freeze begins when the MPC stops; the manager notices it one silence timeout later.
     t0 = c["t"][leave] - CLOCK * 1.0
-    w = (c["t"] >= t0 - 6) & (c["t"] <= t0 + 40)
+    w = (c["t"] >= t0 - 6) & (c["t"] <= t0 + 46)
     t = c["t"][w] - t0
     names = ["RUNNING_MPC", "SWITCHING_TO_PP", "RUNNING_PP", "SWITCHING_TO_MPC"]
     code = np.array([names.index(s) if s in names else np.nan for s in c["state"][w]])
@@ -331,7 +316,7 @@ def fig_corner():
     ax.plot(lim, lim, color="black", lw=0.8, ls="--", label="apex speed = allowed")
     v_lo, v_hi = np.sqrt(0.41 * 9.81 / KAPPA_MC), np.sqrt(0.44 * 9.81 / KAPPA_MC)
     ax.axhspan(v_lo, v_hi, color=GREY, alpha=0.18, lw=0, label=r"plant steady limit, $\mu = 0.41$--$0.44$")
-    ax.set_xlim(10.0, 13.0); ax.set_ylim(12.0, 16.6)
+    ax.set_xlim(10.4, 13.6); ax.set_ylim(10.4, 13.6)
     ax.set_xlabel(r"apex speed allowed by the lateral cap, $\sqrt{a_{\mathrm{lat}}/\kappa}$ (m/s)")
     ax.set_ylabel("achieved apex speed (m/s)")
     fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=2, fontsize=7, bbox_to_anchor=(0.55, 0.0))

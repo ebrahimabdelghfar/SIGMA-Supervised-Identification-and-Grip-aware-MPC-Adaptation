@@ -48,7 +48,7 @@ Section~\ref{sec:ch4-deploy} uses all three as admissibility tests.
 \section{The inherited pipeline}
 \label{sec:ch4-baseline}
 
-The baseline method \cite{ontrack2025} repeats four stages $N_{\mathrm{it}}$ times on a \SI{30}{\second} buffer of recorded data (\SI{30}{\second} of the identifier's wall clock, about \SI{60}{\second} of driving in the simulator of Chapter~\ref{Chapter3}).
+The baseline method \cite{ontrack2025} repeats four stages $N_{\mathrm{it}}$ times on a \SI{30}{\second} buffer of recorded data.
 \begin{enumerate}
 \item A small neural network is trained to predict the nominal model's one-step error from $[v_x, v_y, r, \delta]_k$.
 \item The corrected model (nominal plus network) is integrated open loop at constant speed while the steering angle is ramped from zero to $\delta_{\mathrm{sweep}}$. This produces a synthetic, quasi-steady data set.
@@ -277,7 +277,7 @@ submit $\Phi_p$; keep the previous model until it is acknowledged \tcp*[r]{$\tri
 \section{Fast friction estimate}
 \label{sec:ch4-fast}
 
-A full identification cycle takes the \SI{30}{\second} buffer, the training and the fit, so accepted coefficient sets arrive about \SI{120}{\second} of simulated time apart. Between cycles, the same brush estimator of Section~\ref{sec:ch4-brush} runs once per second of the identifier's clock on a trailing \SI{6}{\second} window and publishes the estimate and its standard deviation, $(\hat\mu, \sigma_\mu)$, on \texttt{sysid/friction}. The message is marked invalid when the window lacks the utilisation or the precision the gate of Section~\ref{sec:ch4-brush} requires, which on a gentle stretch of track is most of the time; valid estimates arrive in bursts through the faster corners. The estimate therefore follows the surface with a delay of at least the window length, and it can only report grip that the car actually used: it protects against an identified ceiling that is too high, not against one that is too low. Chapter~\ref{Chapter5} describes how the controller uses this channel, and Chapter~\ref{Chapter7} measures its tracking of the plant.
+A full identification cycle takes the \SI{30}{\second} buffer, the training and the fit, so accepted coefficient sets arrive about \SI{60}{\second} apart. Between cycles, the same brush estimator of Section~\ref{sec:ch4-brush} runs once per second of the identifier's clock on a trailing \SI{6}{\second} window and publishes the estimate and its standard deviation, $(\hat\mu, \sigma_\mu)$, on \texttt{sysid/friction}. The message is marked invalid when the window lacks the utilisation or the precision the gate of Section~\ref{sec:ch4-brush} requires, which on a gentle stretch of track is most of the time; valid estimates arrive in bursts through the faster corners. The estimate therefore follows the surface with a delay of at least the window length, and it can only report grip that the car actually used: it protects against an identified ceiling that is too high, not against one that is too low. Chapter~\ref{Chapter5} describes how the controller uses this channel, and Chapter~\ref{Chapter7} measures its tracking of the plant.
 
 \section{Deployment and admissibility gates}
 \label{sec:ch4-deploy}

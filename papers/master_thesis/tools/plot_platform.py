@@ -93,8 +93,7 @@ def raceline():
     marks = [(0, "start", "black", "o"),
              (int(np.argmax(np.abs(kappa))), "tightest corner ($R$ = 18.7 m)", "#b00020", "s"),
              (int(np.argmax(ay)), "peak demand ($R$ = 50.5 m)", "#1f5aa6", "D"),
-             (int(np.argmin(np.hypot(x + 238.5, y - 631.9))), "marginal corner", "#d9822b", "^"),
-             (int(np.argmin(np.hypot(x - 30, y - 840))), "bump", "#7f3c8d", "v")]
+             (int(np.argmin(np.hypot(x + 238.5, y - 631.9))), "marginal corner", "#d9822b", "^")]
     for i, name, color, mk in marks:
         a.plot(x[i], y[i], mk, ms=6, mfc="white", mec=color, mew=1.6, label=name, zorder=3)
     a.set_ylim(y.min() - 40, y.max() + 520)

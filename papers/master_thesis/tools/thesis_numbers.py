@@ -46,7 +46,7 @@ for arm in [a for a in ARMS if __import__('os').path.exists(R + f'graphs/control
     o['steer_rate_rms'] = float(np.sqrt(np.mean(dsd**2))); o['steer_rate_max'] = float(np.abs(dsd).max())
     o['steer_rms'] = float(np.sqrt(np.mean(sd[m]**2))); o['steer_abs_max'] = float(np.abs(sd[m]).max())
     # ITAE on the plant's clock (2x the logged wall clock), timed from the handover
-    tm = 2.0 * (t[m] - t[m][0]); dtm = np.r_[0.0, np.diff(tm)]
+    tm = t[m] - t[m][0]; dtm = np.r_[0.0, np.diff(tm)]
     o['itae_mpc_sim'] = float(np.sum(tm * np.abs(ey[m]) * dtm))
     o['dwell_s'] = {sname: [round(float(b - a), 2) for (a, x), (b, _) in zip(tr, tr[1:] + [(t[-1], '')]) if x == sname]
                     for sname in ('RUNNING_PP', 'SWITCHING_TO_MPC', 'RUNNING_MPC', 'SWITCHING_TO_PP')}

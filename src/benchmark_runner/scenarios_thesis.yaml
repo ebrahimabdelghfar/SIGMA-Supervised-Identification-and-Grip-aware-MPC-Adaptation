@@ -1,0 +1,276 @@
+# Full thesis evaluation (33 runs) on the corrected Silverstone map, 2026-12-16.
+# Union of scenarios.yaml, the three SIGMA repeats r2-r4 and the two revision files.
+n_laps: 3
+lap_timeout_s: 1200
+raceline_csv: data/traj_race_cl.csv
+psi_offset_rad: 1.5707963268
+graphs_root: graphs
+racecar_version: SIM
+nominal_tire_friction: 1.0
+collision_impulse_threshold: 200.0
+record_topics:
+- /odom
+- /drive
+- /sim/feedback/tire_forces
+- /sim/feedback/motors
+- /sim/feedback/imu
+- /sim/feedback/steering_angle
+- /sysid/friction
+- /mpc/status
+- mpc/drive_cmd
+- pp/drive_cmd
+scenarios:
+- name: ours
+  label: SIGMA
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: constant
+  friction_value_const: 1.0
+- name: Baseline-NN-MSE
+  label: Baseline-NN-MSE
+  nn_params_yaml: src/On-Track-SysID/params/nn_params_base_line.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params_base_line.yaml
+  friction_schedule: constant
+  friction_value_const: 1.0
+- name: ours-decay-mu
+  label: SIGMA-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: Baseline-NN-MSE-decay-mu
+  label: Baseline-NN-MSE-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params_base_line.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params_base_line.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: abl-full
+  label: MPC-full
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: abl-no-fastmu
+  label: MPC-no-fast-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    mu_fast:
+      topic: /sysid/friction_ablated
+- name: abl-no-sigma
+  label: MPC-no-sigma
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      sigma_tighten_gain: 0.0
+- name: abl-no-shape
+  label: MPC-no-shape
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      shape_utilization: false
+- name: abl-no-axle
+  label: MPC-no-axle
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      axle_ceiling: false
+- name: abl-no-ellipse
+  label: MPC-no-ellipse
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      friction_ellipse: false
+- name: abl-no-grip-budget
+  label: MPC-no-grip-budget
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      grip_budget: false
+- name: ours-decay-mu-r2
+  label: SIGMA-decay-mu-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: ours-decay-mu-r3
+  label: SIGMA-decay-mu-r3
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: ours-decay-mu-r4
+  label: SIGMA-decay-mu-r4
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: bl-clip
+  label: Baseline-clip
+  nn_params_yaml: src/On-Track-SysID/params/nn_params_base_line.yaml
+  pacejka_params_yaml: src/benchmark_runner/revision_params/pacejka_base_line_clip.yaml
+  friction_schedule: constant
+  friction_value_const: 1.0
+- name: oracle-decay-mu
+  label: Oracle-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  sysid: oracle
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: bl-fastmu-decay-mu
+  label: Baseline-fast-mu-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params_base_line.yaml
+  pacejka_params_yaml: src/benchmark_runner/revision_params/pacejka_base_line_fastmu.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: ours-decay-mu-r5
+  label: SIGMA-decay-mu-r5
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: stall-decay-mu
+  label: SIGMA-stall-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  stall_mpc:
+    after_s: 250
+    hold_s: 3.0
+    x: -245.0
+    y: 615.0
+    radius: 15.0
+- name: rrate1000-decay-mu
+  label: SIGMA-Rrate1000-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    cost:
+      R_rate:
+      - 1000.0
+      - 50.0
+- name: oracle
+  label: Oracle
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  sysid: oracle
+  friction_schedule: constant
+  friction_value_const: 1.0
+- name: ours-decay-mu-r6
+  label: SIGMA-decay-mu-r6
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: abl-no-fastmu-r2
+  label: MPC-no-fast-mu-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    mu_fast:
+      topic: /sysid/friction_ablated
+- name: abl-no-sigma-r2
+  label: MPC-no-sigma-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      sigma_tighten_gain: 0.0
+- name: abl-no-shape-r2
+  label: MPC-no-shape-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      shape_utilization: false
+- name: abl-no-axle-r2
+  label: MPC-no-axle-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      axle_ceiling: false
+- name: abl-no-ellipse-r2
+  label: MPC-no-ellipse-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      friction_ellipse: false
+- name: abl-no-grip-budget-r2
+  label: MPC-no-grip-budget-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    limits:
+      grip_budget: false
+- name: ours-decay-mu-r7
+  label: SIGMA-decay-mu-r7
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: rrate1000-decay-mu-r2
+  label: SIGMA-Rrate1000-decay-mu-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+  mpc_overrides:
+    cost:
+      R_rate:
+      - 1000.0
+      - 50.0
+- name: oracle-decay-mu-v2
+  label: Oracle-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  sysid: oracle
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: sigma-nu0-decay-mu
+  label: SIGMA-nu0-decay-mu
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/benchmark_runner/revision_params/pacejka_sigma_nu0.yaml
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0
+- name: oracle-decay-mu-v2-r2
+  label: Oracle-decay-mu-r2
+  nn_params_yaml: src/On-Track-SysID/params/nn_params.yaml
+  pacejka_params_yaml: src/On-Track-SysID/params/pacejka_params.yaml
+  sysid: oracle
+  friction_schedule: decay_2pct_s
+  friction_value_const: 1.0

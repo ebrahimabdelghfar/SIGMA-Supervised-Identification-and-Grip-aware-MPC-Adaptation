@@ -1,8 +1,8 @@
 """One record per run for Chapter 7, from ../data/numbers.json and revision_numbers.json.
 
-Times are on the plant's clock (2x the logged wall clock). The departure is the first
-MPC sample with |e_y| > 1 m; its place is classed as the track bump (around x = -5..100 m,
-y = 835..850 m), the marginal corner (within 60 m of (-240, 630)) or by coordinates.
+Times are on the plant's clock, which the bridge holds at the logged wall clock. The departure
+is the first MPC sample with |e_y| > 1 m; its place is classed as the marginal corner (within
+60 m of (-240, 630)) or by coordinates.
 Usage: python3 run_summary.py > ../data/run_summary.json
 """
 import csv
@@ -13,7 +13,7 @@ import numpy as np
 
 D = Path(__file__).resolve().parents[1] / 'data'
 R = Path(__file__).resolve().parents[3]
-CLOCK = 2.0
+CLOCK = 1.0
 
 SURFACE = {'ours': 'constant', 'Baseline-NN-MSE': 'constant', 'bl-clip': 'constant', 'oracle': 'constant'}
 
@@ -24,9 +24,7 @@ def place(arm, t_dep):
     t = np.array([float(r['t_run_s']) for r in rows])
     i = int(np.searchsorted(t, t_dep))
     x, y = float(rows[i]['pos_x_m']), float(rows[i]['pos_y_m'])
-    if -40 <= x <= 130 and 820 <= y <= 870:
-        name = 'bump'
-    elif np.hypot(x + 240, y - 630) < 60:
+    if np.hypot(x + 240, y - 630) < 60:
         name = 'marginal corner'
     else:
         name = f'({x:.0f}, {y:.0f})'
@@ -44,7 +42,7 @@ def main():
         rec = dict(
             surface=SURFACE.get(arm, 'decaying'),
             laps_sim=[round(CLOCK * x, 1) for x in o['laps']],
-            completed=len(o['laps']) >= 3,
+            completed=len(o['laps']) >= 3 and dep is None,
             handover_sim=round(CLOCK * next(t for t, s in o['transitions'] if s == 'RUNNING_MPC'), 1)
             if any(s == 'RUNNING_MPC' for _, s in o['transitions']) else None,
             rms_ey=round(pre['rms_ey'], 3), max_rho=round(pre['max_rho'], 3),

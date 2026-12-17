@@ -53,7 +53,7 @@ Table~\ref{tab:appB-mpc} lists the MPC parameters used in all evaluation runs, a
 \toprule
 Parameter & Value & Note\\
 \midrule
-Control rate & \SI{20}{\hertz} & controller's clock; \SI{10}{\hertz} of plant time\\
+Control rate & \SI{20}{\hertz} & wall clock, equal to the plant's\\
 Horizon & $N = 20$, $\Delta t \in [0.05, 0.07]$\,\si{\second} & Eq.~\eqref{eq:ch5-horizon}\\
 $Q = Q_N$ & $\operatorname{diag}(20, 5, 25, 10, 100)$ & $[e_y, e_\psi, v_x, v_y, r]$\\
 $R$, $R_\Delta$ & $\operatorname{diag}(10, 1)$, $\operatorname{diag}(2500, 50)$ & $[\delta, a]$\\
@@ -124,7 +124,7 @@ Fast estimate & \SI{1}{\hertz}, \SI{6}{\second} window & Section~\ref{sec:ch4-fa
 \end{table}
 
 \section{Notes on reproduction}
-The identifier samples the vehicle state at \SI{50}{\hertz} on its own clock, which is \SI{25}{\hertz} of plant time (Section~\ref{sec:ch3-carla}), and integrates its nominal model with the step $T_s = \SI{0.035}{\second}$. The tire coefficients do not depend on it, because the forces of Eq.~\eqref{eq:ch4-ss} are recovered from the steady state of the synthetic rollout, which is integrated at $T_s$ consistently; the residual network is trained on the one-step error of the nominal map at that period and absorbs any difference between the nominal step and the samples' spacing.
+The identifier samples the vehicle state at \SI{50}{\hertz} on the wall clock, which runs at the plant's rate (Section~\ref{sec:ch3-carla}), and integrates its nominal model with the step $T_s = \SI{0.035}{\second}$. The tire coefficients do not depend on it, because the forces of Eq.~\eqref{eq:ch4-ss} are recovered from the steady state of the synthetic rollout, which is integrated at $T_s$ consistently; the residual network is trained on the one-step error of the nominal map at that period and absorbs any difference between the nominal step and the samples' spacing.
 
 No random seed was fixed for the differential-evolution fit or for the residual network's training, in any arm. Repeated runs of one configuration therefore differ in their data, their training and their fit, and Chapter~\ref{Chapter7} treats the spread between repeats as the run-to-run variation of the system; a difference between arms is attributed to the ablated term only when it exceeds that spread. For an exact repetition of one identification, \texttt{pacejka\_solver.seed} in the identifier's parameter file seeds the fit.
 

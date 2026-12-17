@@ -5,7 +5,7 @@ it reports the achieved speed at the apex and 150 m before it, the speed the lat
 cap allowed at the apex, sqrt(a_lat / kappa), and the plant's friction there. For a
 run with stall_events.csv it reports the manager's state sequence around the stall,
 the lateral error and steering through it, and the time back to RUNNING_MPC.
-Times are on the plant's clock (2x the logged wall clock). Prints JSON.
+Times are on the plant's clock, which the bridge holds at the logged wall clock. Prints JSON.
 """
 import csv
 import glob
@@ -20,7 +20,7 @@ sys.path.insert(0, str(R / 'src' / 'benchmark_runner'))
 import grip_budget_log as gbl  # noqa: E402
 
 APEX_S, KAPPA = 1769.4, 0.0246
-CLOCK = 2.0
+CLOCK = 1.0
 
 
 def rows(p):
