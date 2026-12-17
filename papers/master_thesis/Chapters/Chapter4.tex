@@ -296,12 +296,12 @@ The $\mu_{\mathrm{reach}}$ warning of Section~\ref{sec:ch4-modelside} is not amo
 
 Chapter~\ref{Chapter7} compares SIGMA with the configuration inherited from the original method \cite{ontrack2025}, in two variants, and Table~\ref{tab:ch4-configs} lists the differences. \basearm{} follows the original paper's description at full-scale speed: it rolls the corrected model out at the mean measured speed with a fixed \SI{0.4}{\radian} steering ramp and no bound on the extrapolation, and fits the coefficients by unregularised least squares. At full-scale speeds this rollout extrapolates the network far beyond its data, the failure of Section~\ref{sec:ch4-extrapfail}. \textsc{Baseline-clip} is the same configuration with the original implementation's rollout speed, $\mathrm{clip}(\overline{v_x}, 2, 4)$, which puts $\mu_{\mathrm{reach}}$ at 0.43 and exhibits the failure of Section~\ref{sec:ch4-excitation}. All configurations run the same manager, the same MPC and the same parameter files otherwise. Chapter~\ref{Chapter6} adds three arms that isolate the identifier from the controller: the inherited identifier with SIGMA's fast friction estimate, an oracle that hands the controller the plant's own tire, and SIGMA with the rollout update disabled ($\nu = 0$), in which the brush estimate alone sets the peak factor and the stiffness stays at the prior.
 
-\begin{table}[htbp]
+\begin{sidewaystable}
 \caption[Identifier configurations compared in Chapter 7]{Identifier configurations compared in Chapter~\ref{Chapter7}. SIGMA and the baselines differ in ten respects at once, so the comparison attributes an outcome to the configuration and not to any single row; Chapter~\ref{Chapter6} describes the arms that isolate single elements. The physics-informed training loss is one of the rows, and on its own it was not found to change the identified coefficients measurably (Section~\ref{sec:ch4-residual}).}
 \label{tab:ch4-configs}
 \centering
-\footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.31\textwidth}@{}}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}@{}}
 \toprule
 Element & \basearm{} & \textsc{Baseline-clip} & \sigmaarm{}\\
 \midrule
@@ -318,4 +318,4 @@ Fast friction estimate & none & none & \SI{1}{\hertz}, Section~\ref{sec:ch4-fast
 Iterations per cycle & 6 & 6 & 6\\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{sidewaystable}
