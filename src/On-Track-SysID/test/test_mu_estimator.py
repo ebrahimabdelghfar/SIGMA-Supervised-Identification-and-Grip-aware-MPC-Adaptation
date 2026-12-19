@@ -160,3 +160,24 @@ def test_falls_back_to_kinematic_accelerations_without_an_imu():
     assert out['accel_source'] == 'kinematic'
     assert out['ok_f'], out['front']['reason']
     assert out['mu_f'] == pytest.approx(mu, rel=0.15)
+
+
+def test_scaled_floor_tracks_low_mu_while_nonlinearity_gate_blocks_linear_data():
+    """On a low-mu surface (0.35), peak |F_y|/F_z stays below 0.40 g even at
+    high utilisation; scaling the floor with held_mu lets brush track it while
+    the nonlinearity gate still rejects straight/linear data."""
+    cfg_scaled = dict(CFG, scale_force_ratio_with_held_mu=True,
+                      force_ratio_min=0.18, nonlinearity_rmse_ratio=0.90)
+    # Low friction mu=0.35, ~75% grip utilisation -> |F_y|/F_z ~ 0.26 < 0.40
+    states, accels = simulate(0.35, steer_amp=0.032)
+    out_legacy = estimate_mu(states, MODEL, CFG, DT, accels=accels)
+    assert not out_legacy['ok_f']  # old hardcoded 0.40 g floor rejects it
+
+    out_scaled = estimate_mu(states, MODEL, cfg_scaled, DT, accels=accels, held_mu=0.45)
+    assert out_scaled['ok_f'], out_scaled['front']['reason']
+    assert out_scaled['mu_f'] == pytest.approx(0.35, rel=0.10)
+
+    # Gentle linear driving on mu=1.05 must still be rejected
+    states_lin, accels_lin = simulate(1.05, steer_amp=0.02)
+    out_lin = estimate_mu(states_lin, MODEL, cfg_scaled, DT, accels=accels_lin, held_mu=1.0)
+    assert not out_lin['ok_f']

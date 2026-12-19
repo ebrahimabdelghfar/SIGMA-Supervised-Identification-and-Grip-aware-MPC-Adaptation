@@ -24,7 +24,7 @@ from adaptive_controller_interfaces.srv import IdentifiedParam
 # Import helpers - handle both installed and development paths
 try:
     from helpers.train_model import (nn_train, get_model_param, resolve_device,
-                                     params_file, NN_PARAMS_ENV)
+                                     params_file, NN_PARAMS_ENV, LowExcitation)
     from helpers.pacejka_formula import pacejka_formula
     from helpers.benchmarking_metrics import OnlineBenchmark
     from helpers.friction_warmstart import estimate_mu_from_buffer, estimate_mu_from_imu
@@ -36,7 +36,7 @@ except ImportError:
     if src_path not in sys.path:
         sys.path.insert(0, src_path)
     from helpers.train_model import (nn_train, get_model_param, resolve_device,
-                                     params_file, NN_PARAMS_ENV)
+                                     params_file, NN_PARAMS_ENV, LowExcitation)
     from helpers.pacejka_formula import pacejka_formula
     from helpers.benchmarking_metrics import OnlineBenchmark
     from helpers.friction_warmstart import estimate_mu_from_buffer, estimate_mu_from_imu
@@ -486,8 +486,9 @@ class OnTrackSysId(Node):
 
         accels = self._imu_accel_buffer.copy() if (
             accel_source == 'imu' and self._imu_msg_count > 0) else None
+        held_mu = min(float(self.C_Pf_model[2]), float(self.C_Pr_model[2]))
         out = estimate_mu(self.data.copy(), self.model_params, brush_cfg,
-                          1.0 / self.rate, accels=accels)
+                          1.0 / self.rate, accels=accels, held_mu=held_mu)
         self._last_mu_estimate = out
 
         for side, key in (('front', 'f'), ('rear', 'r')):
@@ -621,8 +622,9 @@ class OnTrackSysId(Node):
                    and self._imu_msg_count > 0)
         accels = self._fast_accels.copy() if use_imu else None
         try:
+            held_mu = min(float(self.C_Pf_model[2]), float(self.C_Pr_model[2]))
             out = estimate_mu(self._fast_states.copy(), self.model_params, brush_cfg,
-                              1.0 / self.rate, accels=accels)
+                              1.0 / self.rate, accels=accels, held_mu=held_mu)
         except Exception as e:
             self.get_logger().warn(f"mu_fast fit failed: {e}")
             return
@@ -771,7 +773,20 @@ class OnTrackSysId(Node):
             return
 
         warm_start_mu = self.maybe_compute_warm_start_mu()
-        identified = self.run_nn_train(warm_start_mu=warm_start_mu)
+        try:
+            identified = self.run_nn_train(warm_start_mu=warm_start_mu)
+        except LowExcitation as e:
+            # Nothing is submitted, so the controller keeps the coefficients it
+            # already runs on, and retries on a fresher buffer (sooner during
+            # initial Pure-Pursuit bootstrap so MPC arms on the first corner).
+            self.get_logger().warn(f"Identification cycle skipped: {e}")
+            interval_s = self.get_parameter('reidentification_interval_s').value
+            retry_s = min(float(interval_s), 10.0) if self._is_first_identification else float(interval_s)
+            self.next_reid_time = self.get_clock().now() + Duration(seconds=retry_s)
+            self.counter = 0
+            self._collection_logged = False
+            self.phase = 'RUNNING'
+            return
         self._is_first_identification = False
         self.export_data_as_csv()
 

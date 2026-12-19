@@ -138,7 +138,7 @@ def _body_accel_from_states(vx, vy, omega, dt, cfg):
     return vx_dot - vy * omega, vy_dot + vx * omega
 
 
-def _fit_axle(alpha, F_z, F_y, cfg, mu_floor):
+def _fit_axle(alpha, F_z, F_y, cfg, mu_floor, held_mu=None):
     """Joint NLLS of (C_alpha, mu) on the brush curve for one axle."""
     n = int(alpha.size)
     out = {'ok': False, 'n': n, 'mu': float('nan'), 'C_alpha': float('nan'),
@@ -191,14 +191,39 @@ def _fit_axle(alpha, F_z, F_y, cfg, mu_floor):
 
     util_min = float(cfg.get('utilisation_min', 0.40))
     sigma_max = float(cfg.get('sigma_rel_max', 0.15))
+    # When scaling with held_mu is enabled, lower the absolute |F_y|/F_z floor
+    # proportionally to held_mu (clamped by force_ratio_min) so a grip-budgeted
+    # car on a low-mu surface is not starved below 0.40 g, while still requiring
+    # genuine tire curvature via the optional nonlinearity_rmse_ratio check.
+    if (cfg.get('scale_force_ratio_with_held_mu', False)
+            and held_mu is not None and np.isfinite(held_mu)):
+        fr_min = float(cfg.get('force_ratio_min', 0.18))
+        required_fr = max(fr_min, util_min * min(1.0, float(held_mu)))
+    else:
+        required_fr = util_min
+
+    nonlin_ratio = cfg.get('nonlinearity_rmse_ratio', None)
+    nonlin_failed = False
+    if nonlin_ratio is not None and n >= 20:
+        q75 = np.abs(alpha) >= np.percentile(np.abs(alpha), 75)
+        if np.count_nonzero(q75) >= 5:
+            C_lin = float(np.sum(z * F_y) / max(float(np.sum(z ** 2)), 1e-9))
+            rmse_lin = float(np.sqrt(np.mean(((C_lin * z[q75] - F_y[q75]) / F_z[q75]) ** 2)))
+            rmse_br = float(np.sqrt(np.mean(
+                ((brush_lateral_force(alpha[q75], F_z[q75], C_hat, mu_hat) - F_y[q75]) / F_z[q75]) ** 2)))
+            nonlin_failed = rmse_br > float(nonlin_ratio) * rmse_lin
+
     if railed:
         out['reason'] = f"mu={mu_hat:.3f} railed on mu_bounds - not identified by the data"
-    elif force_ratio < util_min:
-        out['reason'] = (f"peak |F_y|/F_z = {force_ratio:.2f} < {util_min:.2f} - the axle "
+    elif force_ratio < required_fr:
+        out['reason'] = (f"peak |F_y|/F_z = {force_ratio:.2f} < {required_fr:.2f} - the axle "
                          "never left the linear region, mu is not observable")
     elif utilisation < util_min:
         out['reason'] = (f"peak grip utilisation {utilisation:.2f} < {util_min:.2f} - "
                          "the tyre curve is still linear here, mu is not observable")
+    elif nonlin_failed:
+        out['reason'] = (f"brush fit did not beat linear fit on top-25% |alpha| by "
+                         f"ratio {float(nonlin_ratio):.2f} - linear region, mu is not observable")
     elif sigma[1] / max(mu_hat, 1e-6) > sigma_max:
         out['reason'] = (f"sigma_mu/mu = {sigma[1] / mu_hat:.2f} > {sigma_max:.2f} - "
                          "fit is not confident")
@@ -207,7 +232,7 @@ def _fit_axle(alpha, F_z, F_y, cfg, mu_floor):
     return out
 
 
-def estimate_mu(states, model, cfg, dt, accels=None):
+def estimate_mu(states, model, cfg, dt, accels=None, held_mu=None):
     """Identify per-axle peak friction from the on-track buffer.
 
     states: (N,4) [vx, vy, omega, delta], chronological.
@@ -262,8 +287,8 @@ def estimate_mu(states, model, cfg, dt, accels=None):
     m_r = base & (np.abs(alpha_r) >= alpha_min) & (np.sign(alpha_r) == np.sign(F_yr))
 
     floor = result['mu_utilisation']
-    result['front'] = _fit_axle(alpha_f[m_f], F_zf[m_f], F_yf[m_f], cfg, floor)
-    result['rear'] = _fit_axle(alpha_r[m_r], F_zr[m_r], F_yr[m_r], cfg, floor)
+    result['front'] = _fit_axle(alpha_f[m_f], F_zf[m_f], F_yf[m_f], cfg, floor, held_mu=held_mu)
+    result['rear'] = _fit_axle(alpha_r[m_r], F_zr[m_r], F_yr[m_r], cfg, floor, held_mu=held_mu)
     for side, key in (('front', 'f'), ('rear', 'r')):
         result[f'ok_{key}'] = bool(result[side]['ok'])
         result[f'mu_{key}'] = float(result[side]['mu'])

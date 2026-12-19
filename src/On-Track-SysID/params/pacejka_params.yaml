@@ -9,11 +9,24 @@ pacejka_ref:
   C_Pr_ref: [7.8730, 1.3830, 1.0020, -1.0240]
 
 pacejka_rollout:
-  speed_min: 15.0          # m/s - below this the sweep cannot reach mu = 1.0
+  # mode: oed | anchor | fixed
+  # oed selects (v_roll, delta_sweep) automatically via Support-Constrained
+  # Bayesian D-Optimal Experiment Design (helpers/rollout_oed.py), trims the
+  # rollout to buffer support, applies OOD sample weights, and uses exact
+  # dynamic Newton-Euler force inversion (dynamic_inversion: true).
+  mode: oed
+  dynamic_inversion: true
+  ood_tau: 0.35
+  ood_weight: 6.0
+  delta_extrap_cap: 1.25
+  support_ay_margin: 1.15
+  # Legacy fixed/anchor settings (kept for backward compatibility when mode != oed)
+  anchor: false
+  speed_min: 15.0          # m/s - used only in mode: fixed
   speed_max: null         # m/s, null = no upper clamp
   sweep_delta_max: 0.54    # rad, hard cap on simulated_data_gen()'s delta sweep
   sweep_delta_extrapolation: 1.5
-  sweep_delta_min: 0.05   # rad
+  sweep_delta_min: 0.05   # rad - used only in mode: fixed
 
 # Nonlinear least-squares settings for Pacejka identification.
 # Defaults are robust for noisy on-track data while keeping runtime low.
@@ -31,7 +44,7 @@ pacejka_solver:
   #                                 this repo's own pacejka_identification/
   #                                 coefficient_identifier.py already applies via its
   #                                 genetic-algorithm identifier.
-  method: differential-evolution
+  method: trf
   loss: soft_l1               # trf/dogbox/lm only - ignored by nelder-mead/differential-evolution
   f_scale: null                # trf/dogbox/lm only
   x_scale: jac                  # trf/dogbox/lm only
@@ -62,7 +75,7 @@ pacejka_solver:
 friction_warm_start:
   enable: true
   method: brush_axle       # only implementation for now; reserved key for future alternatives
-  accel_source: imu    # finite_diff (default, verified working in SIM) | imu (real hardware
+  accel_source: finite_diff  # kinematic a_y = v_y_dot + v_x*omega avoids CARLA IMU roll-gravity bias (+0.086 on mu)
                                 # only - f1tenth_simulator's own /imu publisher is an unimplemented
                                 # stub, see node/simulator.cpp::pub_imu(); falls back to finite_diff
                                 # with a warning if no IMU message arrives within imu_wait_timeout_s)
@@ -96,6 +109,9 @@ friction_warm_start:
                                  # 0.40 is where d(mu)/d(force ratio) stops blowing up, and is
                                  # the same 40 % floor Acosta & Kanarachos report for
                                  # lateral-dynamics friction estimation.
+    scale_force_ratio_with_held_mu: true  # scale absolute |F_y|/F_z floor with held D so low-mu tracking is not starved
+    force_ratio_min: 0.18                 # minimum absolute |F_y|/F_z floor (still blocks gentle out-laps)
+    nonlinearity_rmse_ratio: 0.90         # brush fit must beat linear fit on top-25% |alpha| by >= 10%
     sigma_rel_max: 0.15          # reject when the fit's own sigma_mu/mu exceeds this
     C_bounds: [2000.0, 300000.0] # N/rad, per axle
     mu_bounds: [0.2, 2.0]        # mirrors PACEJKA_BOUNDS' D range

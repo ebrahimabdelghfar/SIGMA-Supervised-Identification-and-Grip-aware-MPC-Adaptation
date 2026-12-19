@@ -291,3 +291,118 @@ def test_physics_loss_terms_are_commensurate_with_the_data_term():
     # check is on the physics term's own magnitude: state-increment units put
     # it near the 1e-2 m/s the residual is asked to predict, not near 1e3.
     assert terms['steady'] < 1.0
+
+
+def test_rollout_anchor_pairs_speed_and_steering_from_the_peak_grip_samples():
+    """The anchor takes speed and steering from the same samples, not from separate statistics."""
+    from helpers.train_model import rollout_anchor
+    n_fast, n_corner = 950, 50
+    v = np.r_[np.full(n_fast, 20.0), np.full(n_corner, 12.0)]
+    delta = np.r_[np.full(n_fast, 0.005), np.full(n_corner, 0.06)]
+    omega = v * delta / 1.5334
+    data = np.c_[v, np.zeros_like(v), omega, delta]
+    v_star, delta_star, _ = rollout_anchor(data, {'pacejka_rollout': {'sweep_delta_extrapolation': 1.5},
+                                                  'C_Pf_model': [8, 1.4, 1.0, -2],
+                                                  'C_Pr_model': [8, 1.4, 1.0, -1]})
+    assert v_star == pytest.approx(12.0)
+    assert delta_star == pytest.approx(0.09)
+
+
+def test_trim_to_support_drops_the_diverged_tail():
+    """Samples from the first one past the cap onwards never reach the fit, NaN included."""
+    from helpers.train_model import trim_to_support
+    v_x = np.full(6, 10.0)
+    omega = np.array([0.01, 0.02, 0.05, 0.03, np.nan, 0.01])
+    out = trim_to_support(v_x, np.zeros(6), omega, np.zeros(6), a_y_cap=0.4)
+    assert len(out[0]) == 2
+
+
+def test_rollout_anchor_skips_a_buffer_below_the_brush_demand_gate():
+    """An out-lap buffer that never left the linear region is not fitted at all."""
+    from helpers.train_model import rollout_anchor, LowExcitation
+    v = np.full(1000, 11.0)
+    delta = np.full(1000, 0.02)
+    data = np.c_[v, np.zeros_like(v), v * delta / 1.5334, delta]
+    cfg = {'pacejka_rollout': {}, 'friction_warm_start': {'brush': {'utilisation_min': 0.40}}}
+    with pytest.raises(LowExcitation):
+        rollout_anchor(data, dict(cfg, C_Pf_model=[8, 1.4, 1.0, -2], C_Pr_model=[8, 1.4, 1.0, -1]))
+    # The same 0.16 g is enough on a surface whose pinned grip is 0.35
+    rollout_anchor(data, dict(cfg, C_Pf_model=[8, 1.4, 0.35, -2], C_Pr_model=[8, 1.4, 0.35, -1]))
+
+
+def test_rollout_oed_adapts_across_vehicle_scale_and_friction():
+    """SC-OED chooses in-distribution (v_roll, delta_sweep) automatically for both
+    1:10 F1TENTH and full-scale ADS-DV across low and high friction without magic floors."""
+    from helpers.rollout_oed import select_rollout_oed
+    rng = np.random.default_rng(7)
+    f1 = {'m': 3.5, 'I_z': 0.047, 'l_f': 0.158, 'l_r': 0.172, 'l_wb': 0.330}
+    full = _load(MODEL_TXT)
+
+    def make_buf(veh, v_lo, v_hi, d_cap, mu):
+        n = 800
+        vx = rng.uniform(v_lo, v_hi, n)
+        d_env = np.minimum(d_cap, 0.75 * mu * G * veh['l_wb'] / (vx ** 2))
+        delta = rng.uniform(-1.0, 1.0, n) * d_env
+        omega = vx * delta / veh['l_wb'] * 0.9
+        data = np.column_stack([vx, -0.02 * vx * delta, omega, delta])
+        model = dict(veh, C_Pf_model=[9.0, 1.5, mu, 0.0], C_Pr_model=[9.0, 1.5, mu, 0.0],
+                     pacejka_d_fixed={'f': True, 'r': True}, pacejka_prior_weight=0.05,
+                     pacejka_rollout={'mode': 'oed', 'sweep_delta_max': 0.54},
+                     friction_warm_start={'brush': {'utilisation_min': 0.40}})
+        return data, model
+
+    v_f1, d_f1, _, _, diag_f1 = select_rollout_oed(*make_buf(f1, 2.5, 5.5, 0.22, 0.90))
+    assert 2.5 <= v_f1 <= 5.5
+    assert diag_f1['mean_w'] > 0.7
+
+    v_hi, d_hi, _, _, _ = select_rollout_oed(*make_buf(full, 12.0, 25.0, 0.065, 1.05))
+    v_lo, d_lo, _, _, _ = select_rollout_oed(*make_buf(full, 7.0, 16.0, 0.045, 0.35))
+    assert 12.0 <= v_hi <= 25.0
+    assert 7.0 <= v_lo <= 16.0
+    assert v_lo < v_hi
+
+
+def test_rollout_oed_avoids_empty_gap_on_bimodal_buffer():
+    """On a bimodal buffer (tight slow corner + fast sweeper), SC-OED selects a
+    supported corner mode rather than an empty midpoint."""
+    from helpers.rollout_oed import select_rollout_oed
+    rng = np.random.default_rng(1)
+    n = 400
+    v1 = rng.normal(10.0, 0.3, n)
+    d1 = rng.uniform(0.0, 0.07, n)
+    v2 = rng.normal(22.0, 0.3, n)
+    d2 = rng.uniform(0.0, 0.015, n)
+    vx = np.r_[v1, v2]
+    delta = np.r_[d1, d2]
+    veh = _load(MODEL_TXT)
+    omega = vx * delta / veh['l_wb'] * 0.9
+    data = np.column_stack([vx, np.zeros_like(vx), omega, delta])
+    model = dict(veh, C_Pf_model=[9.0, 1.5, 0.70, 0.0], C_Pr_model=[9.0, 1.5, 0.70, 0.0],
+                 pacejka_d_fixed={'f': True, 'r': True}, pacejka_prior_weight=0.05,
+                 pacejka_rollout={'mode': 'oed', 'sweep_delta_max': 0.54},
+                 friction_warm_start={'brush': {'utilisation_min': 0.40}})
+    v_star, _, _, _, _ = select_rollout_oed(data, model)
+    assert abs(v_star - 10.0) < 2.0 or abs(v_star - 22.0) < 2.0
+
+
+def test_rollout_oed_skips_low_excitation_and_dynamic_solve_matches_truth():
+    """SC-OED skips unexcited buffers, and dynamic analyse_tires + sample_weights
+    recovers known Pacejka parameters without railing."""
+    from helpers.rollout_oed import select_rollout_oed, LowExcitation
+    veh = _load(MODEL_TXT)
+    v = np.full(1000, 11.0)
+    delta = np.full(1000, 0.02)
+    low_data = np.c_[v, np.zeros_like(v), v * delta / veh['l_wb'], delta]
+    model = _vehicle([8.0, 1.4, 1.0, -1.0], [8.0, 1.4, 1.0, -1.0],
+                     {'pacejka_rollout': {'mode': 'oed'},
+                      'friction_warm_start': {'brush': {'utilisation_min': 0.40}}})
+    with pytest.raises(LowExcitation):
+        select_rollout_oed(low_data, model)
+
+    vx, vy, om, de = _rollout(model, 13.0, dt=0.035)
+    w = np.ones_like(vx)
+    got_f, got_r = solve_pacejka(model, vx, vy, om, de, sample_weights=w, dt=0.035)
+    assert not _on_bound(got_f)
+    assert not _on_bound(got_r)
+    assert got_f[2] == pytest.approx(1.0, rel=0.15)
+    assert got_r[2] == pytest.approx(1.0, rel=0.15)

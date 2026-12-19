@@ -35,6 +35,7 @@ from helpers.data_processing import compute_slip_angles
 from helpers.pacejka_formula import pacejka_formula
 from helpers.plot_results import plot_results
 from helpers.solve_pacejka import solve_pacejka, PACEJKA_BOUNDS
+from helpers.rollout_oed import LowExcitation, ood_weights, select_rollout_oed
 from helpers.save_model import save
 from helpers.load_model import get_dotdict
 from helpers.simulate_model import LookupGenerator
@@ -812,6 +813,65 @@ def rollout_delta_max(training_data, model):
     return delta_max
 
 
+ANCHOR_TOP_FRACTION = 0.05
+ANCHOR_SUPPORT_MARGIN = 1.1
+
+
+def rollout_anchor(training_data, model):
+    """Returns the sweep speed, steering end and lateral-acceleration cap taken from the data.
+
+    rollout_speed() and rollout_delta_max() bound speed and steering
+    separately, so the sweep pairs the mean speed with a steering angle the
+    car only used at lower speed. On a recorded decay-run buffer that asks the
+    residual NN for 1.28 g against a recorded peak of 0.51 g. This anchor takes
+    both from the samples in the top ANCHOR_TOP_FRACTION of |v_x * omega|:
+    their median speed, and sweep_delta_extrapolation times their p99 |delta|,
+    so the sweep asks for about that factor times the recorded peak lateral
+    acceleration. sweep_delta_min does not apply, because raising the sweep
+    above the data is the extrapolation this avoids. The cap is
+    ANCHOR_SUPPORT_MARGIN times the recorded peak |v_x * omega|, for
+    trim_to_support(). Raises LowExcitation when that peak is below the brush
+    estimator's utilisation_min: on the 2026-12-17 out-lap buffer (0.16 g) the
+    trimmed fit returned a front stiffness 17 % below the measured one. The
+    gate scales with min(Df, Dr), because an absolute 0.40 g stopped every
+    cycle once the decaying surface fell below 0.40.
+    """
+    cfg = (model.get('pacejka_rollout', {}) or {})
+    factor = float(cfg.get('sweep_delta_extrapolation', 1.5))
+    hard_max = float(cfg.get('sweep_delta_max', 0.4))
+    v_x, omega, delta = training_data[:, 0], training_data[:, 2], np.abs(training_data[:, 3])
+    a_y = np.abs(v_x * omega)
+    brush = ((model.get('friction_warm_start', {}) or {}).get('brush', {}) or {})
+    gate = float(brush.get('utilisation_min', 0.40)) * min(model['C_Pf_model'][2],
+                                                            model['C_Pr_model'][2])
+    if np.max(a_y) / 9.81 < gate:
+        raise LowExcitation(f"buffer peak lateral accel {np.max(a_y) / 9.81:.2f} g < {gate:.2f} g "
+                            "(utilisation_min x min D) - the Pacejka update is skipped this cycle")
+    top = a_y >= np.percentile(a_y, 100.0 * (1.0 - ANCHOR_TOP_FRACTION))
+    v_star = float(np.median(v_x[top]))
+    delta_star = min(hard_max, max(1e-3, factor * float(np.percentile(delta[top], 99))))
+    log_info(f"Pacejka rollout anchored at {v_star:.2f} m/s, delta 0 -> {delta_star:.3f} rad "
+             f"(recorded peak lateral accel {np.max(a_y[top]) / 9.81:.2f} g, x {factor})")
+    return v_star, delta_star, ANCHOR_SUPPORT_MARGIN * float(np.max(a_y))
+
+
+def trim_to_support(v_x, v_y, omega, delta, a_y_cap):
+    """Cuts the rollout at the first sample whose |v_x * omega| exceeds a_y_cap.
+
+    Holding a steering angle drives the S4D residual into yaw-rate and sideslip
+    combinations the car never held, and the rollout then diverges (measured on
+    2026-12-17: peaks of 2 to 10^6 times D, while the same sweep without the
+    residual stays at D). Samples past the recorded lateral acceleration
+    therefore never reach solve_pacejka.
+    """
+    out = np.flatnonzero(~(np.abs(v_x * omega) <= a_y_cap))
+    end = int(out[0]) if out.size else len(v_x)
+    if end < len(v_x):
+        log_info(f"Pacejka rollout trimmed at sample {end}/{len(v_x)}: lateral accel left "
+                 f"the recorded support ({a_y_cap / 9.81:.2f} g)")
+    return v_x[:end], v_y[:end], omega[:end], delta[:end]
+
+
 def _set_peak(params, d_val):
     """Sets D and rescales B so the cornering stiffness B*C*D is unchanged.
 
@@ -982,8 +1042,28 @@ def nn_train(training_data, racecar_version, save_LUT_name, plot_model, warm_sta
 
     training_data = process_data(training_data, model)
 
-    avg_vel = rollout_speed(training_data, model)
-    sweep_delta_max = rollout_delta_max(training_data, model)
+    roll_cfg = (model.get('pacejka_rollout', {}) or {})
+    roll_mode = str(roll_cfg.get(
+        'mode', 'anchor' if roll_cfg.get('anchor', False) else 'fixed')).lower()
+    a_y_cap = None
+    support_model = None
+    if roll_mode == 'oed':
+        avg_vel, sweep_delta_max, a_y_cap, support_model, oed_diag = select_rollout_oed(
+            training_data, model)
+        log_info(
+            f"Pacejka rollout SC-OED: v*={avg_vel:.2f} m/s, delta 0 -> {sweep_delta_max:.3f} rad "
+            f"(mu_reach={oed_diag['mu_reach']:.2f}, ay_max={oed_diag['ay_max_g']:.2f} g, "
+            f"cond_f={oed_diag['cond_f']:.1e}, mean_w={oed_diag['mean_w']:.2f})")
+    elif roll_mode == 'anchor':
+        avg_vel, sweep_delta_max, a_y_cap = rollout_anchor(training_data, model)
+    else:
+        avg_vel = rollout_speed(training_data, model)
+        sweep_delta_max = rollout_delta_max(training_data, model)
+
+    dynamic_inv = bool(roll_cfg.get('dynamic_inversion', False))
+    solve_dt = float(nn_params.get('sample_dt', 0.02)) if dynamic_inv else None
+    ood_tau = float(roll_cfg.get('ood_tau', 0.35))
+    ood_w = float(roll_cfg.get('ood_weight', 6.0))
 
     # The co-identification loop feeds each iteration's answer in as the next
     # iteration's nominal model, which is what lets the residual NN and the
@@ -1010,7 +1090,15 @@ def nn_train(training_data, racecar_version, save_LUT_name, plot_model, warm_sta
         
         v_x, v_y, omega, delta = simulated_data_gen(
             nn_model, model, avg_vel, nn_params, delta_max=sweep_delta_max)
-        C_Pf_identified, C_Pr_identified = solve_pacejka(model, v_x, v_y, omega, delta)
+        if a_y_cap is not None:
+            v_x, v_y, omega, delta = trim_to_support(v_x, v_y, omega, delta, a_y_cap)
+        sample_w = None
+        if support_model is not None and len(v_x) >= 8:
+            sample_w, _ = ood_weights(
+                support_model, v_x, delta, np.abs(v_x * omega),
+                tau=ood_tau, ood_weight=ood_w)
+        C_Pf_identified, C_Pr_identified = solve_pacejka(
+            model, v_x, v_y, omega, delta, sample_weights=sample_w, dt=solve_dt)
 
         # Print the identified Pacejka coefficients clearly using ROS logger
         log_info(f"=========== ITERATION {i} RESULTS ===========")

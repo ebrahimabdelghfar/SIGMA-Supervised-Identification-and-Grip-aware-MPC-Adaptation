@@ -1,14 +1,15 @@
-# Handoff: MSc thesis "SIGMA" (started 2026-12-13, updated 2026-12-16)
+# Handoff: MSc thesis "SIGMA" (started 2026-12-13, updated 2026-12-19)
 
-This file records the MSc thesis work so a later session can continue without the chat. Sections 1 to 10 describe the first session (2026-12-13); section 11 describes the examiner revision (2026-12-16) and supersedes the older sections wherever they disagree. Read section 0 first, then section 11. Read docs/handoff_rwd_stability.md for the rear-wheel-drive fixes the thesis reports. Nothing is committed. The user commits and pushes themselves, and Claude must not add a Co-Authored-By line.
+This file records the MSc thesis work so a later session can continue without the chat. Sections 1 to 10 describe the first session (2026-12-13); section 11 describes the examiner revision (2026-12-16) and supersedes the older sections wherever they disagree. Read section 0 first, then sections 12 and 13. Read docs/handoff_rwd_stability.md for the rear-wheel-drive fixes the thesis reports. Nothing is committed. The user commits and pushes themselves, and Claude must not add a Co-Authored-By line.
 
-## 0. Current state (2026-12-17)
+## 0. Current state (2026-12-19)
 
-Section 12 (real-time rerun, 2026-12-17) supersedes every result, number and clock fact in sections 7 and 11.
+Section 12 (real-time rerun, 2026-12-17) supersedes every result, number and clock fact in sections 7 and 11 for the current thesis manuscript (`papers/master_thesis/`). Section 13 (2026-12-19) adds automatic SC-OED rollout selection and `mu_estimator` debiasing in `src/On-Track-SysID/` (validated offline and on headless CARLA; not yet reflected in `papers/master_thesis/`).
 
 - **Thesis:** papers/master_thesis/ rewritten from the real-time rerun. Scratch build (copy of the folder, `./build.sh`): 162 pages, 0 errors, 0 undefined references, 0 overfull boxes. The user's build/main.pdf was not regenerated.
 - **Evidence base:** 33 runs at real time on the fixed map. Integrated SIGMA completed 8/8 on the decaying surface (11/11 counting rrate1000 x2 and stall). Only five runs left the track: Baseline-NN-MSE-decay (lap 1, mu 0.60), MPC-no-grip-budget x2 (lap 1, 0.65), bl-clip (constant, lap 2, degenerate set 9 admitted), bl-fastmu (lap 3, 0.39).
-- **Open for the user:** red `\TODO` placeholders; commit decisions; commit the bridge pacing patch in ~/Carla_ASU_Bridge (section 12).
+- **Identification upgrade (2026-12-19, section 13):** `src/On-Track-SysID/` now defaults to `pacejka_rollout.mode: oed` (SC-OED automatic `(v_roll, delta_sweep)`, dynamic Newton-Euler `analyse_tires`, OOD-weighted `trf` + `soft_l1`) and debiased `mu_estimator` (`accel_source: finite_diff`, `held_mu`-scaled low-mu floor, nonlinearity gate). 35/35 pytest pass; verified live in `graphs/{identification,control}/oed-{constant,decay}-mu` (`ours*` untouched).
+- **Open for the user:** decide whether to fold section 13 into `papers/master_thesis/` or keep thesis pinned to section 12; red `\TODO` placeholders; commit decisions; commit the bridge pacing patch in ~/Carla_ASU_Bridge (section 12).
 
 ## 1. The request
 
@@ -388,4 +389,28 @@ From papers/master_thesis/tools, with ROS 2, the workspace and the bridge worksp
 - **Tools changed:** CLOCK = 1.0 in run_summary.py, corner_fallback.py, results_figures.py; thesis_numbers.py ITAE no longer doubles time; revision_numbers.py skips the friction-dated cut on a constant surface; run_summary.py counts a run complete only with 3 laps and no departure; departures figure redrawn by configuration; corner-figure limits; e_y histogram cut at departure; fall-back window 46 s; oracle labels.
 - **Key new findings:** brush estimate stops releasing below mu about 0.47 (budget keeps |F_y|/F_z < 0.40), D held, fast estimate carries the cap; lap-3 apex at the marginal corner 0.08 to 0.21 m/s above the allowed speed; forced fall-back on lap 2 (mu 0.55, trigger after 250 s) recovered and completed; admission passed bl-clip set 9 (front BCD 1.9).
 - **Environment restored:** CARLA stopped, helpers killed, `open_manual_control: true`.
+
+## 13. Automatic SC-OED rollout and debiased `mu_estimator` (2026-12-19)
+
+- **Root causes found in the section 12 runs:**
+  - `ours` / `ours-decay-mu` logs carried **81 / 130 degenerate inner fits** (`C = 1.2` on its lower bound), driven by decoupled `(v_roll, delta_sweep)` heuristics querying the S4D residual NN up to 1.4–4.15 g on 0.18–0.51 g buffers and unweighted raw-SSE `differential-evolution` fitting.
+  - `mu_estimator` carried **+0.086** optimistic bias on constant $\mu = 0.70$ (`0.786` vs `0.700`) because CARLA's body-frame IMU lateral acceleration includes roll gravity ($g\sin\phi$), and starved below $\mu \approx 0.47$ on `ours-decay-mu` because the hardcoded absolute `0.40 g` `force_ratio` gate blocked every fit once MPC kept $|F_y|/F_z < 0.40$, freezing $D \ge 0.516$.
+- **Code changes (`src/On-Track-SysID/`, built with `colcon build --packages-select on_track_sys_id`, 35/35 pytest passing):**
+  - `src/helpers/rollout_oed.py` (new): Support-Constrained Bayesian D-Optimal Experiment Design (`select_rollout_oed`, `steady_state_equilibrium`, `build_support_model`, `ood_weights`). Computes exact quasi-steady equilibrium curves (no hardcoded `speed_min` or `sweep_delta_min`), builds a standardized `cKDTree` over buffer `(v_x, |delta|, |v_x*omega|)`, and selects `(v_roll, delta_sweep)` maximizing OOD-weighted Bayesian D-optimality over active Pacejka parameters (`[B, C, E]` when `D` is pinned, `[B, C, D, E]` when free). Raises `LowExcitation` on unexcited buffers.
+  - `src/helpers/solve_pacejka.py`: added optional `dt` to `analyse_tires()` for exact dynamic Newton-Euler inversion of the synthetic ODE rollout (retaining $\dot v_y, \dot\omega$) and optional `sample_weights` in `solve_pacejka()` / `pacejka_error()`.
+  - `src/helpers/train_model.py`: dispatches `pacejka_rollout.mode` (`oed` | `anchor` | `fixed`, backward-compatible), trims rollouts to recorded support, applies `ood_weights`, and passes `sample_dt` when `dynamic_inversion: true`.
+  - `src/helpers/mu_estimator.py` & `src/on_track_sys_id.py`: passes `held_mu = min(Df, Dr)` into both cycle and `mu_fast` fits; adds `scale_force_ratio_with_held_mu` (`max(force_ratio_min=0.18, util_min * min(1.0, held_mu))`) and top-25% $|\alpha|$ brush-vs-linear nonlinearity gate (`nonlinearity_rmse_ratio: 0.90`); adds 10 s bootstrap retry during initial Pure Pursuit `LowExcitation` skips.
+  - `params/pacejka_params.yaml`: switched to `pacejka_rollout.mode: oed` (`dynamic_inversion: true`, `ood_tau: 0.35`, `ood_weight: 6.0`, `delta_extrap_cap: 1.25`, `support_ay_margin: 1.15`), `pacejka_solver.method: trf` (`loss: soft_l1`, `num_starts: 8`, keeping `update_relaxation: 0.2`, `prior_weight: 0.05`), and `friction_warm_start.accel_source: finite_diff` with the scaled low-mu / nonlinearity gates enabled.
+  - `test/test_pacejka_identifiability.py` & `test/test_mu_estimator.py`: added tests for 1:10 vs full-scale invariance, friction adaptation, bimodal speed safety, `LowExcitation` + dynamic solve, and low-mu scaled floor / nonlinearity rejection.
+- **Offline ablation (`scratchpad/eval_rollout_oed.py`, 10 real CARLA buffers, D pinned to truth):**
+  - `1_fixed_DE_sse`: `39.9 / 35.3 N` $F_y$ RMSE, `53` inner rails, `13.92 s`/cycle.
+  - `6_oed_TRF_dynInv` (adopted): **`30.4 / 22.1 N`** (-24% / -37%), `16` rails (`0` at $\mu \ge 0.49$; all 16 were `B=20` when $D=0.37$ arithmetically requires $B>20$ at $C=1.35$). Dual-speed OED (`7_oed_dual_TRF`) gave zero gain and was dropped; `update_relaxation > 0.20` degraded RMSE and was rejected.
+  - Offline `mu_estimator` replay (all 31 `ours` + `ours-decay-mu` buffers): kinematic `a_y` cut constant-mu bias `+0.086 -> +0.025`; scaled floor + nonlinearity gate cut decay-mu bias `+0.117 -> +0.048` and raised valid updates `7/16 -> 14/16`.
+- **Live headless CARLA validation (`scratchpad/scenarios_oed.yaml` -> `graphs/{identification,control}/oed-{constant,decay}-mu`; existing `ours*` untouched):**
+  - `oed-constant-mu` vs `ours` (3/3 laps, 0 collisions): degenerate fits **`81 -> 0`**, rear $F_y$ RMSE **`18.41 -> 11.99 N`** (-35%, $R^2$ `0.996`), front $F_y$ RMSE `18.64 -> 20.29 N`, $\omega$ RMSE **`0.011 -> 0.006 rad/s`** (-45%), $\mu$ RMSE/MaxAE **`0.118/0.309 -> 0.105/0.150`**, MPC RMS $e_y$ **`0.0399 -> 0.0348 m`** (-13%).
+  - `oed-decay-mu` vs `ours-decay-mu`: front/rear/total $F_y$ RMSE **`18.28/22.92/32.83 -> 10.48/7.57/15.90 N`** (-43% / -67% / -52%), $\omega$ RMSE **`0.010 -> 0.004 rad/s`** (-60%), $\mu$ RMSE/bias/$R^2$ **`0.124 / -0.100 / -0.856 -> 0.089 / -0.007 / +0.245`**, `C`/`E` shape rails **`130 -> 1`**, stiffness $BCD$ `12.70/13.30 -> 13.15/13.56` (plant `14.09/14.35`), MPC RMS $e_y$ **`0.0357 -> 0.0166 m`** (-53%, max $|e_y|$ `0.108 m`), 0 collisions, 0 departures.
+  - **Caveat on `oed-decay-mu`:** hit the `1200 s` scenario timeout late in lap 3 (completed 2/3 timed laps; lap 2 took `462.5 s`) because one early conservative kinematic brush fit dropped $D$ to the `0.400` floor at `t ~ 350 s` (when true $\mu = 0.54$), slowing the car early. If faster decaying-surface lap times are needed, damp single-cycle downward $\hat\mu$ steps in `on_track_sys_id.py` (or raise `lap_timeout_s`).
+  - **Power (`scratchpad/power_monitor.csv`, 494 samples / 41.2 min, `scratchpad/norender_watch.py`):** RTX 2080 Max-Q mean **20.6 W** (median 14.4 W, P95 36.5 W, max 74.9 W brief `LoadWorld` spike), max temp **53 °C**, CPU load mean 2.92 / max 4.86, **0 AC drops**, **0 battery discharge**.
+- **Rollback gate & environment:** Passed (changes kept; pre-task `src/On-Track-SysID/` patch saved in conversation scratch if ever needed). CARLA stopped, `norender_watch.py` and `power_monitor.sh` killed, and `/home/ebrahim/Carla_ASU_Bridge/config/carla_interface_config.yaml` restored (`open_manual_control: true`).
+
 

@@ -31,7 +31,7 @@ def _pacejka_sse(params, *args):
     return float(np.dot(r, r))
 
 
-def _fit_pacejka_axle(alpha, F_z, F_y, start_params, bounds, solver_cfg):
+def _fit_pacejka_axle(alpha, F_z, F_y, start_params, bounds, solver_cfg, sample_weights=None):
     """Fit one axle. method selects the optimizer family:
 
     trf/dogbox/lm       - scipy.optimize.least_squares (gradient-based, fast, local).
@@ -69,7 +69,7 @@ def _fit_pacejka_axle(alpha, F_z, F_y, start_params, bounds, solver_cfg):
     prior_base = base if prior_params is None else np.asarray(prior_params, dtype=float)
     prior = np.clip(prior_base, lb, ub) if lam > 0.0 else None
     prior_w = _prior_weights(lam, F_y, np.size(alpha), bounds) if lam > 0.0 else None
-    args = (alpha, F_z, F_y, prior, prior_w)
+    args = (alpha, F_z, F_y, prior, prior_w, sample_weights)
 
     if method == 'differential-evolution':
         res = differential_evolution(
@@ -125,7 +125,7 @@ def _fit_pacejka_axle(alpha, F_z, F_y, start_params, bounds, solver_cfg):
 
     return SimpleNamespace(x=best_x)
 
-def analyse_tires(model, v_x, v_y, omega, delta):
+def analyse_tires(model, v_x, v_y, omega, delta, dt=None, return_mask=False):
     delta = delta.copy()
     v_y = v_y.copy()
     omega = omega.copy()
@@ -134,54 +134,42 @@ def analyse_tires(model, v_x, v_y, omega, delta):
     l_r = model['l_r']
     l_wb = model['l_wb']
     m = model['m']
+    I_z = model['I_z']
     g_ = 9.81
     F_zf = m * g_ * l_r / l_wb
     F_zr = m * g_ * l_f / l_wb
-    
+
     alpha_f = -np.arctan((v_y + omega * l_f) / v_x) + delta
     alpha_r = -np.arctan((v_y - omega * l_r) / v_x)
 
-    F_yf = m * l_r * v_x * omega / ((l_r + l_f) * np.cos(delta))
-    F_yr = m * l_f * v_x * omega / (l_r + l_f)
-    
+    if dt is not None and v_x.size >= 3:
+        # Exact Newton-Euler inversion of the synthetic ODE rollout: retains the
+        # transient v_y_dot and omega_dot terms near the tire knee.
+        vy_dot = np.gradient(v_y, float(dt))
+        om_dot = np.gradient(omega, float(dt))
+        ay = vy_dot + v_x * omega
+        F_yf = (I_z * om_dot + l_r * m * ay) / ((l_r + l_f) * np.maximum(np.cos(delta), 0.1))
+        F_yr = (l_f * m * ay - I_z * om_dot) / (l_r + l_f)
+    else:
+        F_yf = m * l_r * v_x * omega / ((l_r + l_f) * np.cos(delta))
+        F_yr = m * l_f * v_x * omega / (l_r + l_f)
+
     # Filtering out diverged data points
-    keep_idxs = np.where((abs(omega) <= 5))
-    v_x = v_x[keep_idxs]
-    v_y = v_y[keep_idxs]
-    omega = omega[keep_idxs]
-    delta = delta[keep_idxs]
-    alpha_f = alpha_f[keep_idxs]
-    alpha_r = alpha_r[keep_idxs]
-    F_yf = F_yf[keep_idxs]
-    F_yr = F_yr[keep_idxs]
+    keep = (np.abs(omega) <= 5) & (np.abs(alpha_f) <= 0.5) & (np.abs(alpha_r) <= 0.2)
+    alpha_f = alpha_f[keep]
+    alpha_r = alpha_r[keep]
+    F_yf = F_yf[keep]
+    F_yr = F_yr[keep]
 
-    keep_idxs = np.where((abs(alpha_f) <= 0.5))
-    v_x = v_x[keep_idxs]
-    v_y = v_y[keep_idxs]
-    omega = omega[keep_idxs]
-    delta = delta[keep_idxs]
-    alpha_f = alpha_f[keep_idxs]
-    alpha_r = alpha_r[keep_idxs]
-    F_yf = F_yf[keep_idxs]
-    F_yr = F_yr[keep_idxs]
-
-    keep_idxs = np.where((abs(alpha_r) <= 0.2))
-    v_x = v_x[keep_idxs]
-    v_y = v_y[keep_idxs]
-    omega = omega[keep_idxs]
-    delta = delta[keep_idxs]
-    alpha_f = alpha_f[keep_idxs]
-    alpha_r = alpha_r[keep_idxs]
-    F_yf = F_yf[keep_idxs]
-    F_yr = F_yr[keep_idxs]
-
+    if return_mask:
+        return alpha_f, alpha_r, F_zf, F_zr, F_yf, F_yr, keep
     return alpha_f, alpha_r, F_zf, F_zr, F_yf, F_yr
 
 
 def pacejka_error(params, *args):
     """Residual vector (not a summed scalar) for nonlinear least-squares.
 
-    args is (alpha, F_z, F_y) or (alpha, F_z, F_y, prior, prior_weights).
+    args is (alpha, F_z, F_y[, prior, prior_weights[, sample_weights]]).
     The optional prior block appends w_i * (p_i - prior_i) to the residual,
     i.e. Tikhonov regularisation toward the nominal coefficients / a Gaussian
     MAP estimate. It exists because not every Magic Formula coefficient is
@@ -196,6 +184,8 @@ def pacejka_error(params, *args):
     alpha, F_z, F_y = args[0], args[1], args[2]
     y = pacejka_formula(params, alpha, F_z)
     r = y - F_y
+    if len(args) >= 6 and args[5] is not None:
+        r = r * args[5]
     if len(args) >= 5 and args[3] is not None:
         prior, weights = args[3], args[4]
         r = np.concatenate([r, weights * (np.asarray(params, dtype=float) - prior)])
@@ -262,8 +252,9 @@ def _bounds_with_d(bounds, start_params, fixed):
     return (lo, hi)
 
 
-def solve_pacejka(model, v_x, v_y, omega, delta):
-    alpha_f, alpha_r, F_zf, F_zr, F_yf, F_yr = analyse_tires(model, v_x, v_y, omega, delta)
+def solve_pacejka(model, v_x, v_y, omega, delta, sample_weights=None, dt=None):
+    alpha_f, alpha_r, F_zf, F_zr, F_yf, F_yr, keep = analyse_tires(
+        model, v_x, v_y, omega, delta, dt=dt, return_mask=True)
     bounds = PACEJKA_BOUNDS
 
     # Optional solver tuning through model dict; defaults remain backward-compatible.
@@ -297,6 +288,11 @@ def solve_pacejka(model, v_x, v_y, omega, delta):
         C_Pr = [round(float(x), 4) for x in model['C_Pr_model']]
         return C_Pf, C_Pr
 
+    w_res = None
+    if sample_weights is not None:
+        w_keep = np.sqrt(np.clip(np.asarray(sample_weights, dtype=float)[keep], 1e-4, 1.0))
+        w_res = w_keep / max(float(np.mean(w_keep)), 1e-6)
+
     d_fixed = model.get('pacejka_d_fixed') or {}
 
     # front. C_P*_prior, when present, is the regularisation target and stays
@@ -306,7 +302,7 @@ def solve_pacejka(model, v_x, v_y, omega, delta):
     solver_cfg['prior_params'] = model.get('C_Pf_prior', None)
     sol_f = _fit_pacejka_axle(alpha_f, F_zf, F_yf, start_params_front,
                               _bounds_with_d(bounds, start_params_front, d_fixed.get('f')),
-                              solver_cfg)
+                              solver_cfg, sample_weights=w_res)
     C_Pf = sol_f.x.tolist()
     C_Pf = [round(x, 4) for x in C_Pf]  # Formatting each element to 4 significant digits
 
@@ -315,7 +311,7 @@ def solve_pacejka(model, v_x, v_y, omega, delta):
     solver_cfg['prior_params'] = model.get('C_Pr_prior', None)
     sol_r = _fit_pacejka_axle(alpha_r, F_zr, F_yr, start_params_rear,
                               _bounds_with_d(bounds, start_params_rear, d_fixed.get('r')),
-                              solver_cfg)
+                              solver_cfg, sample_weights=w_res)
     C_Pr = sol_r.x.tolist()
     C_Pr = [round(x, 4) for x in C_Pr]  # Formatting each element to 4 significant digits
     return C_Pf, C_Pr
